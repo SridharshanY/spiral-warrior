@@ -944,7 +944,9 @@ const httpServer = http.createServer((req, res) => {
   }
 
   if (url.pathname.startsWith("/area/list") || url.pathname.startsWith("/area/data")) {
-    const entryBase = PUBLIC_HTTP_ORIGIN ? `${PUBLIC_HTTP_ORIGIN}/` : `http://${hostHeader}/`;
+    const xfProto = String(req.headers["x-forwarded-proto"] || "").split(",")[0].trim();
+    const proto = xfProto === "https" ? "https" : "http";
+    const entryBase = PUBLIC_HTTP_ORIGIN ? `${PUBLIC_HTTP_ORIGIN}/` : `${proto}://${hostHeader}/`;
     const protoBytes = X3ComDef.areaRet.encode({
       code: 200,
       msg: "ok",
