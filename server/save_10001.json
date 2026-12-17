@@ -1,0 +1,6878 @@
+{
+  "id": 10001,
+  "nickName": "SpiralPlayer",
+  "level": 5,
+  "diamond": 9899,
+  "gold": 50100,
+  "mobility": 100,
+  "exp": 0,
+  "mainToytop": 1,
+  "guideStep": 7,
+  "topParts": [
+    [
+      2001,
+      {
+        "Level": 5,
+        "Piece": 20
+      }
+    ],
+    [
+      2004,
+      {
+        "Level": 5,
+        "Piece": 20
+      }
+    ],
+    [
+      2007,
+      {
+        "Level": 5,
+        "Piece": 20
+      }
+    ],
+    [
+      2010,
+      {
+        "Level": 5,
+        "Piece": 20
+      }
+    ],
+    [
+      2013,
+      {
+        "Level": 5,
+        "Piece": 20
+      }
+    ],
+    [
+      2016,
+      {
+        "Level": 5,
+        "Piece": 20
+      }
+    ],
+    [
+      2019,
+      {
+        "Level": 5,
+        "Piece": 20
+      }
+    ],
+    [
+      2022,
+      {
+        "Level": 5,
+        "Piece": 20
+      }
+    ],
+    [
+      2025,
+      {
+        "Level": 5,
+        "Piece": 20
+      }
+    ],
+    [
+      2028,
+      {
+        "Level": 5,
+        "Piece": 20
+      }
+    ]
+  ],
+  "midParts": [
+    [
+      2002,
+      {
+        "Level": 5,
+        "Piece": 20
+      }
+    ],
+    [
+      2005,
+      {
+        "Level": 5,
+        "Piece": 20
+      }
+    ],
+    [
+      2008,
+      {
+        "Level": 5,
+        "Piece": 20
+      }
+    ],
+    [
+      2011,
+      {
+        "Level": 5,
+        "Piece": 20
+      }
+    ],
+    [
+      2014,
+      {
+        "Level": 5,
+        "Piece": 20
+      }
+    ],
+    [
+      2017,
+      {
+        "Level": 5,
+        "Piece": 20
+      }
+    ],
+    [
+      2020,
+      {
+        "Level": 5,
+        "Piece": 20
+      }
+    ],
+    [
+      2023,
+      {
+        "Level": 5,
+        "Piece": 20
+      }
+    ],
+    [
+      2026,
+      {
+        "Level": 5,
+        "Piece": 20
+      }
+    ],
+    [
+      2029,
+      {
+        "Level": 5,
+        "Piece": 20
+      }
+    ]
+  ],
+  "botParts": [
+    [
+      2003,
+      {
+        "Level": 5,
+        "Piece": 20
+      }
+    ],
+    [
+      2006,
+      {
+        "Level": 5,
+        "Piece": 20
+      }
+    ],
+    [
+      2009,
+      {
+        "Level": 5,
+        "Piece": 20
+      }
+    ],
+    [
+      2012,
+      {
+        "Level": 5,
+        "Piece": 20
+      }
+    ],
+    [
+      2015,
+      {
+        "Level": 5,
+        "Piece": 20
+      }
+    ],
+    [
+      2018,
+      {
+        "Level": 5,
+        "Piece": 20
+      }
+    ],
+    [
+      2021,
+      {
+        "Level": 5,
+        "Piece": 20
+      }
+    ],
+    [
+      2024,
+      {
+        "Level": 5,
+        "Piece": 20
+      }
+    ],
+    [
+      2027,
+      {
+        "Level": 5,
+        "Piece": 20
+      }
+    ],
+    [
+      2030,
+      {
+        "Level": 5,
+        "Piece": 20
+      }
+    ]
+  ],
+  "defaultItems": [
+    [
+      5000,
+      30
+    ]
+  ],
+  "currency": [
+    [
+      1129656369,
+      525
+    ],
+    [
+      1129656370,
+      500
+    ],
+    [
+      1227895093,
+      500
+    ],
+    [
+      1227895094,
+      500
+    ],
+    [
+      1244672816,
+      500
+    ]
+  ],
+  "limitEvents": [],
+  "lotteries": [],
+  "costRecord": [],
+  "mobilityLastTime": 1797480321,
+  "rogueKeyNum": 46,
+  "rogueForgeTime": 282715521,
+  "rogueDailyBuyKeyTimes": 2,
+  "exchangeKeyByADTimes": 0,
+  "secretAreaKey": 10,
+  "rogueMap": {
+    "Version": 2,
+    "ChapterId": -1,
+    "ChapterLevel": 1,
+    "RandomSeed": 52298525,
+    "MapId": 0,
+    "PlayerStatus": {
+      "ToyTops": [
+        {
+          "hp": 4530
+        },
+        {
+          "hp": 5959
+        },
+        {
+          "hp": 6674
+        }
+      ]
+    },
+    "Nodes": [
+      {
+        "idx": 3,
+        "val": {
+          "Status": 3
+        }
+      },
+      {
+        "idx": 10003,
+        "val": {
+          "Status": 3,
+          "Event": {
+            "EventId": 110019,
+            "LocationExports": [
+              100095
+            ]
+          }
+        }
+      },
+      {
+        "idx": 20004,
+        "val": {
+          "Status": 1,
+          "Event": {
+            "EventId": 110001,
+            "LocationExports": [
+              100005
+            ]
+          }
+        }
+      }
+    ]
+  },
+  "rogueEnterMapNum": 4,
+  "rogueLevelProcess": [],
+  "raceHistory": [
+    [
+      1,
+      {
+        "Win": 0,
+        "Lose": 0,
+        "Tied": 0,
+        "StreakWinning": 0,
+        "MaxStreakWinning": 0,
+        "RaceScore": 1000,
+        "BigWin": 0,
+        "MaxScore": 1000,
+        "LeagueIndex": 1
+      }
+    ],
+    [
+      2,
+      {
+        "Win": 0,
+        "Lose": 0,
+        "Tied": 0,
+        "StreakWinning": 0,
+        "MaxStreakWinning": 0,
+        "RaceScore": 1000,
+        "BigWin": 0,
+        "MaxScore": 1000,
+        "LeagueIndex": 1
+      }
+    ],
+    [
+      5,
+      {
+        "Win": 0,
+        "Lose": 0,
+        "Tied": 0,
+        "StreakWinning": 0,
+        "MaxStreakWinning": 0,
+        "RaceScore": 1000,
+        "BigWin": 0,
+        "MaxScore": 1000,
+        "LeagueIndex": 1
+      }
+    ]
+  ],
+  "buildings": [
+    [
+      1,
+      {
+        "Level": 1,
+        "BlessPart": 2001
+      }
+    ],
+    [
+      2,
+      {
+        "Level": 1,
+        "BlessPart": 2004
+      }
+    ]
+  ],
+  "buildingLastCalcTime": 1797476100,
+  "orderExchange": [],
+  "shopPageRefreshTimes": [],
+  "dailyShop": {
+    "nextUpdateTime": 282799537,
+    "items": [
+      {
+        "idx": 1,
+        "val": {
+          "GoodsID": 100021,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 2003,
+              "val": 20
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 200,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [
+            {
+              "idx": 0,
+              "val": 0
+            }
+          ],
+          "LimitType": 1,
+          "Page": 1,
+          "CurrencyId": 0,
+          "CurrencyNum": 0
+        }
+      },
+      {
+        "idx": 2,
+        "val": {
+          "GoodsID": 200035,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 4030,
+              "val": 20
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 200,
+          "LimitLevel": 8,
+          "TimeSlider": 0,
+          "DisCount": [
+            {
+              "idx": 0,
+              "val": 0
+            }
+          ],
+          "LimitType": 1,
+          "Page": 1,
+          "CurrencyId": 0,
+          "CurrencyNum": 0
+        }
+      },
+      {
+        "idx": 3,
+        "val": {
+          "GoodsID": 300122,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 2059,
+              "val": 50
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 4000,
+          "LimitLevel": 22,
+          "TimeSlider": 0,
+          "DisCount": [
+            {
+              "idx": 0,
+              "val": 0
+            }
+          ],
+          "LimitType": 1,
+          "Page": 1,
+          "CurrencyId": 0,
+          "CurrencyNum": 0
+        }
+      },
+      {
+        "idx": 4,
+        "val": {
+          "GoodsID": 400018,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 4024,
+              "val": 10
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 1000,
+          "LimitLevel": 3,
+          "TimeSlider": 0,
+          "DisCount": [
+            {
+              "idx": 0,
+              "val": 0
+            }
+          ],
+          "LimitType": 1,
+          "Page": 1,
+          "CurrencyId": 0,
+          "CurrencyNum": 0
+        }
+      },
+      {
+        "idx": 5,
+        "val": {
+          "GoodsID": 501032,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 2011,
+              "val": 5
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 500,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [
+            {
+              "idx": 0,
+              "val": 20
+            }
+          ],
+          "LimitType": 1,
+          "Page": 1,
+          "CurrencyId": 0,
+          "CurrencyNum": 0
+        }
+      },
+      {
+        "idx": 6,
+        "val": {
+          "GoodsID": 600112,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 2023,
+              "val": 5
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 100,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [
+            {
+              "idx": 0,
+              "val": 0
+            }
+          ],
+          "LimitType": 1,
+          "Page": 1,
+          "CurrencyId": 0,
+          "CurrencyNum": 0
+        }
+      },
+      {
+        "idx": 7,
+        "val": {
+          "GoodsID": 110001,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1397567537,
+              "val": 10
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 200,
+          "DisCount": [
+            {
+              "idx": 0,
+              "val": 0
+            }
+          ],
+          "LimitType": 1,
+          "Page": 2,
+          "CurrencyId": 0,
+          "CurrencyNum": 0
+        }
+      },
+      {
+        "idx": 8,
+        "val": {
+          "GoodsID": 110002,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1397567538,
+              "val": 3
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 400,
+          "DisCount": [
+            {
+              "idx": 0,
+              "val": 0
+            }
+          ],
+          "LimitType": 1,
+          "Page": 2,
+          "CurrencyId": 0,
+          "CurrencyNum": 0
+        }
+      },
+      {
+        "idx": 9,
+        "val": {
+          "GoodsID": 110003,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1397567539,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 1000,
+          "DisCount": [
+            {
+              "idx": 0,
+              "val": 0
+            }
+          ],
+          "LimitType": 1,
+          "Page": 2,
+          "CurrencyId": 0,
+          "CurrencyNum": 0
+        }
+      },
+      {
+        "idx": 10,
+        "val": {
+          "GoodsID": 110004,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 2058,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 30000,
+          "DisCount": [
+            {
+              "idx": 0,
+              "val": 0
+            }
+          ],
+          "LimitType": 1,
+          "Page": 2,
+          "CurrencyId": 0,
+          "CurrencyNum": 0
+        }
+      },
+      {
+        "idx": 11,
+        "val": {
+          "GoodsID": 110005,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 2040,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 2500,
+          "DisCount": [
+            {
+              "idx": 0,
+              "val": 0
+            }
+          ],
+          "LimitType": 1,
+          "Page": 2,
+          "CurrencyId": 0,
+          "CurrencyNum": 0
+        }
+      },
+      {
+        "idx": 12,
+        "val": {
+          "GoodsID": 110006,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 4026,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 2500,
+          "DisCount": [
+            {
+              "idx": 0,
+              "val": 0
+            }
+          ],
+          "LimitType": 1,
+          "Page": 2,
+          "CurrencyId": 0,
+          "CurrencyNum": 0
+        }
+      },
+      {
+        "idx": 13,
+        "val": {
+          "GoodsID": 110007,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 4027,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 2500,
+          "DisCount": [
+            {
+              "idx": 0,
+              "val": 0
+            }
+          ],
+          "LimitType": 1,
+          "Page": 2,
+          "CurrencyId": 0,
+          "CurrencyNum": 0
+        }
+      },
+      {
+        "idx": 14,
+        "val": {
+          "GoodsID": 110008,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 2043,
+              "val": 5
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 1000,
+          "DisCount": [
+            {
+              "idx": 0,
+              "val": 0
+            }
+          ],
+          "LimitType": 1,
+          "Page": 2,
+          "CurrencyId": 0,
+          "CurrencyNum": 0
+        }
+      },
+      {
+        "idx": 15,
+        "val": {
+          "GoodsID": 110009,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 2022,
+              "val": 5
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 1000,
+          "DisCount": [
+            {
+              "idx": 0,
+              "val": 0
+            }
+          ],
+          "LimitType": 1,
+          "Page": 2,
+          "CurrencyId": 0,
+          "CurrencyNum": 0
+        }
+      },
+      {
+        "idx": 16,
+        "val": {
+          "GoodsID": 110010,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 2052,
+              "val": 5
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 1000,
+          "DisCount": [
+            {
+              "idx": 0,
+              "val": 0
+            }
+          ],
+          "LimitType": 1,
+          "Page": 2,
+          "CurrencyId": 0,
+          "CurrencyNum": 0
+        }
+      },
+      {
+        "idx": 17,
+        "val": {
+          "GoodsID": 110011,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 2031,
+              "val": 5
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 1000,
+          "DisCount": [
+            {
+              "idx": 0,
+              "val": 0
+            }
+          ],
+          "LimitType": 1,
+          "Page": 2,
+          "CurrencyId": 0,
+          "CurrencyNum": 0
+        }
+      },
+      {
+        "idx": 18,
+        "val": {
+          "GoodsID": 110012,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 2046,
+              "val": 20
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 400,
+          "DisCount": [
+            {
+              "idx": 0,
+              "val": 0
+            }
+          ],
+          "LimitType": 1,
+          "Page": 2,
+          "CurrencyId": 0,
+          "CurrencyNum": 0
+        }
+      },
+      {
+        "idx": 19,
+        "val": {
+          "GoodsID": 120001,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1228288057,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [],
+          "LimitType": 1,
+          "Page": 3,
+          "CurrencyId": 1129656369,
+          "CurrencyNum": 1000
+        }
+      },
+      {
+        "idx": 20,
+        "val": {
+          "GoodsID": 120002,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1228288050,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [],
+          "LimitType": 1,
+          "Page": 3,
+          "CurrencyId": 1129656369,
+          "CurrencyNum": 200
+        }
+      },
+      {
+        "idx": 21,
+        "val": {
+          "GoodsID": 120003,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1228288051,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [],
+          "LimitType": 1,
+          "Page": 3,
+          "CurrencyId": 1129656369,
+          "CurrencyNum": 1000
+        }
+      },
+      {
+        "idx": 22,
+        "val": {
+          "GoodsID": 120004,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 2016,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [],
+          "LimitType": 1,
+          "Page": 3,
+          "CurrencyId": 1129656369,
+          "CurrencyNum": 2500
+        }
+      },
+      {
+        "idx": 23,
+        "val": {
+          "GoodsID": 120005,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 4017,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [],
+          "LimitType": 1,
+          "Page": 3,
+          "CurrencyId": 1129656369,
+          "CurrencyNum": 2500
+        }
+      },
+      {
+        "idx": 24,
+        "val": {
+          "GoodsID": 120006,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 4018,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [],
+          "LimitType": 1,
+          "Page": 3,
+          "CurrencyId": 1129656369,
+          "CurrencyNum": 2500
+        }
+      },
+      {
+        "idx": 25,
+        "val": {
+          "GoodsID": 120007,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 2038,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [],
+          "LimitType": 1,
+          "Page": 3,
+          "CurrencyId": 1129656369,
+          "CurrencyNum": 2500
+        }
+      },
+      {
+        "idx": 26,
+        "val": {
+          "GoodsID": 120008,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 2039,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [],
+          "LimitType": 1,
+          "Page": 3,
+          "CurrencyId": 1129656369,
+          "CurrencyNum": 2500
+        }
+      },
+      {
+        "idx": 27,
+        "val": {
+          "GoodsID": 120009,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 2025,
+              "val": 5
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [],
+          "LimitType": 1,
+          "Page": 3,
+          "CurrencyId": 1129656369,
+          "CurrencyNum": 1000
+        }
+      },
+      {
+        "idx": 28,
+        "val": {
+          "GoodsID": 120010,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 2055,
+              "val": 5
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [],
+          "LimitType": 1,
+          "Page": 3,
+          "CurrencyId": 1129656369,
+          "CurrencyNum": 1000
+        }
+      },
+      {
+        "idx": 29,
+        "val": {
+          "GoodsID": 120011,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 2019,
+              "val": 5
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [],
+          "LimitType": 1,
+          "Page": 3,
+          "CurrencyId": 1129656369,
+          "CurrencyNum": 1000
+        }
+      },
+      {
+        "idx": 30,
+        "val": {
+          "GoodsID": 120012,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 2007,
+              "val": 20
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [],
+          "LimitType": 1,
+          "Page": 3,
+          "CurrencyId": 1129656369,
+          "CurrencyNum": 400
+        }
+      },
+      {
+        "idx": 31,
+        "val": {
+          "GoodsID": 130000,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1227894833,
+              "val": 4000
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 80,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [
+            {
+              "idx": 0,
+              "val": 50
+            }
+          ],
+          "LimitType": 1,
+          "Page": 999,
+          "CurrencyId": 0,
+          "CurrencyNum": 0
+        }
+      },
+      {
+        "idx": 32,
+        "val": {
+          "GoodsID": 130001,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1380664665,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 50,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [
+            {
+              "idx": 0,
+              "val": 20
+            }
+          ],
+          "LimitType": 1,
+          "Page": 999,
+          "CurrencyId": 0,
+          "CurrencyNum": 0
+        }
+      },
+      {
+        "idx": 33,
+        "val": {
+          "GoodsID": 130002,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1380664665,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 50,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [
+            {
+              "idx": 0,
+              "val": 20
+            }
+          ],
+          "LimitType": 1,
+          "Page": 999,
+          "CurrencyId": 0,
+          "CurrencyNum": 0
+        }
+      },
+      {
+        "idx": 34,
+        "val": {
+          "GoodsID": 130003,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1127231795,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 200,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [
+            {
+              "idx": 0,
+              "val": 0
+            }
+          ],
+          "LimitType": 1,
+          "Page": 999,
+          "CurrencyId": 0,
+          "CurrencyNum": 0
+        }
+      },
+      {
+        "idx": 35,
+        "val": {
+          "GoodsID": 130004,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1127232051,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 200,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [
+            {
+              "idx": 0,
+              "val": 0
+            }
+          ],
+          "LimitType": 1,
+          "Page": 999,
+          "CurrencyId": 0,
+          "CurrencyNum": 0
+        }
+      },
+      {
+        "idx": 36,
+        "val": {
+          "GoodsID": 130005,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1127232307,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 200,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [
+            {
+              "idx": 0,
+              "val": 0
+            }
+          ],
+          "LimitType": 1,
+          "Page": 999,
+          "CurrencyId": 0,
+          "CurrencyNum": 0
+        }
+      },
+      {
+        "idx": 37,
+        "val": {
+          "GoodsID": 130006,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1127232563,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 200,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [
+            {
+              "idx": 0,
+              "val": 0
+            }
+          ],
+          "LimitType": 1,
+          "Page": 999,
+          "CurrencyId": 0,
+          "CurrencyNum": 0
+        }
+      },
+      {
+        "idx": 38,
+        "val": {
+          "GoodsID": 130007,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1127232819,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 200,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [
+            {
+              "idx": 0,
+              "val": 0
+            }
+          ],
+          "LimitType": 1,
+          "Page": 999,
+          "CurrencyId": 0,
+          "CurrencyNum": 0
+        }
+      },
+      {
+        "idx": 39,
+        "val": {
+          "GoodsID": 130008,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1127233075,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 200,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [
+            {
+              "idx": 0,
+              "val": 0
+            }
+          ],
+          "LimitType": 1,
+          "Page": 999,
+          "CurrencyId": 0,
+          "CurrencyNum": 0
+        }
+      },
+      {
+        "idx": 40,
+        "val": {
+          "GoodsID": 130009,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1127233331,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 200,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [
+            {
+              "idx": 0,
+              "val": 0
+            }
+          ],
+          "LimitType": 1,
+          "Page": 999,
+          "CurrencyId": 0,
+          "CurrencyNum": 0
+        }
+      },
+      {
+        "idx": 41,
+        "val": {
+          "GoodsID": 130010,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1127233587,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 200,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [
+            {
+              "idx": 0,
+              "val": 0
+            }
+          ],
+          "LimitType": 1,
+          "Page": 999,
+          "CurrencyId": 0,
+          "CurrencyNum": 0
+        }
+      },
+      {
+        "idx": 42,
+        "val": {
+          "GoodsID": 130011,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1127233843,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 200,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [
+            {
+              "idx": 0,
+              "val": 0
+            }
+          ],
+          "LimitType": 1,
+          "Page": 999,
+          "CurrencyId": 0,
+          "CurrencyNum": 0
+        }
+      },
+      {
+        "idx": 43,
+        "val": {
+          "GoodsID": 130012,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1127297075,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 200,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [
+            {
+              "idx": 0,
+              "val": 0
+            }
+          ],
+          "LimitType": 1,
+          "Page": 999,
+          "CurrencyId": 0,
+          "CurrencyNum": 0
+        }
+      },
+      {
+        "idx": 44,
+        "val": {
+          "GoodsID": 130013,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1127297331,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 200,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [
+            {
+              "idx": 0,
+              "val": 0
+            }
+          ],
+          "LimitType": 1,
+          "Page": 999,
+          "CurrencyId": 0,
+          "CurrencyNum": 0
+        }
+      },
+      {
+        "idx": 45,
+        "val": {
+          "GoodsID": 130014,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1127297587,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 200,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [
+            {
+              "idx": 0,
+              "val": 0
+            }
+          ],
+          "LimitType": 1,
+          "Page": 999,
+          "CurrencyId": 0,
+          "CurrencyNum": 0
+        }
+      },
+      {
+        "idx": 46,
+        "val": {
+          "GoodsID": 130015,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1127297843,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 200,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [
+            {
+              "idx": 0,
+              "val": 0
+            }
+          ],
+          "LimitType": 1,
+          "Page": 999,
+          "CurrencyId": 0,
+          "CurrencyNum": 0
+        }
+      },
+      {
+        "idx": 47,
+        "val": {
+          "GoodsID": 130016,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1127298099,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 200,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [
+            {
+              "idx": 0,
+              "val": 0
+            }
+          ],
+          "LimitType": 1,
+          "Page": 999,
+          "CurrencyId": 0,
+          "CurrencyNum": 0
+        }
+      },
+      {
+        "idx": 48,
+        "val": {
+          "GoodsID": 130017,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1127298355,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 200,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [
+            {
+              "idx": 0,
+              "val": 0
+            }
+          ],
+          "LimitType": 1,
+          "Page": 999,
+          "CurrencyId": 0,
+          "CurrencyNum": 0
+        }
+      },
+      {
+        "idx": 49,
+        "val": {
+          "GoodsID": 130018,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1127298611,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 200,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [
+            {
+              "idx": 0,
+              "val": 0
+            }
+          ],
+          "LimitType": 1,
+          "Page": 999,
+          "CurrencyId": 0,
+          "CurrencyNum": 0
+        }
+      },
+      {
+        "idx": 50,
+        "val": {
+          "GoodsID": 130019,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1127298867,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 200,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [
+            {
+              "idx": 0,
+              "val": 0
+            }
+          ],
+          "LimitType": 1,
+          "Page": 999,
+          "CurrencyId": 0,
+          "CurrencyNum": 0
+        }
+      },
+      {
+        "idx": 51,
+        "val": {
+          "GoodsID": 130020,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1127231795,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 200,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [
+            {
+              "idx": 0,
+              "val": 20
+            }
+          ],
+          "LimitType": 1,
+          "Page": 999,
+          "CurrencyId": 0,
+          "CurrencyNum": 0
+        }
+      },
+      {
+        "idx": 52,
+        "val": {
+          "GoodsID": 130021,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1127232051,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 200,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [
+            {
+              "idx": 0,
+              "val": 20
+            }
+          ],
+          "LimitType": 1,
+          "Page": 999,
+          "CurrencyId": 0,
+          "CurrencyNum": 0
+        }
+      },
+      {
+        "idx": 53,
+        "val": {
+          "GoodsID": 130022,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1127232307,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 200,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [
+            {
+              "idx": 0,
+              "val": 20
+            }
+          ],
+          "LimitType": 1,
+          "Page": 999,
+          "CurrencyId": 0,
+          "CurrencyNum": 0
+        }
+      },
+      {
+        "idx": 54,
+        "val": {
+          "GoodsID": 130023,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1127232563,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 200,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [
+            {
+              "idx": 0,
+              "val": 20
+            }
+          ],
+          "LimitType": 1,
+          "Page": 999,
+          "CurrencyId": 0,
+          "CurrencyNum": 0
+        }
+      },
+      {
+        "idx": 55,
+        "val": {
+          "GoodsID": 130024,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1127232819,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 200,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [
+            {
+              "idx": 0,
+              "val": 20
+            }
+          ],
+          "LimitType": 1,
+          "Page": 999,
+          "CurrencyId": 0,
+          "CurrencyNum": 0
+        }
+      },
+      {
+        "idx": 56,
+        "val": {
+          "GoodsID": 130025,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1127233075,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 200,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [
+            {
+              "idx": 0,
+              "val": 20
+            }
+          ],
+          "LimitType": 1,
+          "Page": 999,
+          "CurrencyId": 0,
+          "CurrencyNum": 0
+        }
+      },
+      {
+        "idx": 57,
+        "val": {
+          "GoodsID": 130026,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1127233331,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 200,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [
+            {
+              "idx": 0,
+              "val": 20
+            }
+          ],
+          "LimitType": 1,
+          "Page": 999,
+          "CurrencyId": 0,
+          "CurrencyNum": 0
+        }
+      },
+      {
+        "idx": 58,
+        "val": {
+          "GoodsID": 130027,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1127233587,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 200,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [
+            {
+              "idx": 0,
+              "val": 20
+            }
+          ],
+          "LimitType": 1,
+          "Page": 999,
+          "CurrencyId": 0,
+          "CurrencyNum": 0
+        }
+      },
+      {
+        "idx": 59,
+        "val": {
+          "GoodsID": 130028,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1127233843,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 200,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [
+            {
+              "idx": 0,
+              "val": 20
+            }
+          ],
+          "LimitType": 1,
+          "Page": 999,
+          "CurrencyId": 0,
+          "CurrencyNum": 0
+        }
+      },
+      {
+        "idx": 60,
+        "val": {
+          "GoodsID": 130029,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1127297075,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 200,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [
+            {
+              "idx": 0,
+              "val": 20
+            }
+          ],
+          "LimitType": 1,
+          "Page": 999,
+          "CurrencyId": 0,
+          "CurrencyNum": 0
+        }
+      },
+      {
+        "idx": 61,
+        "val": {
+          "GoodsID": 130030,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1127297331,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 200,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [
+            {
+              "idx": 0,
+              "val": 20
+            }
+          ],
+          "LimitType": 1,
+          "Page": 999,
+          "CurrencyId": 0,
+          "CurrencyNum": 0
+        }
+      },
+      {
+        "idx": 62,
+        "val": {
+          "GoodsID": 130031,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1127297587,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 200,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [
+            {
+              "idx": 0,
+              "val": 20
+            }
+          ],
+          "LimitType": 1,
+          "Page": 999,
+          "CurrencyId": 0,
+          "CurrencyNum": 0
+        }
+      },
+      {
+        "idx": 63,
+        "val": {
+          "GoodsID": 130032,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1127297843,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 200,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [
+            {
+              "idx": 0,
+              "val": 20
+            }
+          ],
+          "LimitType": 1,
+          "Page": 999,
+          "CurrencyId": 0,
+          "CurrencyNum": 0
+        }
+      },
+      {
+        "idx": 64,
+        "val": {
+          "GoodsID": 130033,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1127298099,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 200,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [
+            {
+              "idx": 0,
+              "val": 20
+            }
+          ],
+          "LimitType": 1,
+          "Page": 999,
+          "CurrencyId": 0,
+          "CurrencyNum": 0
+        }
+      },
+      {
+        "idx": 65,
+        "val": {
+          "GoodsID": 130034,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1127298355,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 200,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [
+            {
+              "idx": 0,
+              "val": 20
+            }
+          ],
+          "LimitType": 1,
+          "Page": 999,
+          "CurrencyId": 0,
+          "CurrencyNum": 0
+        }
+      },
+      {
+        "idx": 66,
+        "val": {
+          "GoodsID": 130035,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1127298611,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 200,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [
+            {
+              "idx": 0,
+              "val": 20
+            }
+          ],
+          "LimitType": 1,
+          "Page": 999,
+          "CurrencyId": 0,
+          "CurrencyNum": 0
+        }
+      },
+      {
+        "idx": 67,
+        "val": {
+          "GoodsID": 130036,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1127298867,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 200,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [
+            {
+              "idx": 0,
+              "val": 20
+            }
+          ],
+          "LimitType": 1,
+          "Page": 999,
+          "CurrencyId": 0,
+          "CurrencyNum": 0
+        }
+      },
+      {
+        "idx": 68,
+        "val": {
+          "GoodsID": 130037,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1127231796,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 800,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [
+            {
+              "idx": 0,
+              "val": 0
+            }
+          ],
+          "LimitType": 1,
+          "Page": 999,
+          "CurrencyId": 0,
+          "CurrencyNum": 0
+        }
+      },
+      {
+        "idx": 69,
+        "val": {
+          "GoodsID": 130038,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1127232052,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 800,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [
+            {
+              "idx": 0,
+              "val": 0
+            }
+          ],
+          "LimitType": 1,
+          "Page": 999,
+          "CurrencyId": 0,
+          "CurrencyNum": 0
+        }
+      },
+      {
+        "idx": 70,
+        "val": {
+          "GoodsID": 130039,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1127232308,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 800,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [
+            {
+              "idx": 0,
+              "val": 0
+            }
+          ],
+          "LimitType": 1,
+          "Page": 999,
+          "CurrencyId": 0,
+          "CurrencyNum": 0
+        }
+      },
+      {
+        "idx": 71,
+        "val": {
+          "GoodsID": 130040,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1127232564,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 800,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [
+            {
+              "idx": 0,
+              "val": 0
+            }
+          ],
+          "LimitType": 1,
+          "Page": 999,
+          "CurrencyId": 0,
+          "CurrencyNum": 0
+        }
+      },
+      {
+        "idx": 72,
+        "val": {
+          "GoodsID": 130041,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1127232820,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 800,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [
+            {
+              "idx": 0,
+              "val": 0
+            }
+          ],
+          "LimitType": 1,
+          "Page": 999,
+          "CurrencyId": 0,
+          "CurrencyNum": 0
+        }
+      },
+      {
+        "idx": 73,
+        "val": {
+          "GoodsID": 130042,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1127233076,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 800,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [
+            {
+              "idx": 0,
+              "val": 0
+            }
+          ],
+          "LimitType": 1,
+          "Page": 999,
+          "CurrencyId": 0,
+          "CurrencyNum": 0
+        }
+      },
+      {
+        "idx": 74,
+        "val": {
+          "GoodsID": 130043,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1127233332,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 800,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [
+            {
+              "idx": 0,
+              "val": 0
+            }
+          ],
+          "LimitType": 1,
+          "Page": 999,
+          "CurrencyId": 0,
+          "CurrencyNum": 0
+        }
+      },
+      {
+        "idx": 75,
+        "val": {
+          "GoodsID": 130044,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1127233588,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 800,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [
+            {
+              "idx": 0,
+              "val": 0
+            }
+          ],
+          "LimitType": 1,
+          "Page": 999,
+          "CurrencyId": 0,
+          "CurrencyNum": 0
+        }
+      },
+      {
+        "idx": 76,
+        "val": {
+          "GoodsID": 130045,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1127233844,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 800,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [
+            {
+              "idx": 0,
+              "val": 0
+            }
+          ],
+          "LimitType": 1,
+          "Page": 999,
+          "CurrencyId": 0,
+          "CurrencyNum": 0
+        }
+      },
+      {
+        "idx": 77,
+        "val": {
+          "GoodsID": 130046,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1127297076,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 800,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [
+            {
+              "idx": 0,
+              "val": 0
+            }
+          ],
+          "LimitType": 1,
+          "Page": 999,
+          "CurrencyId": 0,
+          "CurrencyNum": 0
+        }
+      },
+      {
+        "idx": 78,
+        "val": {
+          "GoodsID": 130047,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1127297332,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 800,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [
+            {
+              "idx": 0,
+              "val": 0
+            }
+          ],
+          "LimitType": 1,
+          "Page": 999,
+          "CurrencyId": 0,
+          "CurrencyNum": 0
+        }
+      },
+      {
+        "idx": 79,
+        "val": {
+          "GoodsID": 130048,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1127297588,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 800,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [
+            {
+              "idx": 0,
+              "val": 0
+            }
+          ],
+          "LimitType": 1,
+          "Page": 999,
+          "CurrencyId": 0,
+          "CurrencyNum": 0
+        }
+      },
+      {
+        "idx": 80,
+        "val": {
+          "GoodsID": 130049,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1127297844,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 800,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [
+            {
+              "idx": 0,
+              "val": 0
+            }
+          ],
+          "LimitType": 1,
+          "Page": 999,
+          "CurrencyId": 0,
+          "CurrencyNum": 0
+        }
+      },
+      {
+        "idx": 81,
+        "val": {
+          "GoodsID": 130050,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1127298100,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 800,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [
+            {
+              "idx": 0,
+              "val": 0
+            }
+          ],
+          "LimitType": 1,
+          "Page": 999,
+          "CurrencyId": 0,
+          "CurrencyNum": 0
+        }
+      },
+      {
+        "idx": 82,
+        "val": {
+          "GoodsID": 130051,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1127298356,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 800,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [
+            {
+              "idx": 0,
+              "val": 0
+            }
+          ],
+          "LimitType": 1,
+          "Page": 999,
+          "CurrencyId": 0,
+          "CurrencyNum": 0
+        }
+      },
+      {
+        "idx": 83,
+        "val": {
+          "GoodsID": 130052,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1127298612,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 800,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [
+            {
+              "idx": 0,
+              "val": 0
+            }
+          ],
+          "LimitType": 1,
+          "Page": 999,
+          "CurrencyId": 0,
+          "CurrencyNum": 0
+        }
+      },
+      {
+        "idx": 84,
+        "val": {
+          "GoodsID": 130053,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1127298868,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 800,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [
+            {
+              "idx": 0,
+              "val": 0
+            }
+          ],
+          "LimitType": 1,
+          "Page": 999,
+          "CurrencyId": 0,
+          "CurrencyNum": 0
+        }
+      },
+      {
+        "idx": 85,
+        "val": {
+          "GoodsID": 130054,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1127231796,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 800,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [
+            {
+              "idx": 0,
+              "val": 20
+            }
+          ],
+          "LimitType": 1,
+          "Page": 999,
+          "CurrencyId": 0,
+          "CurrencyNum": 0
+        }
+      },
+      {
+        "idx": 86,
+        "val": {
+          "GoodsID": 130055,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1127232052,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 800,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [
+            {
+              "idx": 0,
+              "val": 20
+            }
+          ],
+          "LimitType": 1,
+          "Page": 999,
+          "CurrencyId": 0,
+          "CurrencyNum": 0
+        }
+      },
+      {
+        "idx": 87,
+        "val": {
+          "GoodsID": 130056,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1127232308,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 800,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [
+            {
+              "idx": 0,
+              "val": 20
+            }
+          ],
+          "LimitType": 1,
+          "Page": 999,
+          "CurrencyId": 0,
+          "CurrencyNum": 0
+        }
+      },
+      {
+        "idx": 88,
+        "val": {
+          "GoodsID": 130057,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1127232564,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 800,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [
+            {
+              "idx": 0,
+              "val": 20
+            }
+          ],
+          "LimitType": 1,
+          "Page": 999,
+          "CurrencyId": 0,
+          "CurrencyNum": 0
+        }
+      },
+      {
+        "idx": 89,
+        "val": {
+          "GoodsID": 130058,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1127232820,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 800,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [
+            {
+              "idx": 0,
+              "val": 20
+            }
+          ],
+          "LimitType": 1,
+          "Page": 999,
+          "CurrencyId": 0,
+          "CurrencyNum": 0
+        }
+      },
+      {
+        "idx": 90,
+        "val": {
+          "GoodsID": 130059,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1127233076,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 800,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [
+            {
+              "idx": 0,
+              "val": 20
+            }
+          ],
+          "LimitType": 1,
+          "Page": 999,
+          "CurrencyId": 0,
+          "CurrencyNum": 0
+        }
+      },
+      {
+        "idx": 91,
+        "val": {
+          "GoodsID": 130060,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1127233332,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 800,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [
+            {
+              "idx": 0,
+              "val": 20
+            }
+          ],
+          "LimitType": 1,
+          "Page": 999,
+          "CurrencyId": 0,
+          "CurrencyNum": 0
+        }
+      },
+      {
+        "idx": 92,
+        "val": {
+          "GoodsID": 130061,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1127233588,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 800,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [
+            {
+              "idx": 0,
+              "val": 20
+            }
+          ],
+          "LimitType": 1,
+          "Page": 999,
+          "CurrencyId": 0,
+          "CurrencyNum": 0
+        }
+      },
+      {
+        "idx": 93,
+        "val": {
+          "GoodsID": 130062,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1127233844,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 800,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [
+            {
+              "idx": 0,
+              "val": 20
+            }
+          ],
+          "LimitType": 1,
+          "Page": 999,
+          "CurrencyId": 0,
+          "CurrencyNum": 0
+        }
+      },
+      {
+        "idx": 94,
+        "val": {
+          "GoodsID": 130063,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1127297076,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 800,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [
+            {
+              "idx": 0,
+              "val": 20
+            }
+          ],
+          "LimitType": 1,
+          "Page": 999,
+          "CurrencyId": 0,
+          "CurrencyNum": 0
+        }
+      },
+      {
+        "idx": 95,
+        "val": {
+          "GoodsID": 130064,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1127297332,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 800,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [
+            {
+              "idx": 0,
+              "val": 20
+            }
+          ],
+          "LimitType": 1,
+          "Page": 999,
+          "CurrencyId": 0,
+          "CurrencyNum": 0
+        }
+      },
+      {
+        "idx": 96,
+        "val": {
+          "GoodsID": 130065,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1127297588,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 800,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [
+            {
+              "idx": 0,
+              "val": 20
+            }
+          ],
+          "LimitType": 1,
+          "Page": 999,
+          "CurrencyId": 0,
+          "CurrencyNum": 0
+        }
+      },
+      {
+        "idx": 97,
+        "val": {
+          "GoodsID": 130066,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1127297844,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 800,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [
+            {
+              "idx": 0,
+              "val": 20
+            }
+          ],
+          "LimitType": 1,
+          "Page": 999,
+          "CurrencyId": 0,
+          "CurrencyNum": 0
+        }
+      },
+      {
+        "idx": 98,
+        "val": {
+          "GoodsID": 130067,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1127298100,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 800,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [
+            {
+              "idx": 0,
+              "val": 20
+            }
+          ],
+          "LimitType": 1,
+          "Page": 999,
+          "CurrencyId": 0,
+          "CurrencyNum": 0
+        }
+      },
+      {
+        "idx": 99,
+        "val": {
+          "GoodsID": 130068,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1127298356,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 800,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [
+            {
+              "idx": 0,
+              "val": 20
+            }
+          ],
+          "LimitType": 1,
+          "Page": 999,
+          "CurrencyId": 0,
+          "CurrencyNum": 0
+        }
+      },
+      {
+        "idx": 100,
+        "val": {
+          "GoodsID": 130069,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1127298612,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 800,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [
+            {
+              "idx": 0,
+              "val": 20
+            }
+          ],
+          "LimitType": 1,
+          "Page": 999,
+          "CurrencyId": 0,
+          "CurrencyNum": 0
+        }
+      },
+      {
+        "idx": 101,
+        "val": {
+          "GoodsID": 130070,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1127298868,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 800,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [
+            {
+              "idx": 0,
+              "val": 20
+            }
+          ],
+          "LimitType": 1,
+          "Page": 999,
+          "CurrencyId": 0,
+          "CurrencyNum": 0
+        }
+      },
+      {
+        "idx": 102,
+        "val": {
+          "GoodsID": 130071,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1127231797,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 3200,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [
+            {
+              "idx": 0,
+              "val": 0
+            }
+          ],
+          "LimitType": 1,
+          "Page": 999,
+          "CurrencyId": 0,
+          "CurrencyNum": 0
+        }
+      },
+      {
+        "idx": 103,
+        "val": {
+          "GoodsID": 130072,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1127232053,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 3200,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [
+            {
+              "idx": 0,
+              "val": 0
+            }
+          ],
+          "LimitType": 1,
+          "Page": 999,
+          "CurrencyId": 0,
+          "CurrencyNum": 0
+        }
+      },
+      {
+        "idx": 104,
+        "val": {
+          "GoodsID": 130073,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1127232309,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 3200,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [
+            {
+              "idx": 0,
+              "val": 0
+            }
+          ],
+          "LimitType": 1,
+          "Page": 999,
+          "CurrencyId": 0,
+          "CurrencyNum": 0
+        }
+      },
+      {
+        "idx": 105,
+        "val": {
+          "GoodsID": 130074,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1127232565,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 3200,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [
+            {
+              "idx": 0,
+              "val": 0
+            }
+          ],
+          "LimitType": 1,
+          "Page": 999,
+          "CurrencyId": 0,
+          "CurrencyNum": 0
+        }
+      },
+      {
+        "idx": 106,
+        "val": {
+          "GoodsID": 130075,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1127232821,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 3200,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [
+            {
+              "idx": 0,
+              "val": 0
+            }
+          ],
+          "LimitType": 1,
+          "Page": 999,
+          "CurrencyId": 0,
+          "CurrencyNum": 0
+        }
+      },
+      {
+        "idx": 107,
+        "val": {
+          "GoodsID": 130076,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1127233077,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 3200,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [
+            {
+              "idx": 0,
+              "val": 0
+            }
+          ],
+          "LimitType": 1,
+          "Page": 999,
+          "CurrencyId": 0,
+          "CurrencyNum": 0
+        }
+      },
+      {
+        "idx": 108,
+        "val": {
+          "GoodsID": 130077,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1127233333,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 3200,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [
+            {
+              "idx": 0,
+              "val": 0
+            }
+          ],
+          "LimitType": 1,
+          "Page": 999,
+          "CurrencyId": 0,
+          "CurrencyNum": 0
+        }
+      },
+      {
+        "idx": 109,
+        "val": {
+          "GoodsID": 130078,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1127233589,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 3200,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [
+            {
+              "idx": 0,
+              "val": 0
+            }
+          ],
+          "LimitType": 1,
+          "Page": 999,
+          "CurrencyId": 0,
+          "CurrencyNum": 0
+        }
+      },
+      {
+        "idx": 110,
+        "val": {
+          "GoodsID": 130079,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1127233845,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 3200,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [
+            {
+              "idx": 0,
+              "val": 0
+            }
+          ],
+          "LimitType": 1,
+          "Page": 999,
+          "CurrencyId": 0,
+          "CurrencyNum": 0
+        }
+      },
+      {
+        "idx": 111,
+        "val": {
+          "GoodsID": 130080,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1127297077,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 3200,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [
+            {
+              "idx": 0,
+              "val": 0
+            }
+          ],
+          "LimitType": 1,
+          "Page": 999,
+          "CurrencyId": 0,
+          "CurrencyNum": 0
+        }
+      },
+      {
+        "idx": 112,
+        "val": {
+          "GoodsID": 130081,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1127297333,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 3200,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [
+            {
+              "idx": 0,
+              "val": 0
+            }
+          ],
+          "LimitType": 1,
+          "Page": 999,
+          "CurrencyId": 0,
+          "CurrencyNum": 0
+        }
+      },
+      {
+        "idx": 113,
+        "val": {
+          "GoodsID": 130082,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1127297589,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 3200,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [
+            {
+              "idx": 0,
+              "val": 0
+            }
+          ],
+          "LimitType": 1,
+          "Page": 999,
+          "CurrencyId": 0,
+          "CurrencyNum": 0
+        }
+      },
+      {
+        "idx": 114,
+        "val": {
+          "GoodsID": 130083,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1127297845,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 3200,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [
+            {
+              "idx": 0,
+              "val": 0
+            }
+          ],
+          "LimitType": 1,
+          "Page": 999,
+          "CurrencyId": 0,
+          "CurrencyNum": 0
+        }
+      },
+      {
+        "idx": 115,
+        "val": {
+          "GoodsID": 130084,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1127298101,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 3200,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [
+            {
+              "idx": 0,
+              "val": 0
+            }
+          ],
+          "LimitType": 1,
+          "Page": 999,
+          "CurrencyId": 0,
+          "CurrencyNum": 0
+        }
+      },
+      {
+        "idx": 116,
+        "val": {
+          "GoodsID": 130085,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1127298357,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 3200,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [
+            {
+              "idx": 0,
+              "val": 0
+            }
+          ],
+          "LimitType": 1,
+          "Page": 999,
+          "CurrencyId": 0,
+          "CurrencyNum": 0
+        }
+      },
+      {
+        "idx": 117,
+        "val": {
+          "GoodsID": 130086,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1127298613,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 3200,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [
+            {
+              "idx": 0,
+              "val": 0
+            }
+          ],
+          "LimitType": 1,
+          "Page": 999,
+          "CurrencyId": 0,
+          "CurrencyNum": 0
+        }
+      },
+      {
+        "idx": 118,
+        "val": {
+          "GoodsID": 130087,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1127298869,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 3200,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [
+            {
+              "idx": 0,
+              "val": 0
+            }
+          ],
+          "LimitType": 1,
+          "Page": 999,
+          "CurrencyId": 0,
+          "CurrencyNum": 0
+        }
+      },
+      {
+        "idx": 119,
+        "val": {
+          "GoodsID": 130088,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1127231797,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 3200,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [
+            {
+              "idx": 0,
+              "val": 20
+            }
+          ],
+          "LimitType": 1,
+          "Page": 999,
+          "CurrencyId": 0,
+          "CurrencyNum": 0
+        }
+      },
+      {
+        "idx": 120,
+        "val": {
+          "GoodsID": 130089,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1127232053,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 3200,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [
+            {
+              "idx": 0,
+              "val": 20
+            }
+          ],
+          "LimitType": 1,
+          "Page": 999,
+          "CurrencyId": 0,
+          "CurrencyNum": 0
+        }
+      },
+      {
+        "idx": 121,
+        "val": {
+          "GoodsID": 130090,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1127232309,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 3200,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [
+            {
+              "idx": 0,
+              "val": 20
+            }
+          ],
+          "LimitType": 1,
+          "Page": 999,
+          "CurrencyId": 0,
+          "CurrencyNum": 0
+        }
+      },
+      {
+        "idx": 122,
+        "val": {
+          "GoodsID": 130091,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1127232565,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 3200,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [
+            {
+              "idx": 0,
+              "val": 20
+            }
+          ],
+          "LimitType": 1,
+          "Page": 999,
+          "CurrencyId": 0,
+          "CurrencyNum": 0
+        }
+      },
+      {
+        "idx": 123,
+        "val": {
+          "GoodsID": 130092,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1127232821,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 3200,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [
+            {
+              "idx": 0,
+              "val": 20
+            }
+          ],
+          "LimitType": 1,
+          "Page": 999,
+          "CurrencyId": 0,
+          "CurrencyNum": 0
+        }
+      },
+      {
+        "idx": 124,
+        "val": {
+          "GoodsID": 130093,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1127233077,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 3200,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [
+            {
+              "idx": 0,
+              "val": 20
+            }
+          ],
+          "LimitType": 1,
+          "Page": 999,
+          "CurrencyId": 0,
+          "CurrencyNum": 0
+        }
+      },
+      {
+        "idx": 125,
+        "val": {
+          "GoodsID": 130094,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1127233333,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 3200,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [
+            {
+              "idx": 0,
+              "val": 20
+            }
+          ],
+          "LimitType": 1,
+          "Page": 999,
+          "CurrencyId": 0,
+          "CurrencyNum": 0
+        }
+      },
+      {
+        "idx": 126,
+        "val": {
+          "GoodsID": 130095,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1127233589,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 3200,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [
+            {
+              "idx": 0,
+              "val": 20
+            }
+          ],
+          "LimitType": 1,
+          "Page": 999,
+          "CurrencyId": 0,
+          "CurrencyNum": 0
+        }
+      },
+      {
+        "idx": 127,
+        "val": {
+          "GoodsID": 130096,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1127233845,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 3200,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [
+            {
+              "idx": 0,
+              "val": 20
+            }
+          ],
+          "LimitType": 1,
+          "Page": 999,
+          "CurrencyId": 0,
+          "CurrencyNum": 0
+        }
+      },
+      {
+        "idx": 128,
+        "val": {
+          "GoodsID": 130097,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1127297077,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 3200,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [
+            {
+              "idx": 0,
+              "val": 20
+            }
+          ],
+          "LimitType": 1,
+          "Page": 999,
+          "CurrencyId": 0,
+          "CurrencyNum": 0
+        }
+      },
+      {
+        "idx": 129,
+        "val": {
+          "GoodsID": 130098,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1127297333,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 3200,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [
+            {
+              "idx": 0,
+              "val": 20
+            }
+          ],
+          "LimitType": 1,
+          "Page": 999,
+          "CurrencyId": 0,
+          "CurrencyNum": 0
+        }
+      },
+      {
+        "idx": 130,
+        "val": {
+          "GoodsID": 130099,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1127297589,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 3200,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [
+            {
+              "idx": 0,
+              "val": 20
+            }
+          ],
+          "LimitType": 1,
+          "Page": 999,
+          "CurrencyId": 0,
+          "CurrencyNum": 0
+        }
+      },
+      {
+        "idx": 131,
+        "val": {
+          "GoodsID": 130100,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1127297845,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 3200,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [
+            {
+              "idx": 0,
+              "val": 20
+            }
+          ],
+          "LimitType": 1,
+          "Page": 999,
+          "CurrencyId": 0,
+          "CurrencyNum": 0
+        }
+      },
+      {
+        "idx": 132,
+        "val": {
+          "GoodsID": 130101,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1127298101,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 3200,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [
+            {
+              "idx": 0,
+              "val": 20
+            }
+          ],
+          "LimitType": 1,
+          "Page": 999,
+          "CurrencyId": 0,
+          "CurrencyNum": 0
+        }
+      },
+      {
+        "idx": 133,
+        "val": {
+          "GoodsID": 130102,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1127298357,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 3200,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [
+            {
+              "idx": 0,
+              "val": 20
+            }
+          ],
+          "LimitType": 1,
+          "Page": 999,
+          "CurrencyId": 0,
+          "CurrencyNum": 0
+        }
+      },
+      {
+        "idx": 134,
+        "val": {
+          "GoodsID": 130103,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1127298613,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 3200,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [
+            {
+              "idx": 0,
+              "val": 20
+            }
+          ],
+          "LimitType": 1,
+          "Page": 999,
+          "CurrencyId": 0,
+          "CurrencyNum": 0
+        }
+      },
+      {
+        "idx": 135,
+        "val": {
+          "GoodsID": 130104,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1127298869,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 3200,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [
+            {
+              "idx": 0,
+              "val": 20
+            }
+          ],
+          "LimitType": 1,
+          "Page": 999,
+          "CurrencyId": 0,
+          "CurrencyNum": 0
+        }
+      },
+      {
+        "idx": 136,
+        "val": {
+          "GoodsID": 140003,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1244672048,
+              "val": 1000
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [
+            {
+              "idx": 0,
+              "val": 60
+            }
+          ],
+          "LimitType": 1,
+          "Page": 4,
+          "CurrencyId": 1244672816,
+          "CurrencyNum": 5000
+        }
+      },
+      {
+        "idx": 137,
+        "val": {
+          "GoodsID": 140001,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1227895089,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [],
+          "LimitType": 1,
+          "Page": 4,
+          "CurrencyId": 1244672816,
+          "CurrencyNum": 2000
+        }
+      },
+      {
+        "idx": 138,
+        "val": {
+          "GoodsID": 140002,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1244672307,
+              "val": 5
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [
+            {
+              "idx": 0,
+              "val": 60
+            }
+          ],
+          "LimitType": 1,
+          "Page": 4,
+          "CurrencyId": 1244672816,
+          "CurrencyNum": 10000
+        }
+      },
+      {
+        "idx": 139,
+        "val": {
+          "GoodsID": 140004,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1244672049,
+              "val": 5
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [],
+          "LimitType": 1,
+          "Page": 4,
+          "CurrencyId": 1244672816,
+          "CurrencyNum": 5000
+        }
+      },
+      {
+        "idx": 140,
+        "val": {
+          "GoodsID": 140005,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1244672050,
+              "val": 5
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [],
+          "LimitType": 1,
+          "Page": 4,
+          "CurrencyId": 1244672816,
+          "CurrencyNum": 5000
+        }
+      },
+      {
+        "idx": 141,
+        "val": {
+          "GoodsID": 140006,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1244672051,
+              "val": 5
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [],
+          "LimitType": 1,
+          "Page": 4,
+          "CurrencyId": 1244672816,
+          "CurrencyNum": 5000
+        }
+      },
+      {
+        "idx": 142,
+        "val": {
+          "GoodsID": 140007,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1244672052,
+              "val": 5
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [],
+          "LimitType": 1,
+          "Page": 4,
+          "CurrencyId": 1244672816,
+          "CurrencyNum": 5000
+        }
+      },
+      {
+        "idx": 143,
+        "val": {
+          "GoodsID": 140008,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1244672053,
+              "val": 5
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [],
+          "LimitType": 1,
+          "Page": 4,
+          "CurrencyId": 1244672816,
+          "CurrencyNum": 8000
+        }
+      },
+      {
+        "idx": 144,
+        "val": {
+          "GoodsID": 140009,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1244672054,
+              "val": 2
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [],
+          "LimitType": 1,
+          "Page": 4,
+          "CurrencyId": 1244672816,
+          "CurrencyNum": 8000
+        }
+      },
+      {
+        "idx": 145,
+        "val": {
+          "GoodsID": 140010,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1244672055,
+              "val": 2
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [],
+          "LimitType": 1,
+          "Page": 4,
+          "CurrencyId": 1244672816,
+          "CurrencyNum": 8000
+        }
+      },
+      {
+        "idx": 146,
+        "val": {
+          "GoodsID": 140011,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1244672056,
+              "val": 2
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [],
+          "LimitType": 1,
+          "Page": 4,
+          "CurrencyId": 1244672816,
+          "CurrencyNum": 8000
+        }
+      },
+      {
+        "idx": 147,
+        "val": {
+          "GoodsID": 140012,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1244672057,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [],
+          "LimitType": 1,
+          "Page": 4,
+          "CurrencyId": 1244672816,
+          "CurrencyNum": 8000
+        }
+      },
+      {
+        "idx": 148,
+        "val": {
+          "GoodsID": 140013,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1244672304,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [],
+          "LimitType": 1,
+          "Page": 4,
+          "CurrencyId": 1244672816,
+          "CurrencyNum": 8000
+        }
+      },
+      {
+        "idx": 149,
+        "val": {
+          "GoodsID": 140014,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1244672305,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [],
+          "LimitType": 1,
+          "Page": 4,
+          "CurrencyId": 1244672816,
+          "CurrencyNum": 8000
+        }
+      },
+      {
+        "idx": 150,
+        "val": {
+          "GoodsID": 140015,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1244672306,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [],
+          "LimitType": 1,
+          "Page": 4,
+          "CurrencyId": 1244672816,
+          "CurrencyNum": 8000
+        }
+      },
+      {
+        "idx": 151,
+        "val": {
+          "GoodsID": 150001,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 202803,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [],
+          "LimitType": 1,
+          "Page": 5,
+          "CurrencyId": 1227895094,
+          "CurrencyNum": 2
+        }
+      },
+      {
+        "idx": 152,
+        "val": {
+          "GoodsID": 150002,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1128935481,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [],
+          "LimitType": 1,
+          "Page": 5,
+          "CurrencyId": 1227895094,
+          "CurrencyNum": 1
+        }
+      },
+      {
+        "idx": 153,
+        "val": {
+          "GoodsID": 150003,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1128935728,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [],
+          "LimitType": 1,
+          "Page": 5,
+          "CurrencyId": 1227895094,
+          "CurrencyNum": 1
+        }
+      },
+      {
+        "idx": 154,
+        "val": {
+          "GoodsID": 150004,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1297699912,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [],
+          "LimitType": 1,
+          "Page": 5,
+          "CurrencyId": 1227895094,
+          "CurrencyNum": 1
+        }
+      },
+      {
+        "idx": 155,
+        "val": {
+          "GoodsID": 150005,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 5000,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [],
+          "LimitType": 1,
+          "Page": 5,
+          "CurrencyId": 1227895093,
+          "CurrencyNum": 2000
+        }
+      },
+      {
+        "idx": 156,
+        "val": {
+          "GoodsID": 150006,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 5000,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [],
+          "LimitType": 1,
+          "Page": 5,
+          "CurrencyId": 1227895093,
+          "CurrencyNum": 2000
+        }
+      },
+      {
+        "idx": 157,
+        "val": {
+          "GoodsID": 150007,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 200102,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [],
+          "LimitType": 1,
+          "Page": 5,
+          "CurrencyId": 1227895093,
+          "CurrencyNum": 5000
+        }
+      },
+      {
+        "idx": 158,
+        "val": {
+          "GoodsID": 150008,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 200402,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [],
+          "LimitType": 1,
+          "Page": 5,
+          "CurrencyId": 1227895093,
+          "CurrencyNum": 5000
+        }
+      },
+      {
+        "idx": 159,
+        "val": {
+          "GoodsID": 150009,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 200702,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [],
+          "LimitType": 1,
+          "Page": 5,
+          "CurrencyId": 1227895093,
+          "CurrencyNum": 8000
+        }
+      },
+      {
+        "idx": 160,
+        "val": {
+          "GoodsID": 150010,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 201002,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [],
+          "LimitType": 1,
+          "Page": 5,
+          "CurrencyId": 1227895093,
+          "CurrencyNum": 8000
+        }
+      },
+      {
+        "idx": 161,
+        "val": {
+          "GoodsID": 150011,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 201302,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [],
+          "LimitType": 1,
+          "Page": 5,
+          "CurrencyId": 1227895093,
+          "CurrencyNum": 8000
+        }
+      },
+      {
+        "idx": 162,
+        "val": {
+          "GoodsID": 150012,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 201602,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [],
+          "LimitType": 1,
+          "Page": 5,
+          "CurrencyId": 1227895093,
+          "CurrencyNum": 15000
+        }
+      },
+      {
+        "idx": 163,
+        "val": {
+          "GoodsID": 150013,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 201902,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [],
+          "LimitType": 1,
+          "Page": 5,
+          "CurrencyId": 1227895093,
+          "CurrencyNum": 10000
+        }
+      },
+      {
+        "idx": 164,
+        "val": {
+          "GoodsID": 150014,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 202202,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [],
+          "LimitType": 1,
+          "Page": 5,
+          "CurrencyId": 1227895093,
+          "CurrencyNum": 10000
+        }
+      },
+      {
+        "idx": 165,
+        "val": {
+          "GoodsID": 150015,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 202502,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [],
+          "LimitType": 1,
+          "Page": 5,
+          "CurrencyId": 1227895093,
+          "CurrencyNum": 10000
+        }
+      },
+      {
+        "idx": 166,
+        "val": {
+          "GoodsID": 150016,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 202802,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [],
+          "LimitType": 1,
+          "Page": 5,
+          "CurrencyId": 1227895093,
+          "CurrencyNum": 5000
+        }
+      },
+      {
+        "idx": 167,
+        "val": {
+          "GoodsID": 150017,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 203102,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [],
+          "LimitType": 1,
+          "Page": 5,
+          "CurrencyId": 1227895093,
+          "CurrencyNum": 10000
+        }
+      },
+      {
+        "idx": 168,
+        "val": {
+          "GoodsID": 150018,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 203402,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [],
+          "LimitType": 1,
+          "Page": 5,
+          "CurrencyId": 1227895093,
+          "CurrencyNum": 10000
+        }
+      },
+      {
+        "idx": 169,
+        "val": {
+          "GoodsID": 150019,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 203702,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [],
+          "LimitType": 1,
+          "Page": 5,
+          "CurrencyId": 1227895093,
+          "CurrencyNum": 15000
+        }
+      },
+      {
+        "idx": 170,
+        "val": {
+          "GoodsID": 150020,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 204002,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [],
+          "LimitType": 1,
+          "Page": 5,
+          "CurrencyId": 1227895093,
+          "CurrencyNum": 15000
+        }
+      },
+      {
+        "idx": 171,
+        "val": {
+          "GoodsID": 150021,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 204302,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [],
+          "LimitType": 1,
+          "Page": 5,
+          "CurrencyId": 1227895093,
+          "CurrencyNum": 10000
+        }
+      },
+      {
+        "idx": 172,
+        "val": {
+          "GoodsID": 150022,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 204602,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [],
+          "LimitType": 1,
+          "Page": 5,
+          "CurrencyId": 1227895093,
+          "CurrencyNum": 8000
+        }
+      },
+      {
+        "idx": 173,
+        "val": {
+          "GoodsID": 150023,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 204902,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [],
+          "LimitType": 1,
+          "Page": 5,
+          "CurrencyId": 1227895093,
+          "CurrencyNum": 15000
+        }
+      },
+      {
+        "idx": 174,
+        "val": {
+          "GoodsID": 150024,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 205202,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [],
+          "LimitType": 1,
+          "Page": 5,
+          "CurrencyId": 1227895093,
+          "CurrencyNum": 10000
+        }
+      },
+      {
+        "idx": 175,
+        "val": {
+          "GoodsID": 150025,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 205502,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [],
+          "LimitType": 1,
+          "Page": 5,
+          "CurrencyId": 1227895093,
+          "CurrencyNum": 10000
+        }
+      },
+      {
+        "idx": 176,
+        "val": {
+          "GoodsID": 150026,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 205802,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [],
+          "LimitType": 1,
+          "Page": 5,
+          "CurrencyId": 1227895093,
+          "CurrencyNum": 30000
+        }
+      },
+      {
+        "idx": 177,
+        "val": {
+          "GoodsID": 150027,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 206102,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [],
+          "LimitType": 1,
+          "Page": 5,
+          "CurrencyId": 1227895093,
+          "CurrencyNum": 30000
+        }
+      },
+      {
+        "idx": 178,
+        "val": {
+          "GoodsID": 150028,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 206402,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [],
+          "LimitType": 1,
+          "Page": 5,
+          "CurrencyId": 1227895093,
+          "CurrencyNum": 10000
+        }
+      },
+      {
+        "idx": 179,
+        "val": {
+          "GoodsID": 150029,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 206702,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [],
+          "LimitType": 1,
+          "Page": 5,
+          "CurrencyId": 1227895093,
+          "CurrencyNum": 30000
+        }
+      },
+      {
+        "idx": 180,
+        "val": {
+          "GoodsID": 150030,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 207002,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [],
+          "LimitType": 1,
+          "Page": 5,
+          "CurrencyId": 1227895093,
+          "CurrencyNum": 30000
+        }
+      },
+      {
+        "idx": 181,
+        "val": {
+          "GoodsID": 150031,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 207302,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [],
+          "LimitType": 1,
+          "Page": 5,
+          "CurrencyId": 1227895093,
+          "CurrencyNum": 15000
+        }
+      },
+      {
+        "idx": 182,
+        "val": {
+          "GoodsID": 150032,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 207602,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [],
+          "LimitType": 1,
+          "Page": 5,
+          "CurrencyId": 1227895093,
+          "CurrencyNum": 15000
+        }
+      },
+      {
+        "idx": 183,
+        "val": {
+          "GoodsID": 150033,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 207902,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [],
+          "LimitType": 1,
+          "Page": 5,
+          "CurrencyId": 1227895093,
+          "CurrencyNum": 30000
+        }
+      },
+      {
+        "idx": 184,
+        "val": {
+          "GoodsID": 150034,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 400402,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [],
+          "LimitType": 1,
+          "Page": 5,
+          "CurrencyId": 1227895093,
+          "CurrencyNum": 15000
+        }
+      },
+      {
+        "idx": 185,
+        "val": {
+          "GoodsID": 150035,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 402202,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [],
+          "LimitType": 1,
+          "Page": 5,
+          "CurrencyId": 1227895093,
+          "CurrencyNum": 10000
+        }
+      },
+      {
+        "idx": 186,
+        "val": {
+          "GoodsID": 150036,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 402502,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [],
+          "LimitType": 1,
+          "Page": 5,
+          "CurrencyId": 1227895093,
+          "CurrencyNum": 10000
+        }
+      },
+      {
+        "idx": 187,
+        "val": {
+          "GoodsID": 150037,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 200202,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [],
+          "LimitType": 1,
+          "Page": 5,
+          "CurrencyId": 1227895093,
+          "CurrencyNum": 2000
+        }
+      },
+      {
+        "idx": 188,
+        "val": {
+          "GoodsID": 150038,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 200502,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [],
+          "LimitType": 1,
+          "Page": 5,
+          "CurrencyId": 1227895093,
+          "CurrencyNum": 2000
+        }
+      },
+      {
+        "idx": 189,
+        "val": {
+          "GoodsID": 150039,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 200802,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [],
+          "LimitType": 1,
+          "Page": 5,
+          "CurrencyId": 1227895093,
+          "CurrencyNum": 4000
+        }
+      },
+      {
+        "idx": 190,
+        "val": {
+          "GoodsID": 150040,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 201102,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [],
+          "LimitType": 1,
+          "Page": 5,
+          "CurrencyId": 1227895093,
+          "CurrencyNum": 3200
+        }
+      },
+      {
+        "idx": 191,
+        "val": {
+          "GoodsID": 150041,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 201402,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [],
+          "LimitType": 1,
+          "Page": 5,
+          "CurrencyId": 1227895093,
+          "CurrencyNum": 4000
+        }
+      },
+      {
+        "idx": 192,
+        "val": {
+          "GoodsID": 150042,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 201702,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [],
+          "LimitType": 1,
+          "Page": 5,
+          "CurrencyId": 1227895093,
+          "CurrencyNum": 2000
+        }
+      },
+      {
+        "idx": 193,
+        "val": {
+          "GoodsID": 150043,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 202002,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [],
+          "LimitType": 1,
+          "Page": 5,
+          "CurrencyId": 1227895093,
+          "CurrencyNum": 3200
+        }
+      },
+      {
+        "idx": 194,
+        "val": {
+          "GoodsID": 150044,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 202302,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [],
+          "LimitType": 1,
+          "Page": 5,
+          "CurrencyId": 1227895093,
+          "CurrencyNum": 4000
+        }
+      },
+      {
+        "idx": 195,
+        "val": {
+          "GoodsID": 150045,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 202602,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [],
+          "LimitType": 1,
+          "Page": 5,
+          "CurrencyId": 1227895093,
+          "CurrencyNum": 3200
+        }
+      },
+      {
+        "idx": 196,
+        "val": {
+          "GoodsID": 150046,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 202902,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [],
+          "LimitType": 1,
+          "Page": 5,
+          "CurrencyId": 1227895093,
+          "CurrencyNum": 2000
+        }
+      },
+      {
+        "idx": 197,
+        "val": {
+          "GoodsID": 150047,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 203202,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [],
+          "LimitType": 1,
+          "Page": 5,
+          "CurrencyId": 1227895093,
+          "CurrencyNum": 4000
+        }
+      },
+      {
+        "idx": 198,
+        "val": {
+          "GoodsID": 150048,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 203502,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [],
+          "LimitType": 1,
+          "Page": 5,
+          "CurrencyId": 1227895093,
+          "CurrencyNum": 3200
+        }
+      },
+      {
+        "idx": 199,
+        "val": {
+          "GoodsID": 150049,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 203802,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [],
+          "LimitType": 1,
+          "Page": 5,
+          "CurrencyId": 1227895093,
+          "CurrencyNum": 6000
+        }
+      },
+      {
+        "idx": 200,
+        "val": {
+          "GoodsID": 150050,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 204102,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [],
+          "LimitType": 1,
+          "Page": 5,
+          "CurrencyId": 1227895093,
+          "CurrencyNum": 6000
+        }
+      },
+      {
+        "idx": 201,
+        "val": {
+          "GoodsID": 150051,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 204402,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [],
+          "LimitType": 1,
+          "Page": 5,
+          "CurrencyId": 1227895093,
+          "CurrencyNum": 4000
+        }
+      },
+      {
+        "idx": 202,
+        "val": {
+          "GoodsID": 150052,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 204702,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [],
+          "LimitType": 1,
+          "Page": 5,
+          "CurrencyId": 1227895093,
+          "CurrencyNum": 4000
+        }
+      },
+      {
+        "idx": 203,
+        "val": {
+          "GoodsID": 150053,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 205002,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [],
+          "LimitType": 1,
+          "Page": 5,
+          "CurrencyId": 1227895093,
+          "CurrencyNum": 4000
+        }
+      },
+      {
+        "idx": 204,
+        "val": {
+          "GoodsID": 150054,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 205302,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [],
+          "LimitType": 1,
+          "Page": 5,
+          "CurrencyId": 1227895093,
+          "CurrencyNum": 3200
+        }
+      },
+      {
+        "idx": 205,
+        "val": {
+          "GoodsID": 150055,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 205602,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [],
+          "LimitType": 1,
+          "Page": 5,
+          "CurrencyId": 1227895093,
+          "CurrencyNum": 3200
+        }
+      },
+      {
+        "idx": 206,
+        "val": {
+          "GoodsID": 150056,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 205902,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [],
+          "LimitType": 1,
+          "Page": 5,
+          "CurrencyId": 1227895093,
+          "CurrencyNum": 3200
+        }
+      },
+      {
+        "idx": 207,
+        "val": {
+          "GoodsID": 150057,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 206202,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [],
+          "LimitType": 1,
+          "Page": 5,
+          "CurrencyId": 1227895093,
+          "CurrencyNum": 4000
+        }
+      },
+      {
+        "idx": 208,
+        "val": {
+          "GoodsID": 150058,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 206502,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [],
+          "LimitType": 1,
+          "Page": 5,
+          "CurrencyId": 1227895093,
+          "CurrencyNum": 2000
+        }
+      },
+      {
+        "idx": 209,
+        "val": {
+          "GoodsID": 150059,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 206802,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [],
+          "LimitType": 1,
+          "Page": 5,
+          "CurrencyId": 1227895093,
+          "CurrencyNum": 6000
+        }
+      },
+      {
+        "idx": 210,
+        "val": {
+          "GoodsID": 150060,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 207102,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [],
+          "LimitType": 1,
+          "Page": 5,
+          "CurrencyId": 1227895093,
+          "CurrencyNum": 4000
+        }
+      },
+      {
+        "idx": 211,
+        "val": {
+          "GoodsID": 150061,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 207402,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [],
+          "LimitType": 1,
+          "Page": 5,
+          "CurrencyId": 1227895093,
+          "CurrencyNum": 4000
+        }
+      },
+      {
+        "idx": 212,
+        "val": {
+          "GoodsID": 150062,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 207702,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [],
+          "LimitType": 1,
+          "Page": 5,
+          "CurrencyId": 1227895093,
+          "CurrencyNum": 4000
+        }
+      },
+      {
+        "idx": 213,
+        "val": {
+          "GoodsID": 150063,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 208002,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [],
+          "LimitType": 1,
+          "Page": 5,
+          "CurrencyId": 1227895093,
+          "CurrencyNum": 4000
+        }
+      },
+      {
+        "idx": 214,
+        "val": {
+          "GoodsID": 150064,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 200302,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [],
+          "LimitType": 1,
+          "Page": 5,
+          "CurrencyId": 1227895093,
+          "CurrencyNum": 2000
+        }
+      },
+      {
+        "idx": 215,
+        "val": {
+          "GoodsID": 150065,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 200602,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [],
+          "LimitType": 1,
+          "Page": 5,
+          "CurrencyId": 1227895093,
+          "CurrencyNum": 2000
+        }
+      },
+      {
+        "idx": 216,
+        "val": {
+          "GoodsID": 150066,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 200902,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [],
+          "LimitType": 1,
+          "Page": 5,
+          "CurrencyId": 1227895093,
+          "CurrencyNum": 3200
+        }
+      },
+      {
+        "idx": 217,
+        "val": {
+          "GoodsID": 150067,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 201202,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [],
+          "LimitType": 1,
+          "Page": 5,
+          "CurrencyId": 1227895093,
+          "CurrencyNum": 3200
+        }
+      },
+      {
+        "idx": 218,
+        "val": {
+          "GoodsID": 150068,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 201502,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [],
+          "LimitType": 1,
+          "Page": 5,
+          "CurrencyId": 1227895093,
+          "CurrencyNum": 3200
+        }
+      },
+      {
+        "idx": 219,
+        "val": {
+          "GoodsID": 150069,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 201802,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [],
+          "LimitType": 1,
+          "Page": 5,
+          "CurrencyId": 1227895093,
+          "CurrencyNum": 2000
+        }
+      },
+      {
+        "idx": 220,
+        "val": {
+          "GoodsID": 150070,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 202102,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [],
+          "LimitType": 1,
+          "Page": 5,
+          "CurrencyId": 1227895093,
+          "CurrencyNum": 3200
+        }
+      },
+      {
+        "idx": 221,
+        "val": {
+          "GoodsID": 150071,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 202402,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [],
+          "LimitType": 1,
+          "Page": 5,
+          "CurrencyId": 1227895093,
+          "CurrencyNum": 4000
+        }
+      },
+      {
+        "idx": 222,
+        "val": {
+          "GoodsID": 150072,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 202702,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [],
+          "LimitType": 1,
+          "Page": 5,
+          "CurrencyId": 1227895093,
+          "CurrencyNum": 3200
+        }
+      },
+      {
+        "idx": 223,
+        "val": {
+          "GoodsID": 150073,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 203002,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [],
+          "LimitType": 1,
+          "Page": 5,
+          "CurrencyId": 1227895093,
+          "CurrencyNum": 2000
+        }
+      },
+      {
+        "idx": 224,
+        "val": {
+          "GoodsID": 150074,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 203302,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [],
+          "LimitType": 1,
+          "Page": 5,
+          "CurrencyId": 1227895093,
+          "CurrencyNum": 4000
+        }
+      },
+      {
+        "idx": 225,
+        "val": {
+          "GoodsID": 150075,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 203602,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [],
+          "LimitType": 1,
+          "Page": 5,
+          "CurrencyId": 1227895093,
+          "CurrencyNum": 4000
+        }
+      },
+      {
+        "idx": 226,
+        "val": {
+          "GoodsID": 150076,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 203902,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [],
+          "LimitType": 1,
+          "Page": 5,
+          "CurrencyId": 1227895093,
+          "CurrencyNum": 6000
+        }
+      },
+      {
+        "idx": 227,
+        "val": {
+          "GoodsID": 150077,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 204202,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [],
+          "LimitType": 1,
+          "Page": 5,
+          "CurrencyId": 1227895093,
+          "CurrencyNum": 6000
+        }
+      },
+      {
+        "idx": 228,
+        "val": {
+          "GoodsID": 150078,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 204502,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [],
+          "LimitType": 1,
+          "Page": 5,
+          "CurrencyId": 1227895093,
+          "CurrencyNum": 3200
+        }
+      },
+      {
+        "idx": 229,
+        "val": {
+          "GoodsID": 150079,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 204802,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [],
+          "LimitType": 1,
+          "Page": 5,
+          "CurrencyId": 1227895093,
+          "CurrencyNum": 3200
+        }
+      },
+      {
+        "idx": 230,
+        "val": {
+          "GoodsID": 150080,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 205102,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [],
+          "LimitType": 1,
+          "Page": 5,
+          "CurrencyId": 1227895093,
+          "CurrencyNum": 3200
+        }
+      },
+      {
+        "idx": 231,
+        "val": {
+          "GoodsID": 150081,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 205402,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [],
+          "LimitType": 1,
+          "Page": 5,
+          "CurrencyId": 1227895093,
+          "CurrencyNum": 2000
+        }
+      },
+      {
+        "idx": 232,
+        "val": {
+          "GoodsID": 150082,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 205702,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [],
+          "LimitType": 1,
+          "Page": 5,
+          "CurrencyId": 1227895093,
+          "CurrencyNum": 3200
+        }
+      },
+      {
+        "idx": 233,
+        "val": {
+          "GoodsID": 150083,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 206002,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [],
+          "LimitType": 1,
+          "Page": 5,
+          "CurrencyId": 1227895093,
+          "CurrencyNum": 4000
+        }
+      },
+      {
+        "idx": 234,
+        "val": {
+          "GoodsID": 150084,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 206302,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [],
+          "LimitType": 1,
+          "Page": 5,
+          "CurrencyId": 1227895093,
+          "CurrencyNum": 3200
+        }
+      },
+      {
+        "idx": 235,
+        "val": {
+          "GoodsID": 150085,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 206602,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [],
+          "LimitType": 1,
+          "Page": 5,
+          "CurrencyId": 1227895093,
+          "CurrencyNum": 4000
+        }
+      },
+      {
+        "idx": 236,
+        "val": {
+          "GoodsID": 150086,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 206902,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [],
+          "LimitType": 1,
+          "Page": 5,
+          "CurrencyId": 1227895093,
+          "CurrencyNum": 3200
+        }
+      },
+      {
+        "idx": 237,
+        "val": {
+          "GoodsID": 150087,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 207202,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [],
+          "LimitType": 1,
+          "Page": 5,
+          "CurrencyId": 1227895093,
+          "CurrencyNum": 4000
+        }
+      },
+      {
+        "idx": 238,
+        "val": {
+          "GoodsID": 150088,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 207502,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [],
+          "LimitType": 1,
+          "Page": 5,
+          "CurrencyId": 1227895093,
+          "CurrencyNum": 6000
+        }
+      },
+      {
+        "idx": 239,
+        "val": {
+          "GoodsID": 150089,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 207802,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [],
+          "LimitType": 1,
+          "Page": 5,
+          "CurrencyId": 1227895093,
+          "CurrencyNum": 4000
+        }
+      },
+      {
+        "idx": 240,
+        "val": {
+          "GoodsID": 150090,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 208102,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [],
+          "LimitType": 1,
+          "Page": 5,
+          "CurrencyId": 1227895093,
+          "CurrencyNum": 6000
+        }
+      },
+      {
+        "idx": 241,
+        "val": {
+          "GoodsID": 160001,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1227894833,
+              "val": 10000
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [],
+          "LimitType": 1,
+          "Page": 6,
+          "CurrencyId": 1129656370,
+          "CurrencyNum": 2000
+        }
+      },
+      {
+        "idx": 242,
+        "val": {
+          "GoodsID": 160002,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 5000,
+              "val": 2
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [],
+          "LimitType": 1,
+          "Page": 6,
+          "CurrencyId": 1129656370,
+          "CurrencyNum": 4000
+        }
+      },
+      {
+        "idx": 243,
+        "val": {
+          "GoodsID": 160003,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1244672048,
+              "val": 1000
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [],
+          "LimitType": 1,
+          "Page": 6,
+          "CurrencyId": 1129656370,
+          "CurrencyNum": 5000
+        }
+      },
+      {
+        "idx": 244,
+        "val": {
+          "GoodsID": 160004,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1227895344,
+              "val": 100
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [],
+          "LimitType": 1,
+          "Page": 6,
+          "CurrencyId": 1129656370,
+          "CurrencyNum": 800
+        }
+      },
+      {
+        "idx": 245,
+        "val": {
+          "GoodsID": 160005,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1227895345,
+              "val": 20
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [],
+          "LimitType": 1,
+          "Page": 6,
+          "CurrencyId": 1129656370,
+          "CurrencyNum": 1600
+        }
+      },
+      {
+        "idx": 246,
+        "val": {
+          "GoodsID": 160006,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1227895346,
+              "val": 5
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [],
+          "LimitType": 1,
+          "Page": 6,
+          "CurrencyId": 1129656370,
+          "CurrencyNum": 4000
+        }
+      },
+      {
+        "idx": 247,
+        "val": {
+          "GoodsID": 160007,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1227895347,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [],
+          "LimitType": 1,
+          "Page": 6,
+          "CurrencyId": 1129656370,
+          "CurrencyNum": 8000
+        }
+      },
+      {
+        "idx": 248,
+        "val": {
+          "GoodsID": 160008,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1227895344,
+              "val": 100
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [
+            {
+              "idx": 0,
+              "val": 40
+            }
+          ],
+          "LimitType": 1,
+          "Page": 6,
+          "CurrencyId": 1129656370,
+          "CurrencyNum": 800
+        }
+      },
+      {
+        "idx": 249,
+        "val": {
+          "GoodsID": 160009,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1227895345,
+              "val": 20
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [
+            {
+              "idx": 0,
+              "val": 40
+            }
+          ],
+          "LimitType": 1,
+          "Page": 6,
+          "CurrencyId": 1129656370,
+          "CurrencyNum": 1600
+        }
+      },
+      {
+        "idx": 250,
+        "val": {
+          "GoodsID": 160010,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1227895346,
+              "val": 5
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [
+            {
+              "idx": 0,
+              "val": 40
+            }
+          ],
+          "LimitType": 1,
+          "Page": 6,
+          "CurrencyId": 1129656370,
+          "CurrencyNum": 4000
+        }
+      },
+      {
+        "idx": 251,
+        "val": {
+          "GoodsID": 160011,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1227895347,
+              "val": 1
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [
+            {
+              "idx": 0,
+              "val": 40
+            }
+          ],
+          "LimitType": 1,
+          "Page": 6,
+          "CurrencyId": 1129656370,
+          "CurrencyNum": 8000
+        }
+      },
+      {
+        "idx": 252,
+        "val": {
+          "GoodsID": 160012,
+          "DescriptionID": 1,
+          "RewardList": [
+            {
+              "idx": 1227895347,
+              "val": 2
+            }
+          ],
+          "LimitTimes": 1,
+          "Diamond": 0,
+          "Gold": 0,
+          "LimitLevel": 1,
+          "TimeSlider": 0,
+          "DisCount": [
+            {
+              "idx": 0,
+              "val": 60
+            }
+          ],
+          "LimitType": 1,
+          "Page": 6,
+          "CurrencyId": 1129656370,
+          "CurrencyNum": 16000
+        }
+      }
+    ]
+  },
+  "chapterBattleResult": [],
+  "chapterReward": [],
+  "pveProcess": 0,
+  "pveLastCalcTime": 1797474337,
+  "pveDailySmashTimes": 0,
+  "claimedTasks": [],
+  "claimedExchanges": [],
+  "dailyRewardDays": [],
+  "lineups": [
+    [
+      1,
+      {
+        "ToyTops": [
+          {
+            "idx": 1,
+            "val": {
+              "Top": 2001,
+              "Mid": 2002,
+              "Bot": 2003
+            }
+          },
+          {
+            "idx": 2,
+            "val": {
+              "Top": 2004,
+              "Mid": 2005,
+              "Bot": 2006
+            }
+          },
+          {
+            "idx": 3,
+            "val": {
+              "Top": 2028,
+              "Mid": 2029,
+              "Bot": 2030
+            }
+          }
+        ],
+        "MainTop": 1,
+        "Status": 3,
+        "Name": "Team A",
+        "Emitter": 1396846640
+      }
+    ]
+  ],
+  "nextRaceId": 1000
+}

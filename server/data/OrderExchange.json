@@ -1,0 +1,10 @@
+{
+"Keys": [65537,131073,196609,262145,327681],
+"Items": [
+	{"Type":1,"Idx":1,"condition":1,"subCondition":5000,"conditionValue":[20],"Costs":null,"Rewards":[{"ID":1227894833,"Num":10000}]},
+	{"Type":1,"Idx":2,"condition":1,"subCondition":5000,"conditionValue":[50],"Costs":null,"Rewards":[{"ID":1228025913,"Num":1}]},
+	{"Type":1,"Idx":3,"condition":1,"subCondition":5000,"conditionValue":[70],"Costs":null,"Rewards":[{"ID":1228288051,"Num":1}]},
+	{"Type":1,"Idx":4,"condition":1,"subCondition":5000,"conditionValue":[90],"Costs":null,"Rewards":[{"ID":1244672048,"Num":2000}]},
+	{"Type":1,"Idx":5,"condition":1,"subCondition":5000,"conditionValue":[110],"Costs":null,"Rewards":[{"ID":1227895350,"Num":5}]}
+	]
+}

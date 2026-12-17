@@ -1,0 +1,2140 @@
+/**
+ * Local private server for Spiral Warrior (com.oversea.spinarena).
+ * - HTTP Area / Login / Auth server on port 20000
+ * - WebSocket Protobuf game server on port 20001
+ * Zero external npm dependencies (uses Node.js built-in http/fs/path/crypto + ./proto.js).
+ */
+const http = require("http");
+const fs = require("fs");
+const path = require("path");
+const crypto = require("crypto");
+const { PlayerDbDataProto, X3ComDef, Logic } = require("./proto");
+
+const HTTP_PORT = Number(process.env.PORT || process.env.HTTP_PORT || 20000);
+const SINGLE_PORT = process.env.SINGLE_PORT === "1" || (Boolean(process.env.PORT) && !process.env.WS_PORT);
+const WS_PORT = SINGLE_PORT ? HTTP_PORT : Number(process.env.WS_PORT || 20001);
+const UNLIMITED_CURRENCY = process.env.UNLIMITED_CURRENCY !== "0";
+const EXPLICIT_SAVE_FILE = process.env.SAVE_FILE || "";
+const SAVES_DIR = process.env.SAVES_DIR || path.join(__dirname, "saves");
+const LEGACY_SAVE_PATH = path.join(__dirname, "save_10001.json");
+const PUBLIC_HTTP_ORIGIN = (process.env.PUBLIC_HTTP_ORIGIN || "").replace(/\/+$/, "");
+const PUBLIC_WS_URL = process.env.PUBLIC_WS_URL || "";
+
+function loadTableJson(name) {
+  const p = path.join(__dirname, "data", `${name}.json`);
+  if (!fs.existsSync(p)) return { Keys: [], Items: [] };
+  return JSON.parse(fs.readFileSync(p, "utf8"));
+}
+
+function loadTable(name) {
+  return loadTableJson(name).Items || [];
+}
+
+function loadKeyedMap(name) {
+  const data = loadTableJson(name);
+  const m = new Map();
+  const keys = data.Keys || [];
+  const items = data.Items || [];
+  for (let i = 0; i < items.length; i++) {
+    m.set(keys[i] ?? i, items[i]);
+  }
+  return m;
+}
+
+const itemById = new Map(loadTable("Item").map((x) => [x.ItemId, x]));
+const topPartById = new Map(loadTable("TopPartData").map((x) => [x.Id, x]));
+const shopItems = loadTable("ShopItem");
+const shopItemById = new Map(shopItems.map((x) => [x.Id, x]));
+const lotteryById = new Map(loadTable("LuckyLottery").map((x) => [x.LotteryId, x]));
+const chapterByKey = loadKeyedMap("ChapterData");
+const chapterPveByProcess = new Map(loadTable("ChapterPVE").map((x) => [x.Process, x]));
+const orderExchangeByType = new Map();
+for (const row of loadTable("OrderExchange")) {
+  if (!orderExchangeByType.has(row.Type)) orderExchangeByType.set(row.Type, []);
+  orderExchangeByType.get(row.Type).push(row);
+}
+const taskById = new Map(loadTable("TaskData").map((x) => [x.TaskID, x]));
+const taskExchangeByKey = loadKeyedMap("TaskExchange");
+const rogueChapters = loadTable("RogueLikeChapter");
+const rogueEventById = new Map(loadTable("RogueLike").map((x) => [x.EventID, x]));
+const rogueExportByKey = new Map(loadTable("RogueLikeExport").map((x) => [x.ExporotKey, x]));
+const rogueExploreTasksByChapter = new Map();
+for (const t of loadTable("RogueLikeTask")) {
+  if (t.TaskType !== 2) continue;
+  if (!rogueExploreTasksByChapter.has(t.BelongChapter)) rogueExploreTasksByChapter.set(t.BelongChapter, []);
+  rogueExploreTasksByChapter.get(t.BelongChapter).push(t);
+}
+const ROGUE_EVENT_TYPE_NAME = {
+  1: "Lv1BattleEvent",
+  2: "Lv2BattleEvent",
+  3: "Lv3BattleEvent",
+  4: "Lv4BattleEvent",
+  5: "FinalBossEvent",
+  6: "TalkEvent",
+  7: "SelectEvent",
+  8: "RewardEvent",
+  9: "ShoppingEvent",
+};
+const luckyCards = loadTable("LuckyCard");
+const robots = loadTable("Robot");
+const chanceByBox = new Map();
+for (const row of loadTable("Chance")) {
+  if (!chanceByBox.has(row.BoxID)) chanceByBox.set(row.BoxID, []);
+  chanceByBox.get(row.BoxID).push(row);
+}
+
+function b64url(input) {
+  const buf = Buffer.isBuffer(input) ? input : Buffer.from(input, "utf8");
+  return buf.toString("base64").replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
+}
+
+function makeJwt(payloadObj) {
+  const header = b64url(JSON.stringify({ alg: "HS256", typ: "JWT" }));
+  const payload = b64url(JSON.stringify(payloadObj));
+  const sig = b64url(crypto.createHmac("sha256", "local-spiral-key").update(`${header}.${payload}`).digest());
+  return `${header}.${payload}.${sig}`;
+}
+
+function parseJwtPlayerId(token) {
+  try {
+    const parts = String(token || "").split(".");
+    if (parts.length < 2) return 10001;
+    const json = JSON.parse(Buffer.from(parts[1].replace(/-/g, "+").replace(/_/g, "/"), "base64").toString("utf8"));
+    return Number(json.playerid) || 10001;
+  } catch {
+    return 10001;
+  }
+}
+
+function createDefaultPlayerState() {
+  return {
+    id: 10001,
+    nickName: "SpiralPlayer",
+    level: 5,
+    diamond: 9999,
+    gold: 50000,
+    mobility: 100,
+    exp: 0,
+    mainToytop: 1,
+    guideStep: process.env.ENABLE_GUIDE === "1" ? 0 : 7,
+    topParts: new Map([2001, 2004, 2007, 2010, 2013, 2016, 2019, 2022, 2025, 2028].map((id) => [id, { Level: 5, Piece: 20 }])),
+    midParts: new Map([2002, 2005, 2008, 2011, 2014, 2017, 2020, 2023, 2026, 2029].map((id) => [id, { Level: 5, Piece: 20 }])),
+    botParts: new Map([2003, 2006, 2009, 2012, 2015, 2018, 2021, 2024, 2027, 2030].map((id) => [id, { Level: 5, Piece: 20 }])),
+    defaultItems: new Map([[5000, 30]]), // 30 Mystery Box Tickets (5000)
+    currency: new Map([
+      [1129656369, 500], // Adventure/Rogue coin
+      [1129656370, 500], // Club coin
+      [1227895093, 500], // TimePlay coin
+      [1227895094, 500], // Arena coin
+      [1244672816, 500], // Secret Area coin
+    ]),
+    mobilityLastTime: Math.floor(Date.now() / 1000),
+    rogueKeyNum: 5,
+    rogueForgeTime: Math.floor(Date.now() / 1000) - 1514764800,
+    rogueDailyBuyKeyTimes: 0,
+    exchangeKeyByADTimes: 0,
+    secretAreaKey: 3,
+    rogueMap: { Version: 0, ChapterId: 0, ChapterLevel: 0, RandomSeed: 0, MapId: 0, Nodes: [], PlayerStatus: { ToyTops: [] } },
+    rogueEnterMapNum: 0,
+    rogueLevelProcess: new Map(),
+    rogueExploreDone: new Set(),
+    rogueExploreProg: new Map(),
+    raceHistory: new Map([
+      [1, { Win: 0, Lose: 0, Tied: 0, StreakWinning: 0, MaxStreakWinning: 0, RaceScore: 1000, BigWin: 0, MaxScore: 1000, LeagueIndex: 1 }],
+      [2, { Win: 0, Lose: 0, Tied: 0, StreakWinning: 0, MaxStreakWinning: 0, RaceScore: 1000, BigWin: 0, MaxScore: 1000, LeagueIndex: 1 }],
+      [5, { Win: 0, Lose: 0, Tied: 0, StreakWinning: 0, MaxStreakWinning: 0, RaceScore: 1000, BigWin: 0, MaxScore: 1000, LeagueIndex: 1 }],
+    ]),
+    buildings: new Map([
+      [1, { Level: 1, BlessPart: 2001 }],
+      [2, { Level: 1, BlessPart: 2004 }],
+    ]),
+    buildingLastCalcTime: Math.floor(Date.now() / 1000) - 3600,
+    limitEvents: new Map(), // LimitType -> Map(GoodsID -> count)
+    lotteries: new Map(), // lotteryId -> { Allowance: 0, rarityTimes: Map(rarity -> count) }
+    costRecord: new Map(), // costItemId -> totalSpent
+    orderExchange: new Map(), // type -> claimedCount
+    shopPageRefreshTimes: new Map(), // pageIdx -> count
+    dailyShop: null,
+    chapterBattleResult: new Map(), // chapterKey -> stars
+    chapterReward: new Map(), // chapterKey -> 1
+    pveProcess: 0,
+    pveLastCalcTime: Math.floor(Date.now() / 1000) - 3600,
+    pveDailySmashTimes: 0,
+    claimedTasks: new Map(),
+    claimedExchanges: new Map(),
+    dailyRewardDays: new Map(),
+    lineups: new Map([
+      [
+        1,
+        {
+          ToyTops: [
+            { idx: 1, val: { Top: 2001, Mid: 2002, Bot: 2003 } },
+            { idx: 2, val: { Top: 2004, Mid: 2005, Bot: 2006 } },
+            { idx: 3, val: { Top: 2028, Mid: 2029, Bot: 2030 } },
+          ],
+          MainTop: 1,
+          Status: 3, // Main(1) | Defense(2)
+          Name: "Team A",
+          Emitter: 1396846640,
+        },
+      ],
+    ]),
+    nextRaceId: 1000,
+  };
+}
+
+function serializePlayerState(st) {
+  return {
+    id: st.id,
+    nickName: st.nickName,
+    level: st.level,
+    diamond: st.diamond,
+    gold: st.gold,
+    mobility: st.mobility,
+    exp: st.exp,
+    mainToytop: st.mainToytop,
+    guideStep: st.guideStep || 0,
+    topParts: Array.from(st.topParts.entries()),
+    midParts: Array.from(st.midParts.entries()),
+    botParts: Array.from(st.botParts.entries()),
+    defaultItems: Array.from(st.defaultItems.entries()),
+    currency: Array.from(st.currency.entries()),
+    limitEvents: Array.from(st.limitEvents.entries()).map(([k, m]) => [k, Array.from(m.entries())]),
+    lotteries: Array.from(st.lotteries.entries()).map(([k, v]) => [
+      k,
+      { Allowance: v.Allowance || 0, rarityTimes: Array.from(v.rarityTimes.entries()) },
+    ]),
+    costRecord: Array.from(st.costRecord.entries()),
+    mobilityLastTime: st.mobilityLastTime || Math.floor(Date.now() / 1000),
+    rogueKeyNum: st.rogueKeyNum ?? 5,
+    rogueForgeTime: st.rogueForgeTime ?? 0,
+    rogueDailyBuyKeyTimes: st.rogueDailyBuyKeyTimes ?? 0,
+    exchangeKeyByADTimes: st.exchangeKeyByADTimes ?? 0,
+    secretAreaKey: st.secretAreaKey ?? 3,
+    rogueMap: st.rogueMap || { Version: 0, ChapterId: 0, ChapterLevel: 0, RandomSeed: 0, MapId: 0, Nodes: [], PlayerStatus: { ToyTops: [] } },
+    rogueEnterMapNum: st.rogueEnterMapNum || 0,
+    rogueLevelProcess: Array.from((st.rogueLevelProcess || new Map()).entries()),
+    rogueExploreDone: Array.from(st.rogueExploreDone || []),
+    rogueExploreProg: Array.from((st.rogueExploreProg || new Map()).entries()),
+    raceHistory: Array.from((st.raceHistory || new Map()).entries()),
+    buildings: Array.from((st.buildings || new Map()).entries()),
+    buildingLastCalcTime: st.buildingLastCalcTime || Math.floor(Date.now() / 1000),
+    orderExchange: Array.from(st.orderExchange.entries()),
+    shopPageRefreshTimes: Array.from(st.shopPageRefreshTimes.entries()),
+    dailyShop: st.dailyShop,
+    chapterBattleResult: Array.from(st.chapterBattleResult.entries()),
+    chapterReward: Array.from(st.chapterReward.entries()),
+    pveProcess: st.pveProcess || 0,
+    pveLastCalcTime: st.pveLastCalcTime || 0,
+    pveDailySmashTimes: st.pveDailySmashTimes || 0,
+    claimedTasks: Array.from(st.claimedTasks.entries()),
+    claimedExchanges: Array.from(st.claimedExchanges.entries()),
+    dailyRewardDays: Array.from(st.dailyRewardDays.entries()),
+    lineups: Array.from(st.lineups.entries()),
+    nextRaceId: st.nextRaceId,
+  };
+}
+
+function deserializePlayerState(raw) {
+  const def = createDefaultPlayerState();
+  return {
+    id: raw.id ?? def.id,
+    nickName: raw.nickName ?? def.nickName,
+    level: raw.level ?? def.level,
+    diamond: raw.diamond ?? def.diamond,
+    gold: raw.gold ?? def.gold,
+    mobility: raw.mobility ?? def.mobility,
+    exp: raw.exp ?? def.exp,
+    mainToytop: raw.mainToytop ?? def.mainToytop,
+    guideStep: process.env.ENABLE_GUIDE === "1" ? (raw.guideStep ?? 0) : ((raw.guideStep ?? 0) | 7),
+    topParts: new Map(raw.topParts || def.topParts),
+    midParts: new Map(raw.midParts || def.midParts),
+    botParts: new Map(raw.botParts || def.botParts),
+    defaultItems: new Map(raw.defaultItems || def.defaultItems),
+    currency: new Map(raw.currency || []),
+    limitEvents: new Map((raw.limitEvents || []).map(([k, entries]) => [k, new Map(entries)])),
+    lotteries: new Map(
+      (raw.lotteries || []).map(([k, v]) => [
+        k,
+        { Allowance: v.Allowance || 0, rarityTimes: new Map(v.rarityTimes || []) },
+      ])
+    ),
+    costRecord: new Map(raw.costRecord || []),
+    mobilityLastTime: raw.mobilityLastTime ?? Math.floor(Date.now() / 1000),
+    rogueKeyNum: raw.rogueKeyNum ?? 5,
+    rogueForgeTime: raw.rogueForgeTime ?? (Math.floor(Date.now() / 1000) - 1514764800),
+    rogueDailyBuyKeyTimes: raw.rogueDailyBuyKeyTimes ?? 0,
+    exchangeKeyByADTimes: raw.exchangeKeyByADTimes ?? 0,
+    secretAreaKey: raw.secretAreaKey ?? 3,
+    rogueMap: raw.rogueMap || { Version: 0, ChapterId: 0, ChapterLevel: 0, RandomSeed: 0, MapId: 0, Nodes: [], PlayerStatus: { ToyTops: [] } },
+    rogueEnterMapNum: raw.rogueEnterMapNum ?? 0,
+    rogueLevelProcess: new Map(raw.rogueLevelProcess || []),
+    rogueExploreDone: new Set(raw.rogueExploreDone || []),
+    rogueExploreProg: new Map(raw.rogueExploreProg || []),
+    raceHistory: new Map(raw.raceHistory || def.raceHistory),
+    buildings: new Map(raw.buildings || def.buildings),
+    buildingLastCalcTime: raw.buildingLastCalcTime ?? (Math.floor(Date.now() / 1000) - 3600),
+    orderExchange: new Map(raw.orderExchange || []),
+    shopPageRefreshTimes: new Map(raw.shopPageRefreshTimes || []),
+    dailyShop: raw.dailyShop || null,
+    chapterBattleResult: new Map(raw.chapterBattleResult || []),
+    chapterReward: new Map(raw.chapterReward || []),
+    pveProcess: raw.pveProcess ?? 0,
+    pveLastCalcTime: raw.pveLastCalcTime ?? (Math.floor(Date.now() / 1000) - 3600),
+    pveDailySmashTimes: raw.pveDailySmashTimes ?? 0,
+    claimedTasks: new Map(raw.claimedTasks || []),
+    claimedExchanges: new Map(raw.claimedExchanges || []),
+    dailyRewardDays: new Map(raw.dailyRewardDays || []),
+    lineups: new Map(raw.lineups || def.lineups),
+    nextRaceId: raw.nextRaceId ?? def.nextRaceId,
+  };
+}
+
+function getSavePath(playerId = 10001) {
+  if (EXPLICIT_SAVE_FILE) return EXPLICIT_SAVE_FILE;
+  if (!fs.existsSync(SAVES_DIR)) fs.mkdirSync(SAVES_DIR, { recursive: true });
+  return path.join(SAVES_DIR, `player_${playerId}.json`);
+}
+
+function resolveAccountPlayerId(accountName) {
+  if (EXPLICIT_SAVE_FILE) return 10001;
+  if (!fs.existsSync(SAVES_DIR)) fs.mkdirSync(SAVES_DIR, { recursive: true });
+  const accPath = path.join(SAVES_DIR, "accounts.json");
+  let map = { shogun: 10001, spiralplayer: 10001, player1: 10001 };
+  if (fs.existsSync(accPath)) {
+    try {
+      map = JSON.parse(fs.readFileSync(accPath, "utf8"));
+    } catch {}
+  }
+  const key = String(accountName || "player1").trim().toLowerCase() || "player1";
+  if (!map[key]) {
+    const maxId = Object.values(map).reduce((m, v) => Math.max(m, Number(v) || 10000), 10000);
+    map[key] = maxId + 1;
+    fs.writeFileSync(accPath, JSON.stringify(map, null, 2), "utf8");
+    console.log(`[AUTH] Registered new account "${key}" -> playerId=${map[key]}`);
+  }
+  return map[key];
+}
+
+const playersById = new Map();
+const socketToPlayerId = new WeakMap();
+const pvpQueue = new Map(); // raceType -> [{ socket, playerId }]
+const activePvpMatches = new Map(); // socket -> { opponentSocket, raceType, chair }
+
+function savePlayerState(target = playerState) {
+  const sp = getSavePath(target.id);
+  const tmp = `${sp}.tmp`;
+  fs.writeFileSync(tmp, JSON.stringify(serializePlayerState(target), null, 2), "utf8");
+  fs.renameSync(tmp, sp);
+}
+
+function loadPlayerState(playerId = 10001) {
+  const sp = getSavePath(playerId);
+  if (!EXPLICIT_SAVE_FILE && playerId === 10001 && !fs.existsSync(sp) && fs.existsSync(LEGACY_SAVE_PATH)) {
+    fs.copyFileSync(LEGACY_SAVE_PATH, sp);
+    console.log(`[SAVE] Migrated ${LEGACY_SAVE_PATH} -> ${sp}`);
+  }
+  if (process.env.RESET_SAVE === "1" && fs.existsSync(sp)) {
+    fs.unlinkSync(sp);
+    console.log(`[SAVE] Reset existing save at ${sp}`);
+  }
+  if (fs.existsSync(sp)) {
+    try {
+      const raw = JSON.parse(fs.readFileSync(sp, "utf8"));
+      console.log(`[SAVE] Loaded id=${playerId} from ${sp} (nick=${raw.nickName}, gold=${raw.gold}, diamond=${raw.diamond})`);
+      return deserializePlayerState(raw);
+    } catch (err) {
+      console.warn(`[SAVE] Failed to parse ${sp}, starting fresh:`, err.message);
+    }
+  }
+  const fresh = createDefaultPlayerState();
+  fresh.id = playerId;
+  console.log(`[SAVE] Created fresh player state id=${playerId} (guideStep=${fresh.guideStep})`);
+  savePlayerState(fresh);
+  return fresh;
+}
+
+function getPlayerState(playerId = 10001) {
+  if (!playersById.has(playerId)) {
+    playersById.set(playerId, loadPlayerState(playerId));
+  }
+  return playersById.get(playerId);
+}
+
+let playerState = getPlayerState(10001);
+
+function getPartMapForId(id) {
+  const tp = topPartById.get(id);
+  const loc = tp ? tp.location : itemById.get(id)?.itemType;
+  if (loc === 0) return playerState.topParts;
+  if (loc === 1) return playerState.midParts;
+  if (loc === 2) return playerState.botParts;
+  return null;
+}
+
+function getBuyCount(limitType, goodsId) {
+  return playerState.limitEvents.get(limitType)?.get(goodsId) || 0;
+}
+
+function addBuyCount(limitType, goodsId, delta) {
+  if (!playerState.limitEvents.has(limitType)) playerState.limitEvents.set(limitType, new Map());
+  const m = playerState.limitEvents.get(limitType);
+  m.set(goodsId, (m.get(goodsId) || 0) + delta);
+}
+
+function pickWeightedRow(rows) {
+  const total = rows.reduce((s, r) => s + Math.max(1, r.Pvalue || 1), 0);
+  let roll = Math.random() * total;
+  for (const r of rows) {
+    roll -= Math.max(1, r.Pvalue || 1);
+    if (roll <= 0) return r;
+  }
+  return rows[rows.length - 1];
+}
+
+function openBoxLeaves(boxId, depth = 0) {
+  const rows = chanceByBox.get(boxId);
+  if (!rows || !rows.length || depth > 5) return [];
+  const chosen = pickWeightedRow(rows);
+  if (!chosen || !chosen.reward) return [];
+  const rw = chosen.reward;
+  const meta = itemById.get(rw.ID);
+  if (meta && meta.itemType === 5 && chanceByBox.has(rw.ID)) {
+    const out = [];
+    for (let i = 0; i < (rw.Num || 1); i++) {
+      out.push(...openBoxLeaves(rw.ID, depth + 1));
+    }
+    return out;
+  }
+  return [{ ID: rw.ID, Num: rw.Num || 1 }];
+}
+
+function grantItem(id, num) {
+  if (!id || !num) return;
+  const meta = itemById.get(id);
+  if (id === 1227894833 || meta?.itemType === 3) {
+    playerState.gold += num;
+    return;
+  }
+  if (id === 1227894834 || meta?.itemType === 4) {
+    playerState.diamond += num;
+    return;
+  }
+  const partMap = getPartMapForId(id);
+  if (partMap) {
+    const cur = partMap.get(id);
+    if (cur) {
+      cur.Piece += num;
+    } else {
+      partMap.set(id, { Level: 1, Piece: Math.max(0, num - 1) });
+    }
+    return;
+  }
+  if (meta?.itemType === 7) {
+    playerState.exp += num;
+    return;
+  }
+  if (meta?.itemType === 24) {
+    playerState.rogueKeyNum = (playerState.rogueKeyNum || 0) + num;
+    return;
+  }
+  if (meta?.itemType === 30) {
+    playerState.secretAreaKey = (playerState.secretAreaKey || 0) + num;
+    return;
+  }
+  if (meta?.itemType === 25) {
+    playerState.currency.set(id, (playerState.currency.get(id) || 0) + num);
+    return;
+  }
+  playerState.defaultItems.set(id, (playerState.defaultItems.get(id) || 0) + num);
+}
+
+function recoverEnergyAndKeys() {
+  const now = Math.floor(Date.now() / 1000);
+  const now2018 = now - 1514764800;
+  // Mobility: +1 every 300s up to 100
+  const maxMob = 100;
+  if ((playerState.mobility || 0) < maxMob) {
+    const elapsedMob = Math.max(0, now - (playerState.mobilityLastTime || now));
+    const gained = Math.floor(elapsedMob / 300);
+    if (gained > 0) {
+      playerState.mobility = Math.min(maxMob, (playerState.mobility || 0) + gained);
+      playerState.mobilityLastTime = playerState.mobility >= maxMob ? now : (playerState.mobilityLastTime || now) + gained * 300;
+    }
+  } else {
+    playerState.mobilityLastTime = now;
+  }
+
+  // Adventure Keys: +1 every 18000s (5h) up to 5
+  const maxKeys = 5;
+  if ((playerState.rogueKeyNum || 0) < maxKeys) {
+    const elapsedKey = Math.max(0, now2018 - (playerState.rogueForgeTime || now2018));
+    const gainedKeys = Math.floor(elapsedKey / 18000);
+    if (gainedKeys > 0) {
+      playerState.rogueKeyNum = Math.min(maxKeys, (playerState.rogueKeyNum || 0) + gainedKeys);
+      playerState.rogueForgeTime = playerState.rogueKeyNum >= maxKeys ? now2018 : (playerState.rogueForgeTime || now2018) + gainedKeys * 18000;
+    }
+  } else {
+    playerState.rogueForgeTime = now2018;
+  }
+}
+
+function grantRewardsList(rewards, multiplier = 1) {
+  const directInfos = [];
+  const boxList = [];
+  for (const rw of rewards || []) {
+    const id = rw.ID || rw.itemId;
+    const num = (rw.Num || rw.num || 1) * multiplier;
+    if (!id || num <= 0) continue;
+    const meta = itemById.get(id);
+    if (meta && meta.itemType === 5 && chanceByBox.has(id)) {
+      for (let k = 0; k < num; k++) {
+        const leaves = openBoxLeaves(id);
+        for (const lf of leaves) grantItem(lf.ID, lf.Num);
+        boxList.push({ BoxId: id, ItemInfos: leaves });
+      }
+    } else {
+      grantItem(id, num);
+      directInfos.push({ ID: id, Num: num });
+    }
+  }
+  return { directInfos, boxList };
+}
+
+function toShopItemProto(s) {
+  return {
+    GoodsID: s.Id,
+    DescriptionID: s.descriptionID || 1,
+    RewardList: (s.ItemList || []).map((it) => ({ idx: it.ID, val: it.Num })),
+    LimitTimes: s.limitTimes || 0,
+    Diamond: s.diamond || 0,
+    Gold: s.gold || 0,
+    LimitLevel: s.limitLevel || 1,
+    TimeSlider: s.TimeSlider || 0,
+    DisCount: (s.Discount || []).map((d, i) => ({ idx: i, val: d })),
+    LimitType: s.LimitType || 0,
+    Page: s.pageIdx || 0,
+    CurrencyId: s.Worth ? s.Worth.ID : 0,
+    CurrencyNum: s.Worth ? s.Worth.Num : 0,
+  };
+}
+
+function generateDailyShop(refreshPageIdx = null) {
+  const now2018 = Math.floor(Date.now() / 1000) - 1514764800;
+  const existing = (playerState.dailyShop && playerState.dailyShop.items) || [];
+  const kept = refreshPageIdx == null ? [] : existing.filter((entry) => entry.val.Page !== refreshPageIdx);
+
+  const byPageSlot = new Map();
+  for (const s of shopItems) {
+    if (s.shopType !== 0) continue;
+    if (refreshPageIdx != null && s.pageIdx !== refreshPageIdx) continue;
+    if (!byPageSlot.has(s.pageIdx)) byPageSlot.set(s.pageIdx, new Map());
+    const slotMap = byPageSlot.get(s.pageIdx);
+    const slot = s.idxInPage || 1;
+    if (!slotMap.has(slot)) slotMap.set(slot, []);
+    slotMap.get(slot).push(s);
+  }
+
+  let nextIdx = kept.reduce((m, e) => Math.max(m, e.idx), 0) + 1;
+  const picked = [];
+  for (const [page, slotMap] of byPageSlot.entries()) {
+    const slots = Array.from(slotMap.keys()).sort((a, b) => a - b);
+    for (const slot of slots) {
+      const candidates = slotMap.get(slot);
+      if (page === 1) {
+        const chosen = pickWeightedRow(candidates.map((c) => ({ ...c, Pvalue: c.Probability || 1 })));
+        picked.push({ idx: nextIdx++, val: toShopItemProto(chosen) });
+      } else {
+        for (const c of candidates) {
+          picked.push({ idx: nextIdx++, val: toShopItemProto(c) });
+        }
+      }
+    }
+  }
+
+  playerState.dailyShop = {
+    nextUpdateTime: now2018 + 86400,
+    items: [...kept, ...picked],
+  };
+  return playerState.dailyShop;
+}
+
+if (!playerState.dailyShop || !playerState.dailyShop.items || !playerState.dailyShop.items.length) {
+  generateDailyShop();
+  savePlayerState();
+}
+
+function encodeAllStaticShop() {
+  const byPage = new Map();
+  for (const s of shopItems) {
+    if (s.shopType !== 2) continue;
+    if (!byPage.has(s.pageIdx)) byPage.set(s.pageIdx, []);
+    byPage.get(s.pageIdx).push({
+      idx: s.idxInPage,
+      val: toShopItemProto(s),
+    });
+  }
+  return PlayerDbDataProto.AllStaticShopProto.encode({
+    StaticShop: Array.from(byPage.entries()).map(([idx, ItemList]) => ({
+      idx,
+      val: { ItemList },
+    })),
+  }).finish();
+}
+
+function ensureUnlimitedCurrency(st = playerState) {
+  if (!UNLIMITED_CURRENCY || !st) return;
+  st.gold = Math.max(st.gold || 0, 99999999);
+  st.diamond = Math.max(st.diamond || 0, 9999999);
+  st.mobility = Math.max(st.mobility || 0, 999);
+  st.rogueKeyNum = Math.max(st.rogueKeyNum ?? 0, 999);
+  st.secretAreaKey = Math.max(st.secretAreaKey ?? 0, 999);
+  if (st.currency) {
+    st.currency.set(1227894833, st.gold);
+    st.currency.set(1227894834, st.diamond);
+    st.currency.set(1129656369, Math.max(st.currency.get(1129656369) || 0, 999999));
+    st.currency.set(1227894835, Math.max(st.currency.get(1227894835) || 0, 999999));
+    for (const [k, v] of st.currency.entries()) {
+      if (k !== 1227894833 && k !== 1227894834 && v < 999999) {
+        st.currency.set(k, 999999);
+      }
+    }
+  }
+  if (st.defaultItems) {
+    st.defaultItems.set(5000, Math.max(st.defaultItems.get(5000) || 0, 9999));
+  }
+}
+
+function encodeCurrentPlayerData() {
+  recoverEnergyAndKeys();
+  ensureUnlimitedCurrency(playerState);
+  const now = Math.floor(Date.now() / 1000);
+  return PlayerDbDataProto.PlayerDataProto.encode({
+    BaseInfo: {
+      Id: playerState.id,
+      NickName: playerState.nickName,
+      Level: playerState.level,
+      Diamond: playerState.diamond,
+      Gold: playerState.gold,
+      Mobility: playerState.mobility,
+      Exp: playerState.exp,
+      MainToytop: playerState.mainToytop,
+      TopPartList: Array.from(playerState.topParts.entries()).map(([idx, val]) => ({ idx, val })),
+      MidPartList: Array.from(playerState.midParts.entries()).map(([idx, val]) => ({ idx, val })),
+      BotPartList: Array.from(playerState.botParts.entries()).map(([idx, val]) => ({ idx, val })),
+      DefaultItems: Array.from(playerState.defaultItems.entries()).map(([idx, val]) => ({ idx, val })),
+      Currency: Array.from(playerState.currency.entries()).map(([idx, val]) => ({ idx, val })),
+      Emitters: [{ idx: 1396846640, val: { KeepOverTime: 0, CanUseTimes: 0, ItemParam: 1 } }],
+      Lineups: Array.from(playerState.lineups.entries()).map(([idx, val]) => ({ idx, val })),
+      LastLoginTime: now,
+      RegisterTime: now,
+      ClientType: 1,
+      TaskExchangeRet: Array.from(playerState.claimedExchanges.entries()).map(([idx, val]) => ({ idx, val })),
+    },
+    Daily: {
+      LastUpdateTimestamp: now,
+      PlayGameTimes: 0,
+      ExchangeKeyByADTimes: playerState.exchangeKeyByADTimes || 0,
+      ShopPageRefreshTimes: Array.from(playerState.shopPageRefreshTimes.entries()).map(([idx, val]) => ({ idx, val })),
+    },
+    RogueLikeItem: {
+      KeyNum: playerState.rogueKeyNum ?? 5,
+      ForgeTime: playerState.rogueForgeTime ?? 0,
+      DailyHasBuyTimes: playerState.rogueDailyBuyKeyTimes ?? 0,
+    },
+    RaceHistory: Array.from((playerState.raceHistory || new Map()).entries()).map(([idx, val]) => ({ idx, val })),
+    Building: {
+      LastCalcTime: playerState.buildingLastCalcTime || now,
+      Gold: 500,
+      Buildings: Array.from((playerState.buildings || new Map()).entries()).map(([idx, val]) => ({ idx, val })),
+    },
+    LimitEvents: Array.from(playerState.limitEvents.entries()).map(([idx, m]) => ({
+      idx,
+      val: {
+        ShopItemTimes: Array.from(m.entries()).map(([gid, cnt]) => ({ idx: gid, val: cnt })),
+      },
+    })),
+    LotteryInfo: {
+      Lotteries: Array.from(playerState.lotteries.entries()).map(([idx, st]) => ({
+        idx,
+        val: {
+          Allowance: st.Allowance || 0,
+          RarityTimes: Array.from(st.rarityTimes.entries()).map(([r, c]) => ({ idx: r, val: c })),
+        },
+      })),
+      CostRecord: Array.from(playerState.costRecord.entries()).map(([idx, val]) => ({ idx, val })),
+    },
+    OrderExchange: Array.from(playerState.orderExchange.entries()).map(([idx, val]) => ({ idx, val })),
+    ChapterBattleResult: Array.from(playerState.chapterBattleResult.entries()).map(([idx, val]) => ({ idx, val })),
+    ChapterReward: Array.from(playerState.chapterReward.entries()).map(([idx, val]) => ({ idx, val })),
+    PveInfo: {
+      Process: playerState.pveProcess || 0,
+      LastCalcTime: playerState.pveLastCalcTime || now,
+      Gold: Math.max(100, (playerState.pveProcess + 1) * 200),
+      PartRewards: [{ idx: 2001, val: 2 }],
+      FreeRewardTimes: 3,
+      MaxCanCalcTime: 86400,
+      DailyHasSmashTimes: playerState.pveDailySmashTimes || 0,
+    },
+    GuideStep: playerState.guideStep || 0,
+    ServicePlayerStatus: 0,
+  }).finish();
+}
+
+function getMainLineup() {
+  for (const [, lu] of playerState.lineups) {
+    if (lu.Status & 1) return lu;
+  }
+  return playerState.lineups.get(1);
+}
+
+function buildStageOpponentParts(stage) {
+  const out = [];
+  if (!stage) return [
+    { idx: 2004, val: { Level: 5, PartAs: 1 } },
+    { idx: 2005, val: { Level: 5, PartAs: 1 } },
+    { idx: 2006, val: { Level: 5, PartAs: 1 } },
+  ];
+  const slots = [
+    [stage.toyTop1, stage.toy1Level || 1],
+    [stage.toyTop2, stage.toy2Level || 1],
+    [stage.toyTop3, stage.toy3Level || 1],
+  ];
+  slots.forEach(([top, lv], i) => {
+    if (!top) return;
+    const slot = i + 1;
+    for (const pid of [top.Top, top.Mid, top.Bot]) {
+      if (pid) out.push({ idx: pid, val: { Level: lv, PartAs: slot } });
+    }
+  });
+  return out;
+}
+
+const BOT_NAMES = ["Blaze", "Vortex", "Kuro", "Nova", "Zephyr", "Aegis", "Riptide", "Titan", "Valkyrie", "Draco"];
+
+function pickRobotOpponent(raceType, targetLevel = 5) {
+  const pool = robots.filter((r) => r.toytop1?.partArray?.length === 3);
+  const chosen = pool.length ? pool[Math.floor(Math.random() * pool.length)] : null;
+  const lv = Math.max(1, targetLevel);
+  const parts = [];
+  if (chosen) {
+    [chosen.toytop1, chosen.toytop2, chosen.toytop3].forEach((top, i) => {
+      if (!top?.partArray) return;
+      const slot = i + 1;
+      for (const p of top.partArray) {
+        if (p?.id) parts.push({ idx: p.id, val: { Level: Math.max(1, p.level || lv), PartAs: slot } });
+      }
+    });
+  }
+  if (!parts.length) {
+    parts.push({ idx: 2004, val: { Level: lv, PartAs: 1 } }, { idx: 2005, val: { Level: lv, PartAs: 1 } }, { idx: 2006, val: { Level: lv, PartAs: 1 } });
+  }
+  const name = BOT_NAMES[Math.floor(Math.random() * BOT_NAMES.length)] + " Bot";
+  return {
+    id: chosen?.Id || 20001,
+    name,
+    level: lv,
+    emitter: chosen?.emitterId || 1396846640,
+    parts,
+  };
+}
+
+function buildPlayerRaceEntry(st, chairIdx) {
+  const mainLu = (() => {
+    for (const [, lu] of st.lineups) if (lu.Status & 1) return lu;
+    return st.lineups.get(1);
+  })();
+  const toyTopList = [];
+  (mainLu?.ToyTops || []).forEach((entry, i) => {
+    const slot = i + 1;
+    for (const pid of [entry.val?.Top, entry.val?.Mid, entry.val?.Bot]) {
+      if (!pid) continue;
+      const pInfo = st.topParts.get(pid) || st.midParts.get(pid) || st.botParts.get(pid) || { Level: 5 };
+      toyTopList.push({ idx: pid, val: { Level: pInfo.Level, PartAs: slot } });
+    }
+  });
+  return {
+    idx: chairIdx,
+    val: {
+      Id: st.id,
+      NickName: st.nickName,
+      Level: st.level,
+      Score: 1000,
+      MainTop: mainLu?.MainTop || 1,
+      Emitter: mainLu?.Emitter || 1396846640,
+      EmitterStar: 1,
+      BattleScene: 1,
+      ToyTopList: toyTopList,
+    },
+  };
+}
+
+function buildPvpRaceProto(st1, st2, raceType) {
+  const raceId = ++st1.nextRaceId;
+  return PlayerDbDataProto.RaceProto.encode({
+    RaceID: raceId,
+    RaceType: raceType || 1,
+    RaceStep: 1,
+    BoutList: [
+      {
+        idx: 1,
+        val: {
+          BoutBeginTime: Math.floor(Date.now() / 1000),
+          RandomSeed: Math.floor(Math.random() * 1000000) + 1,
+          BoutPlayers: [
+            { idx: 0, val: { ToyTopIdx: 0, PointX: -120, PointY: 0 } },
+            { idx: 1, val: { ToyTopIdx: 0, PointX: 120, PointY: 0 } },
+          ],
+        },
+      },
+    ],
+    RacePlayers: [buildPlayerRaceEntry(st1, 0), buildPlayerRaceEntry(st2, 1)],
+  }).finish();
+}
+
+function buildRaceProto(raceType, opponentName = null, opponentParts = null, opponentLevel = null) {
+  const raceId = ++playerState.nextRaceId;
+  const bot = opponentParts ? null : pickRobotOpponent(raceType, playerState.level);
+  return PlayerDbDataProto.RaceProto.encode({
+    RaceID: raceId,
+    RaceType: raceType || 1,
+    RaceStep: 1,
+    BoutList: [
+      {
+        idx: 1,
+        val: {
+          BoutBeginTime: Math.floor(Date.now() / 1000),
+          RandomSeed: Math.floor(Math.random() * 1000000) + 1,
+          BoutPlayers: [
+            { idx: 0, val: { ToyTopIdx: 0, PointX: -120, PointY: 0 } },
+            { idx: 1, val: { ToyTopIdx: 0, PointX: 120, PointY: 0 } },
+          ],
+        },
+      },
+    ],
+    RacePlayers: [
+      buildPlayerRaceEntry(playerState, 0),
+      {
+        idx: 1,
+        val: {
+          Id: bot?.id || 20001,
+          NickName: opponentName || bot?.name || "Rival Bot",
+          Level: opponentLevel || bot?.level || 5,
+          Score: 1000,
+          MainTop: 1,
+          Emitter: bot?.emitter || 1396846640,
+          EmitterStar: 1,
+          BattleScene: 1,
+          ToyTopList: opponentParts || bot.parts,
+        },
+      },
+    ],
+  }).finish();
+}
+
+function buildRoguePlayerStatus(initToyTops = [], location = 0) {
+  const mainLu = getMainLineup();
+  const toyTops = (mainLu?.ToyTops || []).map((entry, i) => {
+    const parts = [];
+    for (const pid of [entry.val?.Top, entry.val?.Mid, entry.val?.Bot]) {
+      if (!pid) continue;
+      const pInfo = playerState.topParts.get(pid) || playerState.midParts.get(pid) || playerState.botParts.get(pid) || { Level: 5 };
+      parts.push({ idx: pid, val: { Level: pInfo.Level || 5, CurSkin: 0 } });
+    }
+    return {
+      idx: entry.idx || i + 1,
+      val: {
+        HP: initToyTops[i]?.hp || 5000,
+        Parts: parts,
+      },
+    };
+  });
+  return {
+    Location: location,
+    MainTop: mainLu?.MainTop || 1,
+    Emitter: mainLu?.Emitter || 1396846640,
+    ToyTops: toyTops,
+    EventBuff: [],
+  };
+}
+
+function toRogueLikeEventProto(ev) {
+  const rawExports = ev?.LocationExports || [];
+  const locExports = rawExports.map((v, i) => (typeof v === "object" && v !== null ? v : { idx: i, val: v }));
+  return {
+    EventId: ev?.EventId || 0,
+    LocationExports: locExports,
+    ExportBit: ev?.ExportBit || 0,
+  };
+}
+
+function encodeRogueLikeInfo() {
+  return PlayerDbDataProto.RogueLikeInfoProto.encode({
+    RogueLikeMap: playerState.rogueMap || { Version: 0 },
+    RogueLikeRecord: {
+      EnterMapNum: playerState.rogueEnterMapNum || 0,
+      LevelProcess: Array.from((playerState.rogueLevelProcess || new Map()).entries()).map(([idx, val]) => ({ idx, val })),
+    },
+  }).finish();
+}
+
+function buildStarterPlayerInfo() {
+  const ds = playerState.dailyShop || generateDailyShop();
+  return PlayerDbDataProto.PlayerInfoProto.encode({
+    SysInfo: {
+      ServerTime: Math.floor(Date.now() / 1000) - 1514736000,
+      ServerName: "Spiral Local",
+    },
+    DailyShop: {
+      NextUpdateTime: ds.nextUpdateTime,
+      ItemList: ds.items,
+    },
+    RankPrefix: "local",
+  }).finish();
+}
+
+function frameMessage(protoId, payloadUint8) {
+  const payload = Buffer.from(payloadUint8 || []);
+  const frame = Buffer.allocUnsafe(6 + payload.length);
+  frame.writeUInt32BE(frame.length, 0);
+  frame.writeUInt16BE(protoId, 4);
+  payload.copy(frame, 6);
+  return frame;
+}
+
+function encodeWsFrame(dataBuf, opcode = 0x02) {
+  const len = dataBuf.length;
+  let header;
+  if (len < 126) {
+    header = Buffer.allocUnsafe(2);
+    header[0] = 0x80 | opcode;
+    header[1] = len;
+  } else if (len < 65536) {
+    header = Buffer.allocUnsafe(4);
+    header[0] = 0x80 | opcode;
+    header[1] = 126;
+    header.writeUInt16BE(len, 2);
+  } else {
+    header = Buffer.allocUnsafe(10);
+    header[0] = 0x80 | opcode;
+    header[1] = 127;
+    header.writeBigUInt64BE(BigInt(len), 2);
+  }
+  return Buffer.concat([header, dataBuf]);
+}
+
+function sendGameMsg(socket, protoId, payloadUint8) {
+  const framed = frameMessage(protoId, payloadUint8);
+  socket.write(encodeWsFrame(framed, 0x02));
+}
+
+// --- HTTP Area / Login / Auth Server ---
+const httpServer = http.createServer((req, res) => {
+  const url = new URL(req.url, `http://${req.headers.host || "127.0.0.1:" + HTTP_PORT}`);
+  const hostHeader = req.headers.host || `127.0.0.1:${HTTP_PORT}`;
+  const hostname = hostHeader.split(":")[0];
+  console.log(`[HTTP] ${req.method} ${req.url} (Host: ${hostHeader})`);
+
+  res.setHeader("Access-Control-Allow-Origin", "*");
+
+  if (url.pathname === "/health") {
+    res.writeHead(200, { "Content-Type": "application/json" });
+    res.end(JSON.stringify({ ok: true, loadedPlayers: playersById.size, uptime: Math.floor(process.uptime()) }));
+    return;
+  }
+
+  if (url.pathname.startsWith("/area/list") || url.pathname.startsWith("/area/data")) {
+    const entryBase = PUBLIC_HTTP_ORIGIN ? `${PUBLIC_HTTP_ORIGIN}/` : `http://${hostHeader}/`;
+    const protoBytes = X3ComDef.areaRet.encode({
+      code: 200,
+      msg: "ok",
+      deGroup: 1,
+      areas: [
+        { areaId: 1001, entry: entryBase, status: 2, mark: 0 },
+        { areaId: 6001, entry: entryBase, status: 2, mark: 0 },
+      ],
+    }).finish();
+    res.writeHead(200, { "Content-Type": "text/plain" });
+    res.end(Buffer.from(protoBytes).toString("base64"));
+    return;
+  }
+
+  if (url.pathname === "/login") {
+    const account = url.searchParams.get("account") || "player1";
+    const pid = resolveAccountPlayerId(account);
+    const st = getPlayerState(pid);
+    if (st.nickName === "SpiralPlayer" && account !== "player1") {
+      st.nickName = account;
+      savePlayerState(st);
+    }
+    console.log(`[HTTP] Debug login for account=${account} -> id=${pid}`);
+    res.writeHead(200, { "Content-Type": "application/json" });
+    res.end(JSON.stringify({ code: "ok", id: pid }));
+    return;
+  }
+
+  if (url.pathname.startsWith("/auth/es")) {
+    const pid = Number(url.searchParams.get("account")) || 10001;
+    const xfProto = String(req.headers["x-forwarded-proto"] || "").split(",")[0].trim();
+    const isHttps = xfProto === "https" || PUBLIC_HTTP_ORIGIN.startsWith("https://");
+    const wsUrl = PUBLIC_WS_URL
+      || (SINGLE_PORT
+        ? (PUBLIC_HTTP_ORIGIN ? PUBLIC_HTTP_ORIGIN.replace(/^http/, "ws") : `${isHttps ? "wss" : "ws"}://${hostHeader}`)
+        : `ws://${hostname}:${WS_PORT}`);
+    const jwt = makeJwt({
+      code: 1, // E_Code.E_OK
+      playerid: pid,
+      entry: wsUrl,
+    });
+    console.log(`[HTTP] Auth issued playerid=${pid} ws entry=${wsUrl}`);
+    res.writeHead(200, { "Content-Type": "text/plain" });
+    res.end(jwt);
+    return;
+  }
+
+  if (url.pathname.startsWith("/account/")) {
+    res.writeHead(200, { "Content-Type": "application/json" });
+    res.end(JSON.stringify({ code: 200, data: [] }));
+    return;
+  }
+
+  if (url.pathname.endsWith(".txt")) {
+    res.writeHead(200, { "Content-Type": "text/plain; charset=utf-8" });
+    res.end("Spiral Warrior Local Private Server\nConnected to 127.0.0.1:20000 / ws://127.0.0.1:20001");
+    return;
+  }
+
+  if (url.pathname.endsWith(".json")) {
+    res.writeHead(200, { "Content-Type": "application/json" });
+    res.end(JSON.stringify({ notice: [] }));
+    return;
+  }
+
+  res.writeHead(200, { "Content-Type": "application/json" });
+  res.end(JSON.stringify({ code: 200 }));
+});
+
+// --- WebSocket Protobuf Game Server ---
+const wsHttpServer = http.createServer((req, res) => {
+  res.writeHead(200, { "Content-Type": "text/plain" });
+  res.end("Spiral Warrior Local WebSocket Server");
+});
+
+function handleWsUpgrade(req, socket) {
+  const key = req.headers["sec-websocket-key"];
+  if (!key) {
+    socket.destroy();
+    return;
+  }
+  const accept = crypto
+    .createHash("sha1")
+    .update(key + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11")
+    .digest("base64");
+
+  socket.write(
+    "HTTP/1.1 101 Switching Protocols\r\n" +
+      "Upgrade: websocket\r\n" +
+      "Connection: Upgrade\r\n" +
+      `Sec-WebSocket-Accept: ${accept}\r\n\r\n`
+  );
+  console.log("[WS] Client connected");
+
+  let rxBuf = Buffer.alloc(0);
+  socket.on("data", (chunk) => {
+    rxBuf = Buffer.concat([rxBuf, chunk]);
+    while (rxBuf.length >= 2) {
+      const b0 = rxBuf[0];
+      const b1 = rxBuf[1];
+      const opcode = b0 & 0x0f;
+      const masked = (b1 & 0x80) !== 0;
+      let len = b1 & 0x7f;
+      let offset = 2;
+
+      if (len === 126) {
+        if (rxBuf.length < 4) return;
+        len = rxBuf.readUInt16BE(2);
+        offset = 4;
+      } else if (len === 127) {
+        if (rxBuf.length < 10) return;
+        len = Number(rxBuf.readBigUInt64BE(2));
+        offset = 10;
+      }
+
+      const maskLen = masked ? 4 : 0;
+      if (rxBuf.length < offset + maskLen + len) return;
+
+      let payload = Buffer.from(rxBuf.subarray(offset + maskLen, offset + maskLen + len));
+      if (masked) {
+        const mask = rxBuf.subarray(offset, offset + 4);
+        for (let i = 0; i < payload.length; i++) {
+          payload[i] ^= mask[i % 4];
+        }
+      }
+      rxBuf = rxBuf.subarray(offset + maskLen + len);
+
+      if (opcode === 0x08) {
+        socket.end();
+        return;
+      }
+      if (opcode === 0x09) {
+        socket.write(encodeWsFrame(payload, 0x0a));
+        continue;
+      }
+      if (opcode === 0x02 || opcode === 0x01) {
+        handleGamePacket(socket, payload);
+      }
+    }
+  });
+
+  socket.on("close", () => {
+    for (const [, q] of pvpQueue.entries()) {
+      const idx = q.findIndex((x) => x.socket === socket);
+      if (idx >= 0) q.splice(idx, 1);
+    }
+    const match = activePvpMatches.get(socket);
+    if (match) {
+      activePvpMatches.delete(socket);
+      activePvpMatches.delete(match.opponentSocket);
+    }
+    console.log("[WS] Client disconnected");
+  });
+  socket.on("error", (err) => console.log("[WS] Socket error:", err.message));
+}
+
+httpServer.on("upgrade", handleWsUpgrade);
+wsHttpServer.on("upgrade", handleWsUpgrade);
+
+function handleGamePacket(socket, packet) {
+  if (packet.length < 6) return;
+  const totalLen = packet.readUInt32BE(0);
+  const protoId = packet.readUInt16BE(4);
+  const body = packet.subarray(6);
+  const name = Logic.ERequestTypes[protoId] || `UNKNOWN_${protoId}`;
+  if (protoId !== Logic.ERequestTypes.ECS_Tick) {
+    console.log(`[WS] <- protoId=${protoId} (${name}) len=${totalLen} body=${body.length}B`);
+  }
+
+  if (protoId === Logic.ERequestTypes.ECS_LoginNode) {
+    const req = Logic.CS_LoginNode.decode(body);
+    const pid = parseJwtPlayerId(req.logicToken);
+    socketToPlayerId.set(socket, pid);
+    playerState = getPlayerState(pid);
+    console.log(`[WS] LoginNode id=${pid}:`, JSON.stringify(req));
+
+    // Sync initial player blobs 1..8
+    sendGameMsg(socket, 1, encodeCurrentPlayerData());
+    sendGameMsg(socket, 2, buildStarterPlayerInfo());
+    sendGameMsg(socket, 3, encodeAllStaticShop());
+    sendGameMsg(socket, 4, PlayerDbDataProto.RaceProto.encode({ RaceID: 0 }).finish());
+    sendGameMsg(socket, 5, encodeRogueLikeInfo());
+    sendGameMsg(socket, 6, PlayerDbDataProto.SecretAreaInfoProto.encode({ Key: playerState.secretAreaKey ?? 3 }).finish());
+    sendGameMsg(socket, 7, PlayerDbDataProto.DataToolProto.encode({}).finish());
+    sendGameMsg(socket, 8, PlayerDbDataProto.ForbiddenInfoProto.encode({ NextCanLoginTime: 0 }).finish());
+
+    const loginResp = Logic.SC_Login.encode({
+      id: playerState.id,
+      code: 1, // E_Code.E_OK
+      ChapterNum: 1,
+      LeagueInfo: {
+        LeagueIndex: 1,
+        BeginTime: Math.floor(Date.now() / 1000) - 3600,
+        EndTime: Math.floor(Date.now() / 1000) + 86400 * 7,
+      },
+      isRealNameAuth: 1,
+      CanInvite: 0,
+      ReLoginKey: 1,
+    }).finish();
+    sendGameMsg(socket, Logic.ERequestTypes.ESC_Login, loginResp);
+    console.log("[WS] -> Sent initial state + AllStaticShop + ESC_Login (E_OK)");
+    return;
+  }
+
+  playerState = getPlayerState(socketToPlayerId.get(socket) || 10001);
+
+  if (protoId === Logic.ERequestTypes.ECS_Tick) {
+    sendGameMsg(socket, Logic.ERequestTypes.ESC_Tick, Logic.SC_Tick.encode({}).finish());
+    return;
+  }
+
+  if (protoId === Logic.ERequestTypes.ECS_Echo) {
+    sendGameMsg(socket, Logic.ERequestTypes.ESC_Echo, Logic.SC_Echo.encode({}).finish());
+    return;
+  }
+
+  if (protoId === Logic.ERequestTypes.ECS_ItemOpr) {
+    const req = Logic.CS_ItemOpr.decode(body);
+    console.log("[WS] ItemOpr:", JSON.stringify(req));
+    if (req.itemOpr === 1) {
+      const part = playerState.topParts.get(req.itemKey) || playerState.midParts.get(req.itemKey) || playerState.botParts.get(req.itemKey);
+      if (part) {
+        part.Level += 1;
+        if (playerState.gold >= 1000) playerState.gold -= 1000;
+        savePlayerState();
+      }
+      sendGameMsg(socket, 1, encodeCurrentPlayerData());
+      sendGameMsg(socket, Logic.ERequestTypes.ESC_ItemOpr, Logic.SC_ItemOpr.encode({ itemOprRet: 11, itemKey: req.itemKey }).finish());
+      return;
+    }
+    sendGameMsg(socket, Logic.ERequestTypes.ESC_ItemOpr, Logic.SC_ItemOpr.encode({ itemOprRet: 16, itemKey: req.itemKey }).finish());
+    return;
+  }
+
+  if (protoId === Logic.ERequestTypes.ECS_InformationOpr) {
+    const req = Logic.CS_InformationOpr.decode(body);
+    console.log("[WS] InformationOpr:", req.OprType, "iParam=", req.iParam, "str=", req.strParam);
+    let dirty = false;
+    if (req.OprType === 4 && req.strParam) {
+      playerState.nickName = req.strParam;
+      dirty = true;
+    } else if (req.OprType === 11) {
+      playerState.guideStep = (playerState.guideStep || 0) | (req.iParam || 0);
+      dirty = true;
+    } else if (req.OprType === 22) {
+      const page = req.iParam || 1;
+      generateDailyShop(page);
+      playerState.shopPageRefreshTimes.set(page, (playerState.shopPageRefreshTimes.get(page) || 0) + 1);
+      sendGameMsg(socket, 2, buildStarterPlayerInfo());
+      dirty = true;
+    } else if (req.OprType === 1 && req.strParam) {
+      dirty = true;
+    } else if ([7, 8, 9, 10, 12].includes(req.OprType)) {
+      const lIdx = req.iParam || 1;
+      const lp = req.byParam && req.byParam.length ? PlayerDbDataProto.LineupProto.decode(req.byParam) : {};
+      let target = playerState.lineups.get(lIdx);
+      if (!target) {
+        target = {
+          ToyTops: [
+            { idx: 1, val: { Top: 2001, Mid: 2002, Bot: 2003 } },
+            { idx: 2, val: { Top: 2004, Mid: 2005, Bot: 2006 } },
+            { idx: 3, val: { Top: 2028, Mid: 2029, Bot: 2030 } },
+          ],
+          MainTop: 1,
+          Status: 0,
+          Name: `Team ${lIdx}`,
+          Emitter: 1396846640,
+        };
+        playerState.lineups.set(lIdx, target);
+      }
+      if (req.OprType === 7 && lp.Status) {
+        for (const [, lu] of playerState.lineups) lu.Status &= ~lp.Status;
+        target.Status |= lp.Status;
+      }
+      if (lp.MainTop) target.MainTop = lp.MainTop;
+      if (lp.Emitter) target.Emitter = lp.Emitter;
+      if (lp.ToyTops && lp.ToyTops.length) {
+        for (const tEntry of lp.ToyTops) {
+          const cur = target.ToyTops.find((x) => x.idx === tEntry.idx);
+          if (cur && tEntry.val) {
+            if (tEntry.val.Top) cur.val.Top = tEntry.val.Top;
+            if (tEntry.val.Mid) cur.val.Mid = tEntry.val.Mid;
+            if (tEntry.val.Bot) cur.val.Bot = tEntry.val.Bot;
+          } else if (tEntry.val) {
+            target.ToyTops.push(tEntry);
+          }
+        }
+      }
+      dirty = true;
+    }
+    if (dirty) {
+      savePlayerState();
+      sendGameMsg(socket, 1, encodeCurrentPlayerData());
+    }
+    sendGameMsg(socket, Logic.ERequestTypes.ESC_InformationOpr, Logic.SC_InformationOpr.encode({ OprType: req.OprType, code: 1 }).finish());
+    return;
+  }
+
+  if (protoId === Logic.ERequestTypes.ECS_BoutOpr) {
+    const req = Logic.CS_BoutOpr.decode(body);
+    console.log("[WS] BoutOpr:", JSON.stringify(req));
+    const rt = req.raceType || 1;
+    if (req.boutOpr === 10 || req.boutOpr === 11) {
+      // Check if another real player is queued for live PvP
+      if (!pvpQueue.has(rt)) pvpQueue.set(rt, []);
+      const q = pvpQueue.get(rt);
+      const waitingIdx = q.findIndex((x) => x.socket !== socket && x.playerId !== playerState.id && !x.socket.destroyed);
+      if (waitingIdx >= 0 && req.boutOpr === 11) {
+        const opp = q.splice(waitingIdx, 1)[0];
+        const oppState = getPlayerState(opp.playerId);
+        const raceBytes = buildPvpRaceProto(playerState, oppState, rt);
+        activePvpMatches.set(socket, { opponentSocket: opp.socket, raceType: rt, chair: 0 });
+        activePvpMatches.set(opp.socket, { opponentSocket: socket, raceType: rt, chair: 1 });
+        sendGameMsg(socket, 4, raceBytes);
+        sendGameMsg(opp.socket, 4, raceBytes);
+        sendGameMsg(socket, Logic.ERequestTypes.ESC_BoutOpr, Logic.SC_BoutOpr.encode({ boutOpr: req.boutOpr }).finish());
+        sendGameMsg(opp.socket, Logic.ERequestTypes.ESC_BoutOpr, Logic.SC_BoutOpr.encode({ boutOpr: req.boutOpr }).finish());
+        return;
+      }
+      sendGameMsg(socket, 4, buildRaceProto(rt));
+      sendGameMsg(socket, Logic.ERequestTypes.ESC_BoutOpr, Logic.SC_BoutOpr.encode({ boutOpr: req.boutOpr }).finish());
+      return;
+    }
+    if (req.boutOpr === 14 || req.boutOpr === 13) {
+      const rewardRows = [{ ID: 1227894833, Num: 500 }];
+      if (rt === 3) rewardRows.push({ ID: 1227895094, Num: 50 }); // MPO/Arena coin
+      if (rt === 5) rewardRows.push({ ID: 1279481168, Num: 1 }); // Championship cup
+      const { directInfos, boxList } = grantRewardsList(rewardRows);
+      const rh = playerState.raceHistory.get(rt) || { Win: 0, Lose: 0, Tied: 0, StreakWinning: 0, MaxStreakWinning: 0, RaceScore: 1000, BigWin: 0, MaxScore: 1000, LeagueIndex: 1 };
+      const won = (req.param1 || 0) === 0;
+      if (won) {
+        rh.Win = (rh.Win || 0) + 1;
+        rh.BigWin = (rh.BigWin || 0) + 1;
+        rh.StreakWinning = (rh.StreakWinning || 0) + 1;
+        rh.MaxStreakWinning = Math.max(rh.MaxStreakWinning || 0, rh.StreakWinning);
+        rh.RaceScore = (rh.RaceScore || 1000) + 25;
+        rh.MaxScore = Math.max(rh.MaxScore || 1000, rh.RaceScore);
+      } else {
+        rh.Lose = (rh.Lose || 0) + 1;
+        rh.StreakWinning = 0;
+      }
+      playerState.raceHistory.set(rt, rh);
+      savePlayerState();
+      sendGameMsg(socket, 1, encodeCurrentPlayerData());
+      sendGameMsg(
+        socket,
+        Logic.ERequestTypes.ESC_BoutOpr,
+        Logic.SC_BoutOpr.encode({
+          boutOpr: req.boutOpr,
+          WinChair: req.param1 || 0,
+          param3: won ? 25 : 0,
+          RaceReward: req.boutOpr === 14 ? { GetItemFrom: 2, Items: { ItemInfos: directInfos }, BoxList: boxList } : undefined,
+        }).finish()
+      );
+      return;
+    }
+    if (req.boutOpr === 4) {
+      const match = activePvpMatches.get(socket);
+      const ack = Logic.SC_BoutOpr.encode({ boutOpr: 4, param1: req.param1 || 0, param2: req.param2 || 0 }).finish();
+      if (match && !match.opponentSocket.destroyed) sendGameMsg(match.opponentSocket, Logic.ERequestTypes.ESC_BoutOpr, ack);
+      sendGameMsg(socket, Logic.ERequestTypes.ESC_BoutOpr, ack);
+      return;
+    }
+    if (req.boutOpr === 1) {
+      activePvpMatches.delete(socket);
+    }
+    sendGameMsg(socket, Logic.ERequestTypes.ESC_BoutOpr, Logic.SC_BoutOpr.encode({ boutOpr: req.boutOpr, param1: req.param1 || 0, param2: req.param2 || 0 }).finish());
+    return;
+  }
+
+  if (protoId === Logic.ERequestTypes.ECS_ShopOpr) {
+    const req = Logic.CS_ShopOpr.decode(body);
+    console.log("[WS] ShopOpr:", JSON.stringify(req));
+    const item = shopItemById.get(req.goodsID);
+    const num = Math.max(1, req.goodsNum || 1);
+    if (!item) {
+      sendGameMsg(socket, Logic.ERequestTypes.ESC_ShopOpr, Logic.SC_ShopOpr.encode({ shopOprRet: 1 }).finish());
+      return;
+    }
+
+    const bought = getBuyCount(item.LimitType || 0, item.Id);
+    const discPct = Math.min(100, (item.Discount && item.Discount[bought]) || 0);
+    const unitBase = req.costType === 0 ? item.diamond : req.costType === 1 ? item.gold : req.costType === 2 ? item.TimeSlider : item.Worth ? item.Worth.Num : 0;
+    const totalCost = Math.ceil((1 - discPct / 100) * unitBase) * num;
+
+    if (req.costType === 0) {
+      if (playerState.diamond < totalCost) {
+        sendGameMsg(socket, Logic.ERequestTypes.ESC_ShopOpr, Logic.SC_ShopOpr.encode({ shopOprRet: 3, param1: 0 }).finish());
+        return;
+      }
+      playerState.diamond -= totalCost;
+    } else if (req.costType === 1) {
+      if (playerState.gold < totalCost) {
+        sendGameMsg(socket, Logic.ERequestTypes.ESC_ShopOpr, Logic.SC_ShopOpr.encode({ shopOprRet: 3, param1: 1 }).finish());
+        return;
+      }
+      playerState.gold -= totalCost;
+    } else if (req.costType === 3 && item.Worth) {
+      const wId = item.Worth.ID;
+      const curAmt = playerState.defaultItems.get(wId) || playerState.currency.get(wId) || 0;
+      if (curAmt < totalCost) {
+        sendGameMsg(socket, Logic.ERequestTypes.ESC_ShopOpr, Logic.SC_ShopOpr.encode({ shopOprRet: 2 }).finish());
+        return;
+      }
+      if (playerState.defaultItems.has(wId)) playerState.defaultItems.set(wId, curAmt - totalCost);
+      else playerState.currency.set(wId, curAmt - totalCost);
+    }
+
+    addBuyCount(item.LimitType || 0, item.Id, num);
+
+    const directInfos = [];
+    const boxList = [];
+    for (const rw of item.ItemList || []) {
+      const meta = itemById.get(rw.ID);
+      if (meta && meta.itemType === 5 && chanceByBox.has(rw.ID)) {
+        for (let k = 0; k < (rw.Num || 1) * num; k++) {
+          const leaves = openBoxLeaves(rw.ID);
+          for (const lf of leaves) grantItem(lf.ID, lf.Num);
+          boxList.push({ BoxId: rw.ID, ItemInfos: leaves });
+        }
+      } else {
+        const qty = (rw.Num || 1) * num;
+        grantItem(rw.ID, qty);
+        directInfos.push({ ID: rw.ID, Num: qty });
+      }
+    }
+
+    console.log(`[WS] ShopOpr OK: good=${item.Id} x${num} cost=${totalCost}(type=${req.costType}) -> gold=${playerState.gold} diamond=${playerState.diamond} tickets=${playerState.defaultItems.get(5000)}`);
+    savePlayerState();
+    sendGameMsg(socket, 1, encodeCurrentPlayerData());
+    sendGameMsg(
+      socket,
+      Logic.ERequestTypes.ESC_GetItems,
+      Logic.SC_GetItems.encode({
+        GetItemFrom: 4, // GIF_SHOP
+        KeyParam: item.Id,
+        Items: directInfos.length ? { ItemInfos: directInfos } : undefined,
+        BoxList: boxList,
+      }).finish()
+    );
+    sendGameMsg(socket, Logic.ERequestTypes.ESC_ShopOpr, Logic.SC_ShopOpr.encode({ shopOprRet: 6, param1: item.Id, param2: num }).finish());
+    return;
+  }
+
+  if (protoId === Logic.ERequestTypes.ECS_Lottery) {
+    const req = Logic.CS_Lottery.decode(body);
+    console.log("[WS] Lottery:", JSON.stringify(req));
+    const pool = lotteryById.get(req.lotteryId);
+    if (!pool) {
+      sendGameMsg(socket, Logic.ERequestTypes.ESC_Lottery, Logic.SC_Lottery.encode({ code: 2 }).finish());
+      return;
+    }
+    const times = Math.max(1, Math.min(10, req.times || 1));
+    const costId = pool.Cost?.ID || 5000;
+    const totalCost = (pool.Cost?.Num || 1) * times;
+
+    if (costId === 1227894833) {
+      if (playerState.gold < totalCost) {
+        sendGameMsg(socket, Logic.ERequestTypes.ESC_Lottery, Logic.SC_Lottery.encode({ code: 5 }).finish());
+        return;
+      }
+      playerState.gold -= totalCost;
+    } else {
+      const have = playerState.defaultItems.get(costId) || playerState.currency.get(costId) || 0;
+      if (have < totalCost) {
+        sendGameMsg(socket, Logic.ERequestTypes.ESC_Lottery, Logic.SC_Lottery.encode({ code: 5 }).finish());
+        return;
+      }
+      if (playerState.defaultItems.has(costId) || costId === 5000) playerState.defaultItems.set(costId, have - totalCost);
+      else playerState.currency.set(costId, have - totalCost);
+    }
+
+    playerState.costRecord.set(costId, (playerState.costRecord.get(costId) || 0) + totalCost);
+    if (!playerState.lotteries.has(pool.LotteryId)) {
+      playerState.lotteries.set(pool.LotteryId, { Allowance: 0, rarityTimes: new Map() });
+    }
+    const lst = playerState.lotteries.get(pool.LotteryId);
+
+    const boxList = [];
+    for (let t = 0; t < times; t++) {
+      let chosenBoxId = pool.PoolBoxId;
+      const allowances = (pool.Allowances || []).slice().sort((a, b) => b.rarity - a.rarity);
+      for (const al of allowances) {
+        const curCnt = (lst.rarityTimes.get(al.rarity) || 0) + 1;
+        lst.rarityTimes.set(al.rarity, curCnt);
+        if (curCnt >= al.max && chosenBoxId === pool.PoolBoxId) {
+          chosenBoxId = al.BoxId;
+          lst.rarityTimes.set(al.rarity, 0);
+        }
+      }
+      if (pool.MaxAllowanceNum) lst.Allowance += 1;
+      const leaves = openBoxLeaves(chosenBoxId);
+      for (const lf of leaves) {
+        grantItem(lf.ID, lf.Num);
+        const r = itemById.get(lf.ID)?.rarity || 0;
+        if (r && lst.rarityTimes.has(r)) lst.rarityTimes.set(r, 0);
+      }
+      boxList.push({ BoxId: pool.PoolBoxId, ItemInfos: leaves });
+    }
+
+    console.log(`[WS] Lottery OK: pool=${pool.LotteryId} x${times} -> rewards=${JSON.stringify(boxList.map((b) => b.ItemInfos))} gold=${playerState.gold} tickets=${playerState.defaultItems.get(5000)}`);
+    savePlayerState();
+    sendGameMsg(socket, 1, encodeCurrentPlayerData());
+    sendGameMsg(
+      socket,
+      Logic.ERequestTypes.ESC_Lottery,
+      Logic.SC_Lottery.encode({
+        code: 1, // LotterySuccess
+        rewards: {
+          GetItemFrom: 29, // GIF_LOTTERY
+          BoxList: boxList,
+        },
+      }).finish()
+    );
+    return;
+  }
+
+  if (protoId === Logic.ERequestTypes.ECS_OrderExchange) {
+    const req = Logic.CS_OrderExchange.decode(body);
+    console.log("[WS] OrderExchange:", JSON.stringify(req));
+    const list = orderExchangeByType.get(req.type) || [];
+    const total = list.length;
+    if (!total) {
+      sendGameMsg(socket, Logic.ERequestTypes.ESC_OrderExchange, Logic.SC_OrderExchange.encode({ code: 1 }).finish());
+      return;
+    }
+    const claimed = playerState.orderExchange.get(req.type) || 0;
+    if (req.idx !== claimed + 1) {
+      sendGameMsg(socket, Logic.ERequestTypes.ESC_OrderExchange, Logic.SC_OrderExchange.encode({ code: 3 }).finish());
+      return;
+    }
+    const r = ((req.idx - 1) % total) + 1;
+    const cycle = Math.floor((req.idx - 1) / total);
+    const lastRow = list.find((x) => x.Idx === total);
+    const row = list.find((x) => x.Idx === r);
+    if (!row || !lastRow) {
+      sendGameMsg(socket, Logic.ERequestTypes.ESC_OrderExchange, Logic.SC_OrderExchange.encode({ code: 1 }).finish());
+      return;
+    }
+    const need = (row.conditionValue?.[0] || 0) + cycle * (lastRow.conditionValue?.[0] || 0);
+    const have = playerState.costRecord.get(row.subCondition) || 0;
+    if (have < need) {
+      sendGameMsg(socket, Logic.ERequestTypes.ESC_OrderExchange, Logic.SC_OrderExchange.encode({ code: 2 }).finish());
+      return;
+    }
+    const { directInfos, boxList } = grantRewardsList(row.Rewards);
+    playerState.orderExchange.set(req.type, req.idx);
+    savePlayerState();
+    sendGameMsg(socket, 1, encodeCurrentPlayerData());
+    sendGameMsg(
+      socket,
+      Logic.ERequestTypes.ESC_OrderExchange,
+      Logic.SC_OrderExchange.encode({
+        code: 10, // OrderExchangeSuccess
+        rewards: {
+          GetItemFrom: 30,
+          Items: directInfos.length ? { ItemInfos: directInfos } : undefined,
+          BoxList: boxList,
+        },
+      }).finish()
+    );
+    return;
+  }
+
+  if (protoId === Logic.ERequestTypes.ECS_ChapterOpr) {
+    const req = Logic.CS_ChapterOpr.decode(body);
+    console.log("[WS] ChapterOpr:", JSON.stringify(req));
+    const stage = chapterByKey.get(req.ChapterKey);
+    if (req.ChapterOpr === 3) {
+      // ChapterBeginRace: consume 5 Mobility if available
+      recoverEnergyAndKeys();
+      if ((playerState.mobility || 0) >= 5) {
+        playerState.mobility -= 5;
+        savePlayerState();
+        sendGameMsg(socket, 1, encodeCurrentPlayerData());
+      }
+      sendGameMsg(socket, 4, buildRaceProto(3, "Stage Guardian", buildStageOpponentParts(stage), stage?.toy1Level || 1));
+    } else if (req.ChapterOpr === 1) {
+      // Win
+      const prev = playerState.chapterBattleResult.get(req.ChapterKey) || 0;
+      const stars = Math.max(prev, req.Result || 1);
+      playerState.chapterBattleResult.set(req.ChapterKey, stars);
+      const rewardRows = [...(!prev && stage?.FirstRewards ? stage.FirstRewards : []), ...(stage?.Rewards || [{ ID: 1227894833, Num: 100 }])];
+      const { directInfos, boxList } = grantRewardsList(rewardRows);
+      savePlayerState();
+      sendGameMsg(socket, 1, encodeCurrentPlayerData());
+      sendGameMsg(
+        socket,
+        Logic.ERequestTypes.ESC_GetItems,
+        Logic.SC_GetItems.encode({
+          GetItemFrom: 6,
+          KeyParam: req.ChapterKey,
+          Items: directInfos.length ? { ItemInfos: directInfos } : undefined,
+          BoxList: boxList,
+        }).finish()
+      );
+    } else if (req.ChapterOpr === 2) {
+      // ChapterReward
+      playerState.chapterReward.set(req.ChapterKey, 1);
+      const { directInfos, boxList } = grantRewardsList([
+        { ID: 1227894833, Num: 500 },
+        { ID: 1227894834, Num: 50 },
+      ]);
+      savePlayerState();
+      sendGameMsg(socket, 1, encodeCurrentPlayerData());
+      sendGameMsg(
+        socket,
+        Logic.ERequestTypes.ESC_GetItems,
+        Logic.SC_GetItems.encode({
+          GetItemFrom: 7,
+          KeyParam: req.ChapterKey,
+          Items: directInfos.length ? { ItemInfos: directInfos } : undefined,
+          BoxList: boxList,
+        }).finish()
+      );
+    }
+    sendGameMsg(socket, Logic.ERequestTypes.ESC_ChapterOpr, Logic.SC_ChapterOpr.encode({ ChapterOpr: req.ChapterOpr }).finish());
+    return;
+  }
+
+  if (protoId === Logic.ERequestTypes.ECS_ChapterPVE) {
+    const req = Logic.CS_ChapterPVE.decode(body);
+    console.log("[WS] ChapterPVE:", JSON.stringify(req));
+    const nextStage = chapterPveByProcess.get((playerState.pveProcess || 0) + 1);
+    if (req.Opr === 4) {
+      // PVEBeginRace
+      sendGameMsg(socket, 4, buildRaceProto(4, "Trial Challenger", buildStageOpponentParts(nextStage), nextStage?.toy1Level || 1));
+    } else if (req.Opr === 5) {
+      // PVEWin
+      const cleared = Math.max(playerState.pveProcess || 0, req.Param1 || (playerState.pveProcess || 0) + 1);
+      playerState.pveProcess = cleared;
+      const stageRow = chapterPveByProcess.get(cleared) || nextStage;
+      const { directInfos, boxList } = grantRewardsList([...(stageRow?.Rewards || []), { ID: 1227894833, Num: 500 }]);
+      savePlayerState();
+      sendGameMsg(socket, 1, encodeCurrentPlayerData());
+      sendGameMsg(
+        socket,
+        Logic.ERequestTypes.ESC_GetItems,
+        Logic.SC_GetItems.encode({
+          GetItemFrom: 8,
+          KeyParam: cleared,
+          Items: directInfos.length ? { ItemInfos: directInfos } : undefined,
+          BoxList: boxList,
+        }).finish()
+      );
+    } else if ([2, 3, 7, 8, 9].includes(req.Opr)) {
+      // Idle / Quick / Smash rewards
+      const goldAmt = Math.max(200, ((playerState.pveProcess || 0) + 1) * 300);
+      if (req.Opr === 8 || req.Opr === 9) playerState.pveDailySmashTimes = (playerState.pveDailySmashTimes || 0) + 1;
+      playerState.pveLastCalcTime = Math.floor(Date.now() / 1000);
+      const { directInfos, boxList } = grantRewardsList([
+        { ID: 1227894833, Num: goldAmt },
+        { ID: 2001, Num: 2 },
+      ]);
+      savePlayerState();
+      sendGameMsg(socket, 1, encodeCurrentPlayerData());
+      sendGameMsg(
+        socket,
+        Logic.ERequestTypes.ESC_GetItems,
+        Logic.SC_GetItems.encode({
+          GetItemFrom: 9,
+          Items: directInfos.length ? { ItemInfos: directInfos } : undefined,
+          BoxList: boxList,
+        }).finish()
+      );
+    }
+    sendGameMsg(socket, Logic.ERequestTypes.ESC_ChapterPVE, Logic.SC_ChapterPVE.encode({ Opr: req.Opr }).finish());
+    return;
+  }
+
+  if (protoId === Logic.ERequestTypes.ECS_TaskOpr) {
+    const req = Logic.CS_TaskOpr.decode(body);
+    console.log("[WS] TaskOpr:", JSON.stringify(req));
+    const task = taskById.get(req.TaskID);
+    if (task && !playerState.claimedTasks.has(req.TaskID)) {
+      playerState.claimedTasks.set(req.TaskID, 1);
+      const { directInfos, boxList } = grantRewardsList(task.RewardList);
+      savePlayerState();
+      sendGameMsg(socket, 1, encodeCurrentPlayerData());
+      sendGameMsg(
+        socket,
+        Logic.ERequestTypes.ESC_GetItems,
+        Logic.SC_GetItems.encode({
+          GetItemFrom: 10,
+          KeyParam: req.TaskID,
+          Items: directInfos.length ? { ItemInfos: directInfos } : undefined,
+          BoxList: boxList,
+        }).finish()
+      );
+    }
+    sendGameMsg(socket, Logic.ERequestTypes.ESC_TaskOpr, Logic.SC_TaskOpr.encode({ TaskOprRet: 11, TaskID: req.TaskID }).finish());
+    return;
+  }
+
+  if (protoId === Logic.ERequestTypes.ECS_TaskExchangeOpr) {
+    const req = Logic.CS_TaskExchangeOpr.decode(body);
+    console.log("[WS] TaskExchangeOpr:", JSON.stringify(req));
+    const ex = taskExchangeByKey.get(req.ExchangeID);
+    if (!ex) {
+      sendGameMsg(socket, Logic.ERequestTypes.ESC_TaskExchangeOpr, Logic.SC_TaskExchangeOpr.encode({ TaskExchangeOpr: 0, ExchangeID: req.ExchangeID }).finish());
+      return;
+    }
+    if (playerState.claimedExchanges.has(req.ExchangeID)) {
+      sendGameMsg(socket, Logic.ERequestTypes.ESC_TaskExchangeOpr, Logic.SC_TaskExchangeOpr.encode({ TaskExchangeOpr: 1, ExchangeID: req.ExchangeID }).finish());
+      return;
+    }
+    playerState.claimedExchanges.set(req.ExchangeID, 1);
+    const { directInfos, boxList } = grantRewardsList(ex.RewardList);
+    savePlayerState();
+    sendGameMsg(socket, 1, encodeCurrentPlayerData());
+    sendGameMsg(
+      socket,
+      Logic.ERequestTypes.ESC_GetItems,
+      Logic.SC_GetItems.encode({
+        GetItemFrom: 11,
+        KeyParam: req.ExchangeID,
+        Items: directInfos.length ? { ItemInfos: directInfos } : undefined,
+        BoxList: boxList,
+      }).finish()
+    );
+    sendGameMsg(socket, Logic.ERequestTypes.ESC_TaskExchangeOpr, Logic.SC_TaskExchangeOpr.encode({ TaskExchangeOpr: 3, ExchangeID: req.ExchangeID }).finish());
+    return;
+  }
+
+  if (protoId === Logic.ERequestTypes.ECS_DailyReward) {
+    const req = Logic.CS_DailyReward.decode(body);
+    console.log("[WS] DailyReward:", JSON.stringify(req));
+    if (!playerState.dailyRewardDays.has(req.dayIdx)) {
+      playerState.dailyRewardDays.set(req.dayIdx, 1);
+      const { directInfos, boxList } = grantRewardsList([
+        { ID: 1227894833, Num: 1000 },
+        { ID: 1227894834, Num: 100 },
+      ]);
+      savePlayerState();
+      sendGameMsg(socket, 1, encodeCurrentPlayerData());
+      sendGameMsg(
+        socket,
+        Logic.ERequestTypes.ESC_GetItems,
+        Logic.SC_GetItems.encode({
+          GetItemFrom: 12,
+          KeyParam: req.dayIdx,
+          Items: directInfos.length ? { ItemInfos: directInfos } : undefined,
+          BoxList: boxList,
+        }).finish()
+      );
+    }
+    sendGameMsg(socket, Logic.ERequestTypes.ESC_DailyReward, Logic.SC_DailyReward.encode({ code: 1 }).finish());
+    return;
+  }
+
+  if (protoId === Logic.ERequestTypes.ECS_AchievementOpr) {
+    sendGameMsg(socket, Logic.ERequestTypes.ESC_AchievementOpr, Logic.SC_AchievementOpr.encode({ code: 1 }).finish());
+    return;
+  }
+
+  if (protoId === Logic.ERequestTypes.ECS_ChampLoad) {
+    const req = Logic.CS_ChampLoad.decode(body);
+    console.log("[WS] ChampLoad:", JSON.stringify(req));
+    const users = [];
+    for (let i = 0; i < 10; i++) {
+      const bot = robots[i % Math.max(1, robots.length)];
+      users.push({
+        Id: 30000 + i,
+        NickName: bot?.Name ? `Challenger ${i + 1}` : `Bot ${i + 1}`,
+        Level: Math.max(1, playerState.level + (i % 3) - 1),
+        Score: 1000 + (9 - i) * 50,
+        HeadIcon: 1213411377,
+        HeadFrame: 0,
+      });
+    }
+    sendGameMsg(
+      socket,
+      Logic.ERequestTypes.ESC_ChampLoad,
+      Logic.SC_ChampLoad.encode({ index: req.index || 0, lv: req.lv || 1, users }).finish()
+    );
+    return;
+  }
+
+  if (protoId === Logic.ERequestTypes.ECS_RogueLikeEnterMap) {
+    const req = Logic.CS_RogueLikeEnterMap.decode(body);
+    console.log("[WS] RogueLikeEnterMap:", JSON.stringify(req));
+    recoverEnergyAndKeys();
+    const em = req.EnterMap || {};
+    const chId = em.ChapterId || 0;
+    const chLv = em.ChapterLevel || 1;
+    const chMeta = rogueChapters.find((c) => c.ChapterId === chId && c.ChapterLevel === chLv);
+    const costKey = em.costKey ?? chMeta?.CostKeyNum ?? 1;
+    if ((playerState.rogueKeyNum || 0) < costKey) {
+      sendGameMsg(socket, Logic.ERequestTypes.ESC_RogueLikeRet, Logic.SC_RogueLikeRet.encode({ code: 18, chapterId: chId }).finish());
+      return;
+    }
+    if (playerState.rogueKeyNum >= 5 && costKey > 0) {
+      playerState.rogueForgeTime = Math.floor(Date.now() / 1000) - 1514764800;
+    }
+    playerState.rogueKeyNum -= costKey;
+    playerState.rogueEnterMapNum = (playerState.rogueEnterMapNum || 0) + 1;
+    playerState.rogueMap = {
+      Version: Math.floor(Date.now() / 1000) - 1514736000,
+      ChapterId: chId,
+      ChapterLevel: chLv,
+      RandomSeed: em.Seed || 1,
+      MapId: em.mapId || 0,
+      PlayerStatus: buildRoguePlayerStatus(em.InitToyTops || [], em.InitNode?.Location || 0),
+      Nodes: em.InitNode ? [{ idx: em.InitNode.Location, val: { Status: 3, Event: toRogueLikeEventProto(em.InitNode.Event) } }] : [],
+    };
+    savePlayerState();
+    sendGameMsg(socket, 1, encodeCurrentPlayerData());
+    sendGameMsg(socket, 5, encodeRogueLikeInfo());
+    sendGameMsg(socket, Logic.ERequestTypes.ESC_RogueLikeRet, Logic.SC_RogueLikeRet.encode({ code: 10, chapterId: chId }).finish());
+    return;
+  }
+
+  if (protoId === Logic.ERequestTypes.ECS_RogueLikeEnterNode) {
+    const req = Logic.CS_RogueLikeEnterNode.decode(body);
+    const newNode = req.EnterNode?.NewNode;
+    const loc = newNode?.Location || 0;
+    console.log("[WS] RogueLikeEnterNode: chapterId=", req.chapterId, "loc=", loc);
+    if (newNode && playerState.rogueMap) {
+      const nodes = playerState.rogueMap.Nodes || [];
+      const idx = nodes.findIndex((n) => n.idx === loc);
+      const entry = { idx: loc, val: { Status: 1, Event: toRogueLikeEventProto(newNode.Event) } };
+      if (idx >= 0) nodes[idx] = entry;
+      else nodes.push(entry);
+      playerState.rogueMap.Nodes = nodes;
+      if (playerState.rogueMap.PlayerStatus) playerState.rogueMap.PlayerStatus.Location = loc;
+      savePlayerState();
+      sendGameMsg(socket, 5, encodeRogueLikeInfo());
+    }
+    sendGameMsg(
+      socket,
+      Logic.ERequestTypes.ESC_RogueLikeRet,
+      Logic.SC_RogueLikeRet.encode({ code: 20, chapterId: req.chapterId, Location: loc }).finish()
+    );
+    return;
+  }
+
+  if (protoId === Logic.ERequestTypes.ECS_RogueLikeMiscOpr) {
+    const req = Logic.CS_RogueLikeMiscOpr.decode(body);
+    console.log("[WS] RogueLikeMiscOpr:", JSON.stringify(req));
+    const opr = req.MiscOpr?.OprType;
+    if (opr === 1) {
+      // RL_MiscOpr_ExchangeKey
+      const bought = playerState.rogueDailyBuyKeyTimes || 0;
+      const cost = Math.pow(2, Math.floor(bought / 4)) * 50;
+      if (playerState.diamond < cost) {
+        sendGameMsg(socket, Logic.ERequestTypes.ESC_RogueLikeRet, Logic.SC_RogueLikeRet.encode({ code: 52 }).finish());
+        return;
+      }
+      playerState.diamond -= cost;
+      playerState.rogueKeyNum = (playerState.rogueKeyNum || 0) + 1;
+      playerState.rogueDailyBuyKeyTimes = bought + 1;
+      savePlayerState();
+      sendGameMsg(socket, 1, encodeCurrentPlayerData());
+      sendGameMsg(socket, Logic.ERequestTypes.ESC_RogueLikeRet, Logic.SC_RogueLikeRet.encode({ code: 50 }).finish());
+      return;
+    }
+    if (opr === 13) {
+      // RL_MiscOpr_ExchangeKey_ByAD
+      playerState.rogueKeyNum = (playerState.rogueKeyNum || 0) + 1;
+      playerState.exchangeKeyByADTimes = 1;
+      savePlayerState();
+      sendGameMsg(socket, 1, encodeCurrentPlayerData());
+      sendGameMsg(socket, Logic.ERequestTypes.ESC_RogueLikeRet, Logic.SC_RogueLikeRet.encode({ code: 50 }).finish());
+      return;
+    }
+    if (opr === 2) {
+      // RL_MiscOpr_GiveUpMap
+      playerState.rogueMap = {
+        Version: 0,
+        ChapterId: 0,
+        ChapterLevel: 0,
+        RandomSeed: 0,
+        MapId: 0,
+        Nodes: [],
+        PlayerStatus: { ToyTops: [] },
+      };
+      savePlayerState();
+      sendGameMsg(socket, 5, encodeRogueLikeInfo());
+      sendGameMsg(socket, Logic.ERequestTypes.ESC_RogueLikeRet, Logic.SC_RogueLikeRet.encode({ code: 60, chapterId: req.chapterId }).finish());
+      return;
+    }
+    if (opr === 3) {
+      sendGameMsg(socket, Logic.ERequestTypes.ESC_RogueLikeRet, Logic.SC_RogueLikeRet.encode({ code: 61, chapterId: req.chapterId }).finish());
+      return;
+    }
+    if (opr === 7) {
+      if (playerState.diamond < 20) {
+        sendGameMsg(socket, Logic.ERequestTypes.ESC_RogueLikeRet, Logic.SC_RogueLikeRet.encode({ code: 62, chapterId: req.chapterId }).finish());
+        return;
+      }
+      playerState.diamond -= 20;
+      savePlayerState();
+      sendGameMsg(socket, 1, encodeCurrentPlayerData());
+      sendGameMsg(socket, Logic.ERequestTypes.ESC_RogueLikeRet, Logic.SC_RogueLikeRet.encode({ code: 63, chapterId: req.chapterId }).finish());
+      return;
+    }
+    if (opr === 8) {
+      sendGameMsg(socket, Logic.ERequestTypes.ESC_RogueLikeRet, Logic.SC_RogueLikeRet.encode({ code: 64, chapterId: req.chapterId }).finish());
+      return;
+    }
+    if (opr === 9) {
+      sendGameMsg(socket, Logic.ERequestTypes.ESC_RogueLikeRet, Logic.SC_RogueLikeRet.encode({ code: 65, chapterId: req.chapterId }).finish());
+      return;
+    }
+    if (opr === 10) {
+      const { directInfos, boxList } = grantRewardsList([{ ID: 1227894833, Num: 500 }, { ID: 1244672816, Num: 100 }]);
+      savePlayerState();
+      sendGameMsg(socket, 1, encodeCurrentPlayerData());
+      sendGameMsg(
+        socket,
+        Logic.ERequestTypes.ESC_RogueLikeRet,
+        Logic.SC_RogueLikeRet.encode({
+          code: 66,
+          chapterId: req.chapterId,
+          Rewards: { GetItemFrom: 15, Items: directInfos.length ? { ItemInfos: directInfos } : undefined, BoxList: boxList },
+        }).finish()
+      );
+      return;
+    }
+    if (opr === 11) {
+      sendGameMsg(socket, Logic.ERequestTypes.ESC_RogueLikeRet, Logic.SC_RogueLikeRet.encode({ code: 70, chapterId: req.chapterId }).finish());
+      return;
+    }
+    if (opr === 12) {
+      sendGameMsg(socket, Logic.ERequestTypes.ESC_RogueLikeRet, Logic.SC_RogueLikeRet.encode({ code: 71, chapterId: req.chapterId }).finish());
+      return;
+    }
+    sendGameMsg(socket, Logic.ERequestTypes.ESC_RogueLikeRet, Logic.SC_RogueLikeRet.encode({ code: 0, chapterId: req.chapterId }).finish());
+    return;
+  }
+
+  if (protoId === Logic.ERequestTypes.ECS_RogueLikeTrigger) {
+    const req = Logic.CS_RogueLikeTrigger.decode(body);
+    const trig = req.TriggerNodeOnce || {};
+    const curNode = trig.CurNode;
+    const loc = curNode?.Location || 0;
+    const nodes = playerState.rogueMap?.Nodes || [];
+    const existing = nodes.find((n) => n.idx === loc);
+    const prevStatus = existing?.val?.Status ?? 1;
+    const exports = curNode?.Event?.LocationExports || [];
+    const eventMeta = curNode?.Event?.EventId ? rogueEventById.get(curNode.Event.EventId) : null;
+    const isFinalBoss = eventMeta?.EventType === 5; // FinalBossEvent
+    // Battle win with >= 3 export choices transitions NodeInit(1) -> NodeTrigger(2) for BattleChooseUI; FinalBossEvent & TriggerAllNode always go to NodeCompleted(3)
+    const nextStatus = prevStatus === 1 && exports.length >= 3 && trig.TriggerAllNode !== 1 && !isFinalBoss ? 2 : 3;
+
+    console.log(`[WS] RogueLikeTrigger: ch=${req.chapterId} loc=${loc} prev=${prevStatus}->${nextStatus} exports=${exports.length} all=${trig.TriggerAllNode}`);
+
+    if (playerState.rogueMap) {
+      if (!playerState.rogueMap.PlayerStatus?.ToyTops?.length) {
+        playerState.rogueMap.PlayerStatus = buildRoguePlayerStatus(trig.NowToyTops || [], loc);
+      } else {
+        playerState.rogueMap.PlayerStatus.Location = loc;
+        if (trig.NowToyTops?.length) {
+          playerState.rogueMap.PlayerStatus.ToyTops.forEach((entry, i) => {
+            if (trig.NowToyTops[i] && entry.val) {
+              entry.val.HP = trig.NowToyTops[i].hp;
+            }
+          });
+        }
+      }
+      if (nextStatus === 3 && exports.length) {
+        const buffs = playerState.rogueMap.PlayerStatus.EventBuff || [];
+        for (const ek of exports) {
+          const ex = rogueExportByKey.get(ek);
+          if (ex && ex.RewardType === 0 && ex.ExportItemId) {
+            const b = buffs.find((x) => x.idx === ex.ExportItemId);
+            if (b) b.val += 1;
+            else buffs.push({ idx: ex.ExportItemId, val: 1 });
+          }
+        }
+        playerState.rogueMap.PlayerStatus.EventBuff = buffs;
+      }
+      if (curNode) {
+        const idx = nodes.findIndex((n) => n.idx === loc);
+        const updatedNode = { idx: loc, val: { Status: nextStatus, Event: toRogueLikeEventProto(curNode.Event) } };
+        if (idx >= 0) nodes[idx] = updatedNode;
+        else nodes.push(updatedNode);
+        playerState.rogueMap.Nodes = nodes;
+      }
+    }
+
+    const rewards = nextStatus === 2
+      ? [{ ID: 1227894833, Num: 150 }, { ID: 1129656369, Num: 30 }]
+      : [{ ID: 1227894833, Num: 100 }, { ID: 1129656369, Num: 25 }];
+
+    let lv1Score = 0;
+    let lv2Score = 0;
+    let bossScore = 0;
+    if (nextStatus === 3) {
+      const chId = playerState.rogueMap?.ChapterId || req.chapterId || 0;
+      const tasks = rogueExploreTasksByChapter.get(chId) || [];
+      const evTypeName = eventMeta ? ROGUE_EVENT_TYPE_NAME[eventMeta.EventType] || "" : "";
+      const completedCount = (playerState.rogueMap?.Nodes || []).filter((n) => n.val?.Status === 3).length;
+      const exploreRewards = [];
+      for (const task of tasks) {
+        if (playerState.rogueExploreDone.has(task.TaskId)) continue;
+        let prog = playerState.rogueExploreProg.get(task.TaskId) || 0;
+        let matched = false;
+        if (task.Condition === 1 && curNode?.Event?.EventId && String(curNode.Event.EventId) === task.SubCondition) {
+          prog += 1;
+          matched = true;
+        } else if (task.Condition === 2 && evTypeName && evTypeName === task.SubCondition) {
+          prog += 1;
+          matched = true;
+        } else if (task.Condition === 3 && /^G\d+$/.test(task.SubCondition)) {
+          const targetIdx = parseInt(task.SubCondition.slice(1), 10);
+          if (completedCount >= targetIdx) {
+            prog = task.MaxProcess;
+            matched = true;
+          }
+        } else if (task.Condition === 4 && completedCount > prog) {
+          prog = completedCount;
+          matched = true;
+        } else if (task.Condition === 5 && trig.TriggerAllNode === 1) {
+          prog += 1;
+          matched = true;
+        }
+        if (matched) {
+          playerState.rogueExploreProg.set(task.TaskId, prog);
+          if (prog >= (task.MaxProcess || 1)) {
+            playerState.rogueExploreDone.add(task.TaskId);
+            if (Array.isArray(task.Rewards)) exploreRewards.push(...task.Rewards);
+          }
+        }
+      }
+      if (exploreRewards.length) grantRewardsList(exploreRewards);
+    }
+
+    if ((trig.TriggerAllNode === 1 || isFinalBoss) && playerState.rogueMap?.ChapterId) {
+      const clearedChId = playerState.rogueMap.ChapterId;
+      const clearedChLv = playerState.rogueMap.ChapterLevel || 1;
+      const prevCh = playerState.rogueLevelProcess.get(clearedChLv);
+      playerState.rogueLevelProcess.set(
+        clearedChLv,
+        prevCh === undefined ? clearedChId : Math.max(prevCh, clearedChId)
+      );
+      rewards.push({ ID: 1227894833, Num: 500 }, { ID: 1129656369, Num: 100 });
+      lv1Score = 100;
+      lv2Score = 100;
+      bossScore = 300;
+      playerState.rogueMap.ChapterId = 0;
+      playerState.rogueMap.Nodes = [];
+      playerState.rogueMap.Version = 0;
+    }
+
+    const { directInfos, boxList } = grantRewardsList(rewards);
+    const rewardPayload = {
+      GetItemFrom: 16, // GIF_ROGUE_LIKE_TRIGGER
+      KeyParam: req.chapterId,
+      Items: directInfos.length ? { ItemInfos: directInfos } : undefined,
+      BoxList: boxList,
+    };
+    savePlayerState();
+    sendGameMsg(socket, 1, encodeCurrentPlayerData());
+    sendGameMsg(socket, 5, encodeRogueLikeInfo());
+    sendGameMsg(
+      socket,
+      Logic.ERequestTypes.ESC_RogueLikeRet,
+      Logic.SC_RogueLikeRet.encode({
+        code: 31, // TriggerSuccess
+        chapterId: req.chapterId,
+        Location: loc,
+        Lv1Score: lv1Score,
+        Lv2Score: lv2Score,
+        BossScore: bossScore,
+        PartScoreRatio: 100,
+        Rewards: rewardPayload,
+      }).finish()
+    );
+    return;
+  }
+
+  if (protoId === Logic.ERequestTypes.ECS_LevelUpKern) {
+    const req = Logic.CS_LevelUpKern.decode(body);
+    sendGameMsg(socket, Logic.ERequestTypes.ESC_KernOprRet, Logic.SC_KernOprRet.encode({ oprRet: 10, OprKernIdx: req.OprKernIdx }).finish());
+    return;
+  }
+
+  if (protoId === Logic.ERequestTypes.ECS_StarUpKern) {
+    const req = Logic.CS_StarUpKern.decode(body);
+    sendGameMsg(socket, Logic.ERequestTypes.ESC_KernOprRet, Logic.SC_KernOprRet.encode({ oprRet: 20, OprKernIdx: req.OprKernIdx }).finish());
+    return;
+  }
+
+  if (protoId === Logic.ERequestTypes.ECS_EquipKern) {
+    const req = Logic.CS_EquipKern.decode(body);
+    sendGameMsg(socket, Logic.ERequestTypes.ESC_KernOprRet, Logic.SC_KernOprRet.encode({ oprRet: 30, OprKernIdx: req.OprKernIdx }).finish());
+    return;
+  }
+
+  if (protoId === Logic.ERequestTypes.ECS_BuildingOpr) {
+    const req = Logic.CS_BuildingOpr.decode(body);
+    console.log("[WS] BuildingOpr:", JSON.stringify(req));
+    const bId = req.BuildingId || 1;
+    const cur = playerState.buildings.get(bId) || { Level: 1, BlessPart: 2001 };
+    let ret = 1;
+    if (req.opr === 2 || req.opr === 6) {
+      if (playerState.gold >= 1000) playerState.gold -= 1000;
+      cur.Level = (cur.Level || 1) + 1;
+      playerState.buildings.set(bId, cur);
+      ret = req.opr === 6 ? 6 : 2;
+      savePlayerState();
+      sendGameMsg(socket, 1, encodeCurrentPlayerData());
+    } else if (req.opr === 3) {
+      cur.BlessPart = req.param || cur.BlessPart;
+      playerState.buildings.set(bId, cur);
+      ret = 3;
+      savePlayerState();
+      sendGameMsg(socket, 1, encodeCurrentPlayerData());
+    } else if (req.opr === 4) {
+      playerState.buildingLastCalcTime = Math.floor(Date.now() / 1000);
+      const { directInfos, boxList } = grantRewardsList([{ ID: 1227894833, Num: 500 }]);
+      ret = 4;
+      savePlayerState();
+      sendGameMsg(socket, 1, encodeCurrentPlayerData());
+      sendGameMsg(
+        socket,
+        Logic.ERequestTypes.ESC_GetItems,
+        Logic.SC_GetItems.encode({
+          GetItemFrom: 16,
+          Items: directInfos.length ? { ItemInfos: directInfos } : undefined,
+          BoxList: boxList,
+        }).finish()
+      );
+    }
+    sendGameMsg(socket, Logic.ERequestTypes.ESC_BuildingOpr, Logic.SC_BuildingOpr.encode({ ret, param: bId }).finish());
+    return;
+  }
+
+  if (protoId === Logic.ERequestTypes.ECS_LuckyCard) {
+    const req = Logic.CS_LuckyCard.decode(body);
+    console.log("[WS] LuckyCard:", JSON.stringify(req));
+    const card = luckyCards.find((c) => c.LuckyId === req.currentCardId) || luckyCards[0];
+    let code = 1;
+    if (req.pickedChanceId) {
+      code = 17; // LuckyCardPickSuccess
+    } else if (req.loc != null && req.loc > 0) {
+      const boxId = card?.PoorBoxId || card?.LuckyBoxId;
+      if (boxId && chanceByBox.has(boxId)) {
+        const leaves = openBoxLeaves(boxId);
+        for (const lf of leaves) grantItem(lf.ID, lf.Num);
+        savePlayerState();
+        sendGameMsg(socket, 1, encodeCurrentPlayerData());
+        sendGameMsg(
+          socket,
+          Logic.ERequestTypes.ESC_GetItems,
+          Logic.SC_GetItems.encode({ GetItemFrom: 31, BoxList: [{ BoxId: boxId, ItemInfos: leaves }] }).finish()
+        );
+      }
+      code = 10; // LuckyCardUnlockSuccess
+    } else if (req.getWaitRewards) {
+      code = 10;
+    }
+    sendGameMsg(socket, Logic.ERequestTypes.ESC_LuckyCard, Logic.SC_LuckyCard.encode({ code }).finish());
+    return;
+  }
+
+  if (protoId === Logic.ERequestTypes.ECS_QueryDisPlayInfo) {
+    const req = Logic.CS_QueryDisPlayInfo.decode(body);
+    sendGameMsg(socket, Logic.ERequestTypes.ESC_QueryDisPlayInfo, Logic.SC_QueryDisPlayInfo.encode({ QueryType: req.QueryType || 0 }).finish());
+    return;
+  }
+
+  if (protoId === Logic.ERequestTypes.ECS_GuessOpr) {
+    sendGameMsg(socket, Logic.ERequestTypes.ESC_GuessOpr, Logic.SC_GuessOpr.encode({}).finish());
+    return;
+  }
+
+  if (protoId === Logic.ERequestTypes.ECS_GlobalTask) {
+    sendGameMsg(socket, Logic.ERequestTypes.ESC_GlobalTask, Logic.SC_GlobalTask.encode({ code: 1 }).finish());
+    return;
+  }
+
+  if (protoId === Logic.ERequestTypes.ECS_FilterClub) {
+    sendGameMsg(socket, Logic.ERequestTypes.ESC_FilterClub, Logic.SC_FilterClub.encode({ code: 200, total: 0 }).finish());
+    return;
+  }
+
+  if (protoId === Logic.ERequestTypes.ECS_GlobalAllTaskDetail) {
+    sendGameMsg(socket, Logic.ERequestTypes.ESC_GlobalAllTaskDetail, Logic.SC_GlobalAllTaskDetail.encode({}).finish());
+    return;
+  }
+}
+
+httpServer.listen(HTTP_PORT, "0.0.0.0", () => {
+  console.log(`Spiral Warrior HTTP${SINGLE_PORT ? "+WS" : ""} server listening on http://0.0.0.0:${HTTP_PORT} (unlimited=${UNLIMITED_CURRENCY})`);
+});
+
+if (!SINGLE_PORT) {
+  wsHttpServer.listen(WS_PORT, "0.0.0.0", () => {
+    console.log(`Spiral Warrior WS server listening on ws://0.0.0.0:${WS_PORT}`);
+  });
+}

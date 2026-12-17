@@ -1,0 +1,6 @@
+*.apk
+apk/
+xapk/
+cdn_153/
+scratch/
+server/saves/

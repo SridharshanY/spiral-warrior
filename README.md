@@ -1,0 +1,111 @@
+# Spiral Warrior (`com.oversea.spinarena`) Local Revival & Preservation
+
+This workspace contains a local private server, full asset recovery pipeline, and patched Android APK for **Spiral Warrior** (`com.oversea.spinarena`, version **1.1.0.96**, `versionCode 153`, Cocos Creator 2.1.3).
+
+> **Important Device Safety Rule**
+> Always target the Android emulator (`emulator-5554`, AVD `SpiralWarrior`) for `adb` installs, uninstalls, and tests. Do **not** modify or uninstall `com.oversea.spinarena` on any USB-connected physical device (e.g., `71e8bc7b`).
+
+---
+
+## 1. Repository / Workspace Layout
+
+- `spiral_warrior_local.apk` (`379,945,027` bytes) — Self-contained v2-signed universal APK (`armeabi-v7a` + `arm64-v8a`) built from official global `1.1.0.96` base + `NewAssets` + all `4,215` streamed CDN assets, patched to connect to `127.0.0.1:20000` (HTTP) and `ws://127.0.0.1:20001` (WebSocket).
+- `server/`
+  - `server.js` — Zero-dependency Node.js HTTP (`20000`) + WebSocket Protobuf (`20001`) local server with in-memory `playerState` (`id: 10001`).
+  - `proto.js` — Extracted `protobufjs` definitions (`PlayerDbDataProto`, `X3ComDef`, `Logic`) from the client.
+  - `data/` — AES-decrypted JSON game tables + raw `.dat` sources from `1.1.0.96`:
+    - `Item.json`, `TopPartData.json`, `ShopItem.json`, `LuckyLottery.json`, `Chance.json` (plus `.dat` originals).
+- `xapk/` — Extracted contents of `Spiral+Warrior_1.1.0.96_APKPure.xapk` (`com.oversea.spinarena.apk`, `NewAssets.apk`, `manifest.json`, `icon.png`).
+- `cdn_153/` — All **4,215** original global `1.1.0.96` LeBian streamed resources (`assets/res/...`, ~536.1 MiB, verified against exact byte sizes and CRC32s from `assets/lbresinfo`).
+- `apk/` — Earlier `1.1.0.89` split APKs (`base.apk`, `split_config.arm64_v8a.apk`, `split_NewAssets.apk`) and Chinese `luoxuanyongshiv110.apk` (`com.dianhun.SpinArena` `1.1.0.132.1118`). Kept as reference only; replaced by genuine global `1.1.0.96` + `cdn_153/` in the current build.
+- `scratch/` — Build, recovery, and analysis scripts + decrypted JS and screenshots:
+  - `fetch_cdn_153.py` — Multi-threaded downloader + CRC32 verifier reading `cdn_153_manifest.json`.
+  - `build_apk_96.py` — **Active APK builder** producing `spiral_warrior_local.apk` from `xapk/` + `cdn_153/`.
+  - `js_96/project.js`, `js_96/settings.js` — Decrypted JS bundles from `1.1.0.96`.
+  - `worldconfig_96.dat` — Extracted `WorldConfig` from `1.1.0.96` `NewAssets.apk`.
+  - `build_apk.py`, `merge_assets.py` — Legacy `1.1.0.89` + CN Cocos 2.4 -> 2.1.3 merge pipeline (superseded by `build_apk_96.py`).
+
+---
+
+## 2. What Has Been Done & Verified
+
+### Client & Asset Recovery
+1. **Replaced CN fallback/converted assets with 100% original global `1.1.0.96` assets**:
+   - Parsed `assets/lbresinfo` and `assets/tryflag` from `xapk/com.oversea.spinarena.apk` (`gameres/trialres/800643/153/aab10b12520b3c6598639a04e5dc4121/`).
+   - Downloaded and CRC32-verified all `4,215` missing files (`536.1 MiB`, `0` failures) from the still-live LeBian CDN (`rcdnaws.loveota.net`, fallback `rcdnukd.loveota.net`).
+   - Built `spiral_warrior_local.apk` (`11,899` total entries) with uncompressed/aligned `.so` and `.mp3` assets, stripped LeBian providers/init from `AndroidManifest.xml` (`com.excelliance.open.LBApplication` -> `com.dh.analysis.channel.adjust.Application`), and v2-signed with a local debug certificate (`scratch/debug_*`).
+2. **Client Patches (`build_apk_96.py`)**:
+   - Patched `WorldConfig` (`assets/res/raw-assets/9e/9e954995-38e3-41f1-962b-b6211e096599.dat`) so `LoginUrl`, `QueryAreaUrl`, `updateUrl`, and `updateSpareUrl` point to `http://127.0.0.1:20000/`.
+   - Patched `project.jsc` (`clientTypeCfg = i.DebugTest`, `LoginScene.isShowNative() -> false` so account box + `Enter` work without DHSDK, LeBian JSB reflection calls no-op, notice/telemetry URLs redirected to `127.0.0.1:20000`).
+
+### Server Protocol Implementation (`server/server.js`)
+- **HTTP (`:20000`)**:
+  - `/area/list*`, `/area/data*` (`X3ComDef.areaRet`, base64-encoded), `/login`, `/auth/es` (issues HS256 JWT with `code: 1`, `playerid: 10001`, `entry: ws://<host>:20001`), `/update/NoticeEng.txt`, fallback JSON.
+- **WebSocket (`:20001`)** (binary frames: `[uint32BE totalLen][uint16BE protoId][protobuf payload]`):
+  - `ECS_LoginNode` (`1111`): Syncs initial blobs `1..8` (`PlayerDataProto`, `PlayerInfoProto`, `AllStaticShopProto` populated from `ShopItem.json` `shopType === 2`, empty `RaceProto`, `RogueLikeInfoProto`, `SecretAreaInfoProto`, `DataToolProto`, `ForbiddenInfoProto`) + `ESC_Login` (`129`, `E_OK`).
+  - `ECS_Tick`, `ECS_Echo`: Heartbeat/echo acks.
+  - `ECS_ItemOpr` (`135`): Part leveling (`itemOpr === 1`), decrements gold, resyncs `PlayerDataProto` + sends `ESC_ItemOpr` (`itemOprRet: 11`).
+  - `ECS_InformationOpr` (`159`): Nickname update (`4`), lineup team/slot/part editing & leader assignment (`7, 8, 9, 10, 12`), resyncs `PlayerDataProto` + `ESC_InformationOpr` (`code: 1`).
+  - `ECS_BoutOpr` (`139`): Bot quick race (`10` `E_RACE_ROBOT_GAME`, `11` `E_RACE_NEW_ROBOT_GAME`) sending `RaceProto` (`blob 4`) + `ESC_BoutOpr`; bout end (`13`/`14`) awarding `+500` gold; race tick (`4`).
+  - `ECS_Lottery` (`227`): Spiral Mart Mystery Box gacha (`1x` and `10x` pulls) with currency deduction (Tickets `5000` or Gold `1227894833`), weighted & recursive `Chance.json` unboxing, pity/allowance tracking (`Allowances`, `LotteryInfo`), `PlayerDataProto` sync, and `ESC_Lottery` (`228`, `SC_GetItems` `BoxList`).
+  - `ECS_ShopOpr` (`137`): Static shop purchases (`ShopItem.json`), discount calculation, Diamond/Gold/Special-currency deduction, `LimitEvents` purchase counters, recursive box opening, `PlayerDataProto` sync, `ESC_GetItems` (`143`, `GIF_SHOP`), and `ESC_ShopOpr` (`138`, `E_SHOPRET_SHOPPING_OK = 6`).
+
+### Live Verified Flows (on `emulator-5554`)
+- Boot -> Notice popup -> Login screen (`VER: 1.1.0.96`) -> Home (`MainScene`).
+- `Upgrade` tab (`Parts collected 30/118`), `Combo` tab (`Team A`, part previews), and `ChangePartUI` (clean EN layout, live part swapping & stat diffs).
+- **Practice Battle (`Combo` -> `Try out`)**: Loads full 1v1 stadium, swipe-to-launch works, spinning tops clash with bursts/skills/effects vs `Rival Bot`.
+- **Spiral Mart Gacha (`Home` -> `S-Mart`)**: Verified `30` starting tickets, `Draw 10` unboxing animation + 10-card flip grid (`Newbie Limited` banner auto-retires upon completion to `Standard`), pity bar (`10/20`), and `+` Ticket purchase (`10` tickets bought for `2,000` Diamonds -> `7999` Diamonds, `30` Tickets).
+
+---
+
+## 3. How to Run & Test Locally
+
+1. **Start the local server** (PowerShell):
+   ```powershell
+   node server\server.js
+   ```
+2. **Start the emulator & forward ports**:
+   ```powershell
+   & "$env:LOCALAPPDATA\Android\Sdk\emulator\emulator.exe" -avd SpiralWarrior -no-snapshot-load
+   & "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe" -s emulator-5554 wait-for-device
+   & "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe" -s emulator-5554 reverse tcp:20000 tcp:20000
+   & "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe" -s emulator-5554 reverse tcp:20001 tcp:20001
+   ```
+3. **Install (if needed) & launch**:
+   ```powershell
+   & "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe" -s emulator-5554 install spiral_warrior_local.apk
+   & "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe" -s emulator-5554 shell monkey -p com.oversea.spinarena -c android.intent.category.LAUNCHER 1
+   ```
+4. **Rebuild APK after patching `scratch/js_96/project.js` or scripts**:
+   ```powershell
+   python scratch\build_apk_96.py
+   ```
+
+---
+
+## 4. Technical Reference (Crypto & Framing)
+
+- **Cocos `.jsc` XXTEA Key**: `f86f2406-6ef3-45`
+- **Data Tables (`.dat`) & `WorldConfig` AES-128-CBC** (Base64-encoded ciphertext):
+  - Key (hex): `223a44839246f923991023006b9237c3`
+  - IV (hex): `20a3d09480b8a680e65c62376a8760f2`
+- **WS Packet Framing**:
+  - Client & Server both exchange 6-byte header frames: `uint32BE(totalPacketBytes) + uint16BE(protoId) + protobufBytes`.
+  - Player data sync blobs use raw `protoId` `1..8` before `ESC_Login` (`129`), and updated `PlayerDataProto` (`protoId = 1`) can be pushed before any RPC response (`ESC_*`) to refresh UI state immediately.
+
+---
+
+## 5. What We Are About to Do (Next Priorities)
+
+1. **Persistence**: Persist `playerState` (currencies, parts, lineups, gacha pity, shop limits) to a local JSON save file (e.g., `server/save_10001.json`) so progress survives server restarts.
+2. **Shop UI & Merchant Verification**:
+   - Finish live testing all `Shop` UI tabs (Mystery Boxes, Gold Packs, Repair Packs) and `Daily.ShopList` / `Merchant` (`shopType === 0`) generation + `E_INFO_OPR_UPDATE_SHOP_PAGE` (`22`) refresh.
+   - Add local/simulated handlers for Diamond recharge or free currency top-up packages if desired for offline testing.
+3. **Additional Battle & Progression Modes**:
+   - **Adventure / Story PvE** (`ECS_ChapterOpr` `166`, `ECS_ChapterPVE` `168`, `ECS_MainPlotChapterRace` `257`): parse stage/chapter tables and spawn real stage opponent lineups + `SC_ChapterPVE` / first-clear rewards (`PlayerDataProto.PveInfo`, `ChapterBattleResult`, `ChapterReward`).
+   - **Super Championship / Defense** (`Defense` lineup sync, bot/leaderboard opponent list, cup rewards).
+   - **Survival Mode (Arena)** & **Tower of Trials**: implement match entry, round flow, and result settlement.
+4. **Missions, Tasks & Events**:
+   - Implement `ECS_TaskOpr` (`144`), `ECS_TaskExchangeOpr` (`146`), `ECS_OrderExchange` (`229` — e.g. Spiral Mart progress chest at `20/20`), and `ECS_LuckyCard` (`231`) so all claimable chests/events work.
+5. **Minor Client Log Cleanup**:
+   - Check why `jswrapper` logs periodic `Response failed, error buffer: HttpURLConnetcion init failed` (likely native `ReportConnectMgr` cleartext/network-security config on newer Android or unpatched URL) and silence/fix if needed.
