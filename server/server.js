@@ -1793,6 +1793,20 @@ function handleGamePacket(socket, packet) {
     return;
   }
 
+  if (protoId === Logic.ERequestTypes.ECS_FilterMembers) {
+    const req = Logic.CS_FilterMembers.decode(body);
+    console.log("[WS] FilterMembers:", JSON.stringify(req));
+    sendGameMsg(
+      socket,
+      Logic.ERequestTypes.ESC_FilterMembers,
+      Logic.SC_FilterMembers.encode({
+        code: 200,
+        ids: ["30000", "30001", "30002", "30003", "30004"],
+      }).finish()
+    );
+    return;
+  }
+
   if (protoId === Logic.ERequestTypes.ECS_RogueLikeEnterMap) {
     const req = Logic.CS_RogueLikeEnterMap.decode(body);
     console.log("[WS] RogueLikeEnterMap:", JSON.stringify(req));
