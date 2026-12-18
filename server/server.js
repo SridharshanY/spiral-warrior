@@ -321,7 +321,7 @@ function resolveAccountPlayerId(accountName) {
   if (fs.existsSync(accPath)) {
     map = JSON.parse(fs.readFileSync(accPath, "utf8"));
     if (!map || typeof map !== "object" || Array.isArray(map) ||
-        !Object.values(map).every(id => Number.isSafeInteger(id) && id > 0)) {
+      !Object.values(map).every(id => Number.isSafeInteger(id) && id > 0)) {
       throw new Error("Invalid account index");
     }
   }
@@ -1021,7 +1021,7 @@ const httpServer = http.createServer((req, res) => {
 
   res.setHeader("Access-Control-Allow-Origin", "*");
 
-let lastUnhandledProto = null;
+  let lastUnhandledProto = null;
 
   if (url.pathname === "/health") {
     res.writeHead(200, { "Content-Type": "application/json" });
@@ -1129,9 +1129,9 @@ function handleWsUpgrade(req, socket) {
 
   socket.write(
     "HTTP/1.1 101 Switching Protocols\r\n" +
-      "Upgrade: websocket\r\n" +
-      "Connection: Upgrade\r\n" +
-      `Sec-WebSocket-Accept: ${accept}\r\n\r\n`
+    "Upgrade: websocket\r\n" +
+    "Connection: Upgrade\r\n" +
+    `Sec-WebSocket-Accept: ${accept}\r\n\r\n`
   );
   console.log("[WS] Client connected");
 
@@ -1866,7 +1866,7 @@ function handleGamePacket(socket, packet) {
     const chLv = em.ChapterLevel || 1;
     const active = playerState.rogueMap;
     if (active?.Version && active.ChapterId === chId && active.ChapterLevel === chLv &&
-        active.MapId === (em.mapId || 0)) {
+      active.MapId === (em.mapId || 0)) {
       // Resume the saved seed and nodes without spending another key.
       sendGameMsg(socket, 1, encodeCurrentPlayerData());
       sendGameMsg(socket, 5, encodeRogueLikeInfo());
@@ -1912,7 +1912,7 @@ function handleGamePacket(socket, packet) {
     const loc = newNode?.Location || 0;
     const map = playerState.rogueMap;
     if (!map?.Version || map.ChapterId !== req.chapterId ||
-        (req.RogueLikeVersion && req.RogueLikeVersion !== map.Version)) {
+      (req.RogueLikeVersion && req.RogueLikeVersion !== map.Version)) {
       sendGameMsg(socket, Logic.ERequestTypes.ESC_RogueLikeRet, Logic.SC_RogueLikeRet.encode({ code: 21, chapterId: req.chapterId }).finish());
       return;
     }
@@ -1969,7 +1969,7 @@ function handleGamePacket(socket, packet) {
       // RL_MiscOpr_GiveUpMap
       const map = playerState.rogueMap;
       if (map?.Version && (map.ChapterId !== req.chapterId ||
-          (req.RogueLikeVersion && req.RogueLikeVersion !== map.Version))) {
+        (req.RogueLikeVersion && req.RogueLikeVersion !== map.Version))) {
         sendGameMsg(socket, 5, encodeRogueLikeInfo());
         sendGameMsg(socket, Logic.ERequestTypes.ESC_RogueLikeRet, Logic.SC_RogueLikeRet.encode({ code: 32, chapterId: req.chapterId }).finish());
         return;
@@ -2054,13 +2054,13 @@ function handleGamePacket(socket, packet) {
     const pending = existing?.val?.Event?.LocationExports || [];
     const duplicate = (battle || station) && Boolean(curNode?.Event) && (prevStatus === 3 ||
       (prevStatus === 2 && pending.length === exports.length &&
-       pending.every((item, i) => item.val === exports[i])));
+        pending.every((item, i) => item.val === exports[i])));
     const isFinalBoss = eventMeta?.EventType === 5;
     const clearMap = Boolean(curNode?.Event) && (isFinalBoss || (!battle && trig.TriggerAllNode === 1));
     const statusOnly = !curNode?.Event;
     if (!curNode || (statusOnly && !existing) || !playerState.rogueMap?.Version || req.chapterId !== playerState.rogueMap.ChapterId ||
-        (req.RogueLikeVersion && req.RogueLikeVersion !== playerState.rogueMap.Version) ||
-        duplicate) {
+      (req.RogueLikeVersion && req.RogueLikeVersion !== playerState.rogueMap.Version) ||
+      duplicate) {
       sendGameMsg(socket, 1, encodeCurrentPlayerData());
       sendGameMsg(socket, 5, encodeRogueLikeInfo());
       sendGameMsg(socket, Logic.ERequestTypes.ESC_RogueLikeRet, Logic.SC_RogueLikeRet.encode({
@@ -2131,7 +2131,7 @@ function handleGamePacket(socket, packet) {
         offered.splice(index, 1);
         const row = rogueExportByKey.get(key);
         if (row?.RewardType !== 1 || row.EventType !== eventMeta.EventType ||
-            row.BelongChapter !== map.ChapterId || !row.ChapterLevel?.includes(map.ChapterLevel)) continue;
+          row.BelongChapter !== map.ChapterId || !row.ChapterLevel?.includes(map.ChapterLevel)) continue;
         if (row.ExportItemId && row.ExportNum > 0) rewards.push({ ID: row.ExportItemId, Num: row.ExportNum });
       }
     }
