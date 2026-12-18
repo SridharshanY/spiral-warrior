@@ -836,6 +836,47 @@ function buildPvpRaceProto(st1, st2, raceType) {
 function buildRaceProto(raceType, opponentName = null, opponentParts = null, opponentLevel = null) {
   const raceId = ++playerState.nextRaceId;
   const bot = opponentParts ? null : pickRobotOpponent(raceType, playerState.level);
+  const racePlayers = [
+    buildPlayerRaceEntry(playerState, 0),
+    {
+      idx: 1,
+      val: {
+        Id: bot?.id || 20001,
+        NickName: opponentName || bot?.name || "Rival Bot",
+        Level: opponentLevel || bot?.level || 5,
+        Score: 1000,
+        MainTop: 1,
+        Emitter: bot?.emitter || 1396846640,
+        EmitterStar: 1,
+        BattleScene: 1,
+        ToyTopList: opponentParts || bot.parts,
+      },
+    },
+  ];
+  const boutPlayers = [
+    { idx: 0, val: { ToyTopIdx: 0, PointX: -120, PointY: 0 } },
+    { idx: 1, val: { ToyTopIdx: 0, PointX: 120, PointY: 0 } },
+  ];
+  if (raceType === 3) {
+    boutPlayers.push({ idx: 2, val: { ToyTopIdx: 0, PointX: 0, PointY: 120 } });
+    for (let i = 2; i <= 80; i++) {
+      const extraBot = pickRobotOpponent(raceType, playerState.level);
+      racePlayers.push({
+        idx: i,
+        val: {
+          Id: 20000 + i,
+          NickName: extraBot?.name ? `${extraBot.name} ${i}` : `Survivor ${i}`,
+          Level: extraBot?.level || 5,
+          Score: 1000,
+          MainTop: 1,
+          Emitter: extraBot?.emitter || 1396846640,
+          EmitterStar: 1,
+          BattleScene: 1,
+          ToyTopList: extraBot.parts,
+        },
+      });
+    }
+  }
   return PlayerDbDataProto.RaceProto.encode({
     RaceID: raceId,
     RaceType: raceType || 1,
@@ -846,30 +887,11 @@ function buildRaceProto(raceType, opponentName = null, opponentParts = null, opp
         val: {
           BoutBeginTime: Math.floor(Date.now() / 1000),
           RandomSeed: Math.floor(Math.random() * 1000000) + 1,
-          BoutPlayers: [
-            { idx: 0, val: { ToyTopIdx: 0, PointX: -120, PointY: 0 } },
-            { idx: 1, val: { ToyTopIdx: 0, PointX: 120, PointY: 0 } },
-          ],
+          BoutPlayers: boutPlayers,
         },
       },
     ],
-    RacePlayers: [
-      buildPlayerRaceEntry(playerState, 0),
-      {
-        idx: 1,
-        val: {
-          Id: bot?.id || 20001,
-          NickName: opponentName || bot?.name || "Rival Bot",
-          Level: opponentLevel || bot?.level || 5,
-          Score: 1000,
-          MainTop: 1,
-          Emitter: bot?.emitter || 1396846640,
-          EmitterStar: 1,
-          BattleScene: 1,
-          ToyTopList: opponentParts || bot.parts,
-        },
-      },
-    ],
+    RacePlayers: racePlayers,
   }).finish();
 }
 
