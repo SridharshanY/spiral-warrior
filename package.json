@@ -6,7 +6,9 @@
   "main": "server/server.js",
   "scripts": {
     "start": "node server/server.js",
-    "check": "node --check server/server.js"
+    "check": "node --check server/server.js",
+    "test": "node --test \"test/*.test.js\"",
+    "restoration:audit": "node tools/restoration-audit.js"
   },
   "engines": {
     "node": ">=18"

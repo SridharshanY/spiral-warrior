@@ -183,7 +183,13 @@ function createDefaultPlayerState() {
   };
 }
 
+function syncWallet(st) {
+  st.currency.set(1227894833, st.gold);
+  st.currency.set(1227894834, st.diamond);
+}
+
 function serializePlayerState(st) {
+  syncWallet(st);
   return {
     id: st.id,
     nickName: st.nickName,
@@ -213,6 +219,7 @@ function serializePlayerState(st) {
     secretAreaKey: st.secretAreaKey ?? 3,
     rogueMap: st.rogueMap || { Version: 0, ChapterId: 0, ChapterLevel: 0, RandomSeed: 0, MapId: 0, Nodes: [], PlayerStatus: { ToyTops: [] } },
     rogueEnterMapNum: st.rogueEnterMapNum || 0,
+    lastAdventureVersion: st.lastAdventureVersion || st.rogueMap?.Version || 0,
     rogueLevelProcess: Array.from((st.rogueLevelProcess || new Map()).entries()),
     rogueExploreDone: Array.from(st.rogueExploreDone || []),
     rogueExploreProg: Array.from((st.rogueExploreProg || new Map()).entries()),
@@ -237,6 +244,7 @@ function serializePlayerState(st) {
 
 function deserializePlayerState(raw) {
   const def = createDefaultPlayerState();
+  restoreAdventureModules(raw.rogueMap);
   return {
     id: raw.id ?? def.id,
     nickName: raw.nickName ?? def.nickName,
@@ -268,6 +276,7 @@ function deserializePlayerState(raw) {
     secretAreaKey: raw.secretAreaKey ?? 3,
     rogueMap: raw.rogueMap || { Version: 0, ChapterId: 0, ChapterLevel: 0, RandomSeed: 0, MapId: 0, Nodes: [], PlayerStatus: { ToyTops: [] } },
     rogueEnterMapNum: raw.rogueEnterMapNum ?? 0,
+    lastAdventureVersion: raw.lastAdventureVersion ?? raw.rogueMap?.Version ?? 0,
     rogueLevelProcess: new Map(raw.rogueLevelProcess || []),
     rogueExploreDone: new Set(raw.rogueExploreDone || []),
     rogueExploreProg: new Map(raw.rogueExploreProg || []),
@@ -302,15 +311,23 @@ function resolveAccountPlayerId(accountName) {
   const accPath = path.join(SAVES_DIR, "accounts.json");
   let map = { shogun: 10001, spiralplayer: 10001, player1: 10001 };
   if (fs.existsSync(accPath)) {
-    try {
-      map = JSON.parse(fs.readFileSync(accPath, "utf8"));
-    } catch {}
+    map = JSON.parse(fs.readFileSync(accPath, "utf8"));
+    if (!map || typeof map !== "object" || Array.isArray(map) ||
+        !Object.values(map).every(id => Number.isSafeInteger(id) && id > 0)) {
+      throw new Error("Invalid account index");
+    }
   }
+  map = Object.assign(Object.create(null), map);
   const key = String(accountName || "player1").trim().toLowerCase() || "player1";
   if (!map[key]) {
-    const maxId = Object.values(map).reduce((m, v) => Math.max(m, Number(v) || 10000), 10000);
+    const maxId = Object.values(map).reduce((m, v) => Math.max(m, v), 10001);
+    const nextPath = getSavePath(maxId + 1);
+    if (["", ".bak", ".tmp", ".bak.tmp"].some(suffix => fs.existsSync(nextPath + suffix))) {
+      throw new Error("Unindexed player save. Restore the account index before registering players.");
+    }
     map[key] = maxId + 1;
-    fs.writeFileSync(accPath, JSON.stringify(map, null, 2), "utf8");
+    fs.writeFileSync(accPath + ".tmp", JSON.stringify(map, null, 2), "utf8");
+    fs.renameSync(accPath + ".tmp", accPath);
     console.log(`[AUTH] Registered new account "${key}" -> playerId=${map[key]}`);
   }
   return map[key];
@@ -325,28 +342,45 @@ function savePlayerState(target = playerState) {
   const sp = getSavePath(target.id);
   const tmp = `${sp}.tmp`;
   fs.writeFileSync(tmp, JSON.stringify(serializePlayerState(target), null, 2), "utf8");
+  if (fs.existsSync(sp)) {
+    fs.copyFileSync(sp, sp + ".bak.tmp");
+    fs.renameSync(sp + ".bak.tmp", sp + ".bak");
+  }
   fs.renameSync(tmp, sp);
 }
 
 function loadPlayerState(playerId = 10001) {
   const sp = getSavePath(playerId);
-  if (!EXPLICIT_SAVE_FILE && playerId === 10001 && !fs.existsSync(sp) && fs.existsSync(LEGACY_SAVE_PATH)) {
+  const candidates = [sp, sp + ".tmp", sp + ".bak", sp + ".bak.tmp"];
+  if (!EXPLICIT_SAVE_FILE && playerId === 10001 && !candidates.some(file => fs.existsSync(file)) && fs.existsSync(LEGACY_SAVE_PATH)) {
     fs.copyFileSync(LEGACY_SAVE_PATH, sp);
     console.log(`[SAVE] Migrated ${LEGACY_SAVE_PATH} -> ${sp}`);
   }
-  if (process.env.RESET_SAVE === "1" && fs.existsSync(sp)) {
-    fs.unlinkSync(sp);
+  if (process.env.RESET_SAVE === "1") {
+    for (const file of candidates) if (fs.existsSync(file)) fs.unlinkSync(file);
     console.log(`[SAVE] Reset existing save at ${sp}`);
   }
-  if (fs.existsSync(sp)) {
+  const available = candidates.filter(file => fs.existsSync(file));
+  for (const file of available) {
+    const bytes = fs.readFileSync(file);
+    let state;
     try {
-      const raw = JSON.parse(fs.readFileSync(sp, "utf8"));
-      console.log(`[SAVE] Loaded id=${playerId} from ${sp} (nick=${raw.nickName}, gold=${raw.gold}, diamond=${raw.diamond})`);
-      return deserializePlayerState(raw);
+      const raw = JSON.parse(bytes.toString("utf8"));
+      if (raw?.id !== playerId || !Array.isArray(raw.topParts)) throw new Error("Unexpected player or save format");
+      state = deserializePlayerState(raw);
     } catch (err) {
-      console.warn(`[SAVE] Failed to parse ${sp}, starting fresh:`, err.message);
+      console.warn(`[SAVE] Invalid snapshot ${file}:`, err.message);
+      continue;
     }
+    if (file !== sp) {
+      if (fs.existsSync(sp)) fs.copyFileSync(sp, sp + ".invalid-" + Date.now(), fs.constants.COPYFILE_EXCL);
+      fs.writeFileSync(sp + ".restore", bytes);
+      fs.renameSync(sp + ".restore", sp);
+      console.warn(`[SAVE] Recovered player ${playerId} from ${file}`);
+    }
+    return state;
   }
+  if (available.length) throw new Error(`No valid save for player ${playerId}. Preserving existing files for recovery.`);
   const fresh = createDefaultPlayerState();
   fresh.id = playerId;
   console.log(`[SAVE] Created fresh player state id=${playerId} (guideStep=${fresh.guideStep})`);
@@ -590,8 +624,6 @@ function ensureUnlimitedCurrency(st = playerState) {
   st.rogueKeyNum = Math.max(st.rogueKeyNum ?? 0, 999);
   st.secretAreaKey = Math.max(st.secretAreaKey ?? 0, 999);
   if (st.currency) {
-    st.currency.set(1227894833, st.gold);
-    st.currency.set(1227894834, st.diamond);
     st.currency.set(1129656369, Math.max(st.currency.get(1129656369) || 0, 999999));
     st.currency.set(1227894835, Math.max(st.currency.get(1227894835) || 0, 999999));
     for (const [k, v] of st.currency.entries()) {
@@ -608,6 +640,7 @@ function ensureUnlimitedCurrency(st = playerState) {
 function encodeCurrentPlayerData() {
   recoverEnergyAndKeys();
   ensureUnlimitedCurrency(playerState);
+  syncWallet(playerState);
   const now = Math.floor(Date.now() / 1000);
   return PlayerDbDataProto.PlayerDataProto.encode({
     BaseInfo: {
@@ -832,6 +865,27 @@ function buildRaceProto(raceType, opponentName = null, opponentParts = null, opp
   }).finish();
 }
 
+// Completed nodes contain selected exports. Pending nodes contain unclaimed options.
+// Rebuild missing counts from older saves without stacking them on every login.
+function restoreAdventureModules(map) {
+  if (!map?.Version || !map.PlayerStatus || map.MapId) return;
+  const counts = new Map();
+  for (const node of map.Nodes || []) {
+    if (node.val.Status !== 3) continue;
+    for (const choice of node.val.Event?.LocationExports || []) {
+      const ex = rogueExportByKey.get(choice.val);
+      if (ex?.RewardType !== 2 || !ex.ExportItemId) continue;
+      counts.set(ex.ExportItemId, (counts.get(ex.ExportItemId) || 0) + ex.ExportNum);
+    }
+  }
+  const buffs = map.PlayerStatus.EventBuff ??= [];
+  for (const [idx, val] of counts) {
+    const existing = buffs.find(entry => entry.idx === idx);
+    if (existing) existing.val = Math.max(existing.val, val);
+    else buffs.push({ idx, val });
+  }
+}
+
 function buildRoguePlayerStatus(initToyTops = [], location = 0) {
   const mainLu = getMainLineup();
   const toyTops = (mainLu?.ToyTops || []).map((entry, i) => {
@@ -963,8 +1017,16 @@ const httpServer = http.createServer((req, res) => {
 
   if (url.pathname === "/login") {
     const account = url.searchParams.get("account") || "player1";
-    const pid = resolveAccountPlayerId(account);
-    const st = getPlayerState(pid);
+    let pid, st;
+    try {
+      pid = resolveAccountPlayerId(account);
+      st = getPlayerState(pid);
+    } catch (error) {
+      console.error("[SAVE] Login unavailable:", error.message);
+      res.writeHead(503, { "Content-Type": "application/json" });
+      res.end(JSON.stringify({ code: "save_unavailable" }));
+      return;
+    }
     if (st.nickName === "SpiralPlayer" && account !== "player1") {
       st.nickName = account;
       savePlayerState(st);
@@ -1119,8 +1181,14 @@ function handleGamePacket(socket, packet) {
   if (protoId === Logic.ERequestTypes.ECS_LoginNode) {
     const req = Logic.CS_LoginNode.decode(body);
     const pid = parseJwtPlayerId(req.logicToken);
+    try {
+      playerState = getPlayerState(pid);
+    } catch (error) {
+      console.error("[SAVE] Player unavailable:", error.message);
+      socket.destroy();
+      return;
+    }
     socketToPlayerId.set(socket, pid);
-    playerState = getPlayerState(pid);
     console.log(`[WS] LoginNode id=${pid}:`, JSON.stringify(req));
 
     // Sync initial player blobs 1..8
@@ -1752,8 +1820,14 @@ function handleGamePacket(socket, packet) {
     }
     playerState.rogueKeyNum -= costKey;
     playerState.rogueEnterMapNum = (playerState.rogueEnterMapNum || 0) + 1;
+    // The client also uses Version as a timestamp. Distinguish rapid restarts
+    // so a delayed give-up from the last run cannot erase the next one.
+    playerState.lastAdventureVersion = Math.max(
+      Math.floor(Date.now() / 1000) - 1514736000,
+      (playerState.lastAdventureVersion || active?.Version || 0) + 1
+    );
     playerState.rogueMap = {
-      Version: Math.floor(Date.now() / 1000) - 1514736000,
+      Version: playerState.lastAdventureVersion,
       ChapterId: chId,
       ChapterLevel: chLv,
       RandomSeed: em.Seed ?? 1,
@@ -1912,22 +1986,25 @@ function handleGamePacket(socket, packet) {
     const eventId = curNode?.Event?.EventId || existing?.val?.Event?.EventId;
     const eventMeta = rogueEventById.get(eventId);
     const battle = eventMeta?.EventType >= 1 && eventMeta.EventType <= 4;
+    const station = eventMeta?.EventType === 7;
+    const pending = existing?.val?.Event?.LocationExports || [];
+    const duplicate = (battle || station) && Boolean(curNode?.Event) && (prevStatus === 3 ||
+      (prevStatus === 2 && pending.length === exports.length &&
+       pending.every((item, i) => item.val === exports[i])));
     const isFinalBoss = eventMeta?.EventType === 5;
     const clearMap = Boolean(curNode?.Event) && (isFinalBoss || (!battle && trig.TriggerAllNode === 1));
-    const pending = existing?.val?.Event?.LocationExports || [];
-    const replay = prevStatus === 3 || (prevStatus === 2 && pending.length === exports.length &&
-      pending.every((item, i) => item.val === exports[i]));
-    if (!curNode || !playerState.rogueMap?.Version || req.chapterId !== playerState.rogueMap.ChapterId ||
+    const statusOnly = !curNode?.Event;
+    if (!curNode || (statusOnly && !existing) || !playerState.rogueMap?.Version || req.chapterId !== playerState.rogueMap.ChapterId ||
         (req.RogueLikeVersion && req.RogueLikeVersion !== playerState.rogueMap.Version) ||
-        (battle && replay && curNode.Event)) {
+        duplicate) {
       sendGameMsg(socket, 1, encodeCurrentPlayerData());
       sendGameMsg(socket, 5, encodeRogueLikeInfo());
       sendGameMsg(socket, Logic.ERequestTypes.ESC_RogueLikeRet, Logic.SC_RogueLikeRet.encode({
-        code: battle && replay ? 33 : 32, chapterId: req.chapterId, Location: loc,
+        code: duplicate ? 33 : 32, chapterId: req.chapterId, Location: loc,
       }).finish());
       return;
     }
-    const nextStatus = !curNode.Event && existing ? prevStatus :
+    const nextStatus = statusOnly ? prevStatus :
       prevStatus === 1 && exports.length >= 3 && !clearMap ? 2 : 3;
 
     console.log(`[WS] RogueLikeTrigger: ch=${req.chapterId} loc=${loc} prev=${prevStatus}->${nextStatus} exports=${exports.length} all=${trig.TriggerAllNode}`);
@@ -1945,37 +2022,56 @@ function handleGamePacket(socket, packet) {
           });
         }
       }
-      if (nextStatus === 3 && exports.length) {
-        const buffs = playerState.rogueMap.PlayerStatus.EventBuff || [];
-        for (const ek of exports) {
-          const ex = rogueExportByKey.get(ek);
-          if (ex && ex.RewardType === 0 && ex.ExportItemId) {
-            const b = buffs.find((x) => x.idx === ex.ExportItemId);
-            if (b) b.val += 1;
-            else buffs.push({ idx: ex.ExportItemId, val: 1 });
-          }
+      if (station && !statusOnly && nextStatus === 3) {
+        // Repair stations send a selected top's module separately from team exports.
+        const allowed = new Set((eventMeta.ExportIdArray || []).map(id => rogueExportByKey.get(id))
+          .filter(row => row?.RewardType === 2).map(row => row.ExportItemId));
+        const tops = playerState.rogueMap.PlayerStatus.ToyTops;
+        for (const [i, top] of (trig.NowToyTops || []).entries()) {
+          const id = top.Buffs?.find(value => allowed.has(value));
+          if (!id || !tops[i]?.val) continue;
+          const buffs = tops[i].val.Buffs ??= [];
+          const previous = buffs.find(buff => buff.idx === id);
+          if (previous) previous.val++;
+          else buffs.push({ idx: id, val: 1 });
+          break;
         }
-        playerState.rogueMap.PlayerStatus.EventBuff = buffs;
       }
-      if (curNode) {
+      if (!statusOnly) {
         const idx = nodes.findIndex((n) => n.idx === loc);
-        const event = curNode.Event ? toRogueLikeEventProto(curNode.Event) : existing?.val?.Event;
+        const event = toRogueLikeEventProto(curNode.Event);
         if (event && !event.EventId && eventId) event.EventId = eventId;
         const updatedNode = { idx: loc, val: { Status: nextStatus, Event: event } };
         if (idx >= 0) nodes[idx] = updatedNode;
         else nodes.push(updatedNode);
         playerState.rogueMap.Nodes = nodes;
+        if (nextStatus === 3) restoreAdventureModules(playerState.rogueMap);
       }
     }
 
-    const rewards = nextStatus === 2
+    const rewards = statusOnly ? [] : nextStatus === 2
       ? [{ ID: 1227894833, Num: 150 }, { ID: 1129656369, Num: 30 }]
       : [{ ID: 1227894833, Num: 100 }, { ID: 1129656369, Num: 25 }];
 
     let lv1Score = 0;
     let lv2Score = 0;
     let bossScore = 0;
-    if (nextStatus === 3) {
+    // Resolve the drops already recorded on entry. Only settle matching
+    // chapter and difficulty rows once the encounter has actually ended.
+    if (!statusOnly && nextStatus === 3 && (battle || isFinalBoss)) {
+      const map = playerState.rogueMap;
+      const offered = pending.map(choice => choice.val);
+      for (const key of exports) {
+        const index = offered.indexOf(key);
+        if (index < 0) continue;
+        offered.splice(index, 1);
+        const row = rogueExportByKey.get(key);
+        if (row?.RewardType !== 1 || row.EventType !== eventMeta.EventType ||
+            row.BelongChapter !== map.ChapterId || !row.ChapterLevel?.includes(map.ChapterLevel)) continue;
+        if (row.ExportItemId && row.ExportNum > 0) rewards.push({ ID: row.ExportItemId, Num: row.ExportNum });
+      }
+    }
+    if (!statusOnly && nextStatus === 3) {
       const chId = playerState.rogueMap?.ChapterId || req.chapterId || 0;
       const tasks = rogueExploreTasksByChapter.get(chId) || [];
       const evTypeName = eventMeta ? ROGUE_EVENT_TYPE_NAME[eventMeta.EventType] || "" : "";

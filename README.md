@@ -1,11 +1,21 @@
 # Spiral Warrior (`com.oversea.spinarena`) Local Revival & Preservation
 
+Use the [restoration workflow](RESTORATION.md) for current goals, verification steps and release criteria. The earlier roadmap below is historical.
+
 This workspace contains a local private server, full asset recovery pipeline, and patched Android APK for **Spiral Warrior** (`com.oversea.spinarena`, version **1.1.0.96**, `versionCode 153`, Cocos Creator 2.1.3).
 
 > **Important Device Safety Rule**
 > Always target the Android emulator (`emulator-5554`, AVD `SpiralWarrior`) for `adb` installs, uninstalls, and tests. Do **not** modify or uninstall `com.oversea.spinarena` on any USB-connected physical device (e.g., `71e8bc7b`).
 
 ---
+
+## Local verification on 2026-12-17
+
+The installed APK on `SpiralWarrior` matched `spiral_warrior_local.apk` by SHA-256. The emulator reached Home through Server 1 using a copy of the existing save. All 4,215 CDN files matched their manifest sizes and CRC32 checksums. All ten APK archives passed ZIP integrity checks. This run used the existing APK.
+
+The server now persists player data in `server/saves/player_<id>.json` and can migrate the legacy save. Set `SAVE_FILE` to a disposable copy for isolated testing. Unlimited currency defaults to enabled. Use `UNLIMITED_CURRENCY=0` for economy tests.
+
+The local `scratch/test_ws_smoke.js` script targets WebSocket port 20011 by default. Run it against a separate server with HTTP port 20010, WS port 20011 and a disposable save. It changes player progress. The script exercises shop refresh, chapter and PvE results, roguelike progression, championship queries, upgrades, Lucky Card and robot races. UI coverage remains limited to startup and login in this run.
 
 ## 1. Repository / Workspace Layout
 
@@ -95,7 +105,7 @@ This workspace contains a local private server, full asset recovery pipeline, an
 
 ---
 
-## 5. What We Are About to Do (Next Priorities)
+## 5. Earlier roadmap (partially implemented)
 
 1. **Persistence**: Persist `playerState` (currencies, parts, lineups, gacha pity, shop limits) to a local JSON save file (e.g., `server/save_10001.json`) so progress survives server restarts.
 2. **Shop UI & Merchant Verification**:
@@ -108,4 +118,4 @@ This workspace contains a local private server, full asset recovery pipeline, an
 4. **Missions, Tasks & Events**:
    - Implement `ECS_TaskOpr` (`144`), `ECS_TaskExchangeOpr` (`146`), `ECS_OrderExchange` (`229` — e.g. Spiral Mart progress chest at `20/20`), and `ECS_LuckyCard` (`231`) so all claimable chests/events work.
 5. **Minor Client Log Cleanup**:
-   - Check why `jswrapper` logs periodic `Response failed, error buffer: HttpURLConnetcion init failed` (likely native `ReportConnectMgr` cleartext/network-security config on newer Android or unpatched URL) and silence/fix if needed.
+   - Emulator logcat shows `MalformedURLException: no protocol: /CometService.GetEndpoint` immediately before the HTTP initialization failure. The client retries roughly every three seconds. Trace the missing service origin. Home still loads.
