@@ -1777,14 +1777,10 @@ function handleGamePacket(socket, packet) {
     console.log("[WS] ChampLoad:", JSON.stringify(req));
     const users = [];
     for (let i = 0; i < 10; i++) {
-      const bot = robots[i % Math.max(1, robots.length)];
       users.push({
-        Id: 30000 + i,
-        NickName: bot?.Name ? `Challenger ${i + 1}` : `Bot ${i + 1}`,
-        Level: Math.max(1, playerState.level + (i % 3) - 1),
-        Score: 1000 + (9 - i) * 50,
-        HeadIcon: 1213411377,
-        HeadFrame: 0,
+        id: String(30000 + i),
+        winNum: 10 - i,
+        joinIdx: i + 1,
       });
     }
     sendGameMsg(
