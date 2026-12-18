@@ -142,7 +142,7 @@ function createDefaultPlayerState() {
     raceHistory: new Map([
       [1, { Win: 0, Lose: 0, Tied: 0, StreakWinning: 0, MaxStreakWinning: 0, RaceScore: 1000, BigWin: 0, MaxScore: 1000, LeagueIndex: 1 }],
       [2, { Win: 0, Lose: 0, Tied: 0, StreakWinning: 0, MaxStreakWinning: 0, RaceScore: 1000, BigWin: 0, MaxScore: 1000, LeagueIndex: 1 }],
-      [5, { Win: 0, Lose: 0, Tied: 0, StreakWinning: 0, MaxStreakWinning: 0, RaceScore: 1000, BigWin: 0, MaxScore: 1000, LeagueIndex: 1, JoinIndex: 1, Vouchers: 10 }],
+      [5, { Win: 0, Lose: 0, Tied: 0, StreakWinning: 0, MaxStreakWinning: 0, RaceScore: 1, BigWin: 0, MaxScore: 1, LeagueIndex: 1, JoinIndex: 1, Vouchers: 10 }],
     ]),
     buildings: new Map([
       [1, { Level: 1, BlessPart: 2001 }],
@@ -282,7 +282,8 @@ function deserializePlayerState(raw) {
     rogueExploreProg: new Map(raw.rogueExploreProg || []),
     raceHistory: (() => {
       const m = new Map(raw.raceHistory || def.raceHistory);
-      const ch = m.get(5) || { Win: 0, Lose: 0, Tied: 0, StreakWinning: 0, MaxStreakWinning: 0, RaceScore: 1000, BigWin: 0, MaxScore: 1000, LeagueIndex: 1 };
+      const ch = m.get(5) || { Win: 0, Lose: 0, Tied: 0, StreakWinning: 0, MaxStreakWinning: 0, RaceScore: 1, BigWin: 0, MaxScore: 1, LeagueIndex: 1 };
+      if (!ch.RaceScore || ch.RaceScore > 31) ch.RaceScore = 1;
       if (!ch.JoinIndex) ch.JoinIndex = 1;
       if (!ch.Vouchers) ch.Vouchers = 10;
       m.set(5, ch);
