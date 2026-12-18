@@ -280,7 +280,14 @@ function deserializePlayerState(raw) {
     rogueLevelProcess: new Map(raw.rogueLevelProcess || []),
     rogueExploreDone: new Set(raw.rogueExploreDone || []),
     rogueExploreProg: new Map(raw.rogueExploreProg || []),
-    raceHistory: new Map(raw.raceHistory || def.raceHistory),
+    raceHistory: (() => {
+      const m = new Map(raw.raceHistory || def.raceHistory);
+      const ch = m.get(5) || { Win: 0, Lose: 0, Tied: 0, StreakWinning: 0, MaxStreakWinning: 0, RaceScore: 1000, BigWin: 0, MaxScore: 1000, LeagueIndex: 1 };
+      if (!ch.JoinIndex) ch.JoinIndex = 1;
+      if (!ch.Vouchers) ch.Vouchers = 10;
+      m.set(5, ch);
+      return m;
+    })(),
     buildings: new Map(raw.buildings || def.buildings),
     buildingLastCalcTime: raw.buildingLastCalcTime ?? (Math.floor(Date.now() / 1000) - 3600),
     orderExchange: new Map(raw.orderExchange || []),
