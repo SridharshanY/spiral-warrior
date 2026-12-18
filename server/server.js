@@ -991,9 +991,11 @@ const httpServer = http.createServer((req, res) => {
 
   res.setHeader("Access-Control-Allow-Origin", "*");
 
+let lastUnhandledProto = null;
+
   if (url.pathname === "/health") {
     res.writeHead(200, { "Content-Type": "application/json" });
-    res.end(JSON.stringify({ ok: true, loadedPlayers: playersById.size, uptime: Math.floor(process.uptime()), adventureResume: true }));
+    res.end(JSON.stringify({ ok: true, loadedPlayers: playersById.size, uptime: Math.floor(process.uptime()), adventureResume: true, lastUnhandledProto }));
     return;
   }
 
@@ -2247,6 +2249,8 @@ function handleGamePacket(socket, packet) {
     sendGameMsg(socket, Logic.ERequestTypes.ESC_BuildingOpr, Logic.SC_BuildingOpr.encode({ ret, param: bId }).finish());
     return;
   }
+
+  lastUnhandledProto = protoId;
 
   if (protoId === Logic.ERequestTypes.ECS_LuckyCard) {
     const req = Logic.CS_LuckyCard.decode(body);
