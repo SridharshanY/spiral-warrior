@@ -142,7 +142,7 @@ function createDefaultPlayerState() {
     raceHistory: new Map([
       [1, { Win: 0, Lose: 0, Tied: 0, StreakWinning: 0, MaxStreakWinning: 0, RaceScore: 1000, BigWin: 0, MaxScore: 1000, LeagueIndex: 1 }],
       [2, { Win: 0, Lose: 0, Tied: 0, StreakWinning: 0, MaxStreakWinning: 0, RaceScore: 1000, BigWin: 0, MaxScore: 1000, LeagueIndex: 1 }],
-      [5, { Win: 0, Lose: 0, Tied: 0, StreakWinning: 0, MaxStreakWinning: 0, RaceScore: 1000, BigWin: 0, MaxScore: 1000, LeagueIndex: 1 }],
+      [5, { Win: 0, Lose: 0, Tied: 0, StreakWinning: 0, MaxStreakWinning: 0, RaceScore: 1000, BigWin: 0, MaxScore: 1000, LeagueIndex: 1, JoinIndex: 1, Vouchers: 10 }],
     ]),
     buildings: new Map([
       [1, { Level: 1, BlessPart: 2001 }],
