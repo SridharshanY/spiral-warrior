@@ -2278,7 +2278,23 @@ function handleGamePacket(socket, packet) {
 
   if (protoId === Logic.ERequestTypes.ECS_QueryDisPlayInfo) {
     const req = Logic.CS_QueryDisPlayInfo.decode(body);
-    sendGameMsg(socket, Logic.ERequestTypes.ESC_QueryDisPlayInfo, Logic.SC_QueryDisPlayInfo.encode({ QueryType: req.QueryType || 0 }).finish());
+    const reqIds = (req.ids && req.ids.length ? req.ids : [30000, 30001, 30002, 30003, 30004]).map((v) => Number(v));
+    const DisplayInfos = reqIds.map((id, idx) => ({
+      Id: id,
+      NickName: id === playerState.id ? playerState.nickName : `Challenger ${idx + 1}`,
+      Exp: 1000 + (9 - idx) * 100,
+      HeadIcon: "",
+      HeadFrame: 0,
+    }));
+    sendGameMsg(
+      socket,
+      Logic.ERequestTypes.ESC_QueryDisPlayInfo,
+      Logic.SC_QueryDisPlayInfo.encode({
+        QueryType: req.QueryType || 0,
+        DisplayInfos,
+        ids: reqIds,
+      }).finish()
+    );
     return;
   }
 
