@@ -939,7 +939,7 @@ const httpServer = http.createServer((req, res) => {
 
   if (url.pathname === "/health") {
     res.writeHead(200, { "Content-Type": "application/json" });
-    res.end(JSON.stringify({ ok: true, loadedPlayers: playersById.size, uptime: Math.floor(process.uptime()) }));
+    res.end(JSON.stringify({ ok: true, loadedPlayers: playersById.size, uptime: Math.floor(process.uptime()), adventureResume: true }));
     return;
   }
 
@@ -1732,6 +1732,15 @@ function handleGamePacket(socket, packet) {
     const em = req.EnterMap || {};
     const chId = em.ChapterId || 0;
     const chLv = em.ChapterLevel || 1;
+    const active = playerState.rogueMap;
+    if (active?.Version && active.ChapterId === chId && active.ChapterLevel === chLv &&
+        active.MapId === (em.mapId || 0)) {
+      // Resume the saved seed and nodes without spending another key.
+      sendGameMsg(socket, 1, encodeCurrentPlayerData());
+      sendGameMsg(socket, 5, encodeRogueLikeInfo());
+      sendGameMsg(socket, Logic.ERequestTypes.ESC_RogueLikeRet, Logic.SC_RogueLikeRet.encode({ code: 10, chapterId: chId }).finish());
+      return;
+    }
     const chMeta = rogueChapters.find((c) => c.ChapterId === chId && c.ChapterLevel === chLv);
     const costKey = em.costKey ?? chMeta?.CostKeyNum ?? 1;
     if ((playerState.rogueKeyNum || 0) < costKey) {
@@ -1747,7 +1756,7 @@ function handleGamePacket(socket, packet) {
       Version: Math.floor(Date.now() / 1000) - 1514736000,
       ChapterId: chId,
       ChapterLevel: chLv,
-      RandomSeed: em.Seed || 1,
+      RandomSeed: em.Seed ?? 1,
       MapId: em.mapId || 0,
       PlayerStatus: buildRoguePlayerStatus(em.InitToyTops || [], em.InitNode?.Location || 0),
       Nodes: em.InitNode ? [{ idx: em.InitNode.Location, val: { Status: 3, Event: toRogueLikeEventProto(em.InitNode.Event) } }] : [],
@@ -1763,13 +1772,19 @@ function handleGamePacket(socket, packet) {
     const req = Logic.CS_RogueLikeEnterNode.decode(body);
     const newNode = req.EnterNode?.NewNode;
     const loc = newNode?.Location || 0;
+    const map = playerState.rogueMap;
+    if (!map?.Version || map.ChapterId !== req.chapterId ||
+        (req.RogueLikeVersion && req.RogueLikeVersion !== map.Version)) {
+      sendGameMsg(socket, Logic.ERequestTypes.ESC_RogueLikeRet, Logic.SC_RogueLikeRet.encode({ code: 21, chapterId: req.chapterId }).finish());
+      return;
+    }
     console.log("[WS] RogueLikeEnterNode: chapterId=", req.chapterId, "loc=", loc);
     if (newNode && playerState.rogueMap) {
       const nodes = playerState.rogueMap.Nodes || [];
       const idx = nodes.findIndex((n) => n.idx === loc);
       const entry = { idx: loc, val: { Status: 1, Event: toRogueLikeEventProto(newNode.Event) } };
-      if (idx >= 0) nodes[idx] = entry;
-      else nodes.push(entry);
+      if (idx < 0) nodes.push(entry);
+      else if (nodes[idx].val.Status === 1 && newNode.Event) nodes[idx] = entry;
       playerState.rogueMap.Nodes = nodes;
       if (playerState.rogueMap.PlayerStatus) playerState.rogueMap.PlayerStatus.Location = loc;
       savePlayerState();
@@ -1814,6 +1829,13 @@ function handleGamePacket(socket, packet) {
     }
     if (opr === 2) {
       // RL_MiscOpr_GiveUpMap
+      const map = playerState.rogueMap;
+      if (map?.Version && (map.ChapterId !== req.chapterId ||
+          (req.RogueLikeVersion && req.RogueLikeVersion !== map.Version))) {
+        sendGameMsg(socket, 5, encodeRogueLikeInfo());
+        sendGameMsg(socket, Logic.ERequestTypes.ESC_RogueLikeRet, Logic.SC_RogueLikeRet.encode({ code: 32, chapterId: req.chapterId }).finish());
+        return;
+      }
       playerState.rogueMap = {
         Version: 0,
         ChapterId: 0,
@@ -1887,10 +1909,26 @@ function handleGamePacket(socket, packet) {
     const existing = nodes.find((n) => n.idx === loc);
     const prevStatus = existing?.val?.Status ?? 1;
     const exports = curNode?.Event?.LocationExports || [];
-    const eventMeta = curNode?.Event?.EventId ? rogueEventById.get(curNode.Event.EventId) : null;
-    const isFinalBoss = eventMeta?.EventType === 5; // FinalBossEvent
-    // Battle win with >= 3 export choices transitions NodeInit(1) -> NodeTrigger(2) for BattleChooseUI; FinalBossEvent & TriggerAllNode always go to NodeCompleted(3)
-    const nextStatus = prevStatus === 1 && exports.length >= 3 && trig.TriggerAllNode !== 1 && !isFinalBoss ? 2 : 3;
+    const eventId = curNode?.Event?.EventId || existing?.val?.Event?.EventId;
+    const eventMeta = rogueEventById.get(eventId);
+    const battle = eventMeta?.EventType >= 1 && eventMeta.EventType <= 4;
+    const isFinalBoss = eventMeta?.EventType === 5;
+    const clearMap = Boolean(curNode?.Event) && (isFinalBoss || (!battle && trig.TriggerAllNode === 1));
+    const pending = existing?.val?.Event?.LocationExports || [];
+    const replay = prevStatus === 3 || (prevStatus === 2 && pending.length === exports.length &&
+      pending.every((item, i) => item.val === exports[i]));
+    if (!curNode || !playerState.rogueMap?.Version || req.chapterId !== playerState.rogueMap.ChapterId ||
+        (req.RogueLikeVersion && req.RogueLikeVersion !== playerState.rogueMap.Version) ||
+        (battle && replay && curNode.Event)) {
+      sendGameMsg(socket, 1, encodeCurrentPlayerData());
+      sendGameMsg(socket, 5, encodeRogueLikeInfo());
+      sendGameMsg(socket, Logic.ERequestTypes.ESC_RogueLikeRet, Logic.SC_RogueLikeRet.encode({
+        code: battle && replay ? 33 : 32, chapterId: req.chapterId, Location: loc,
+      }).finish());
+      return;
+    }
+    const nextStatus = !curNode.Event && existing ? prevStatus :
+      prevStatus === 1 && exports.length >= 3 && !clearMap ? 2 : 3;
 
     console.log(`[WS] RogueLikeTrigger: ch=${req.chapterId} loc=${loc} prev=${prevStatus}->${nextStatus} exports=${exports.length} all=${trig.TriggerAllNode}`);
 
@@ -1921,7 +1959,9 @@ function handleGamePacket(socket, packet) {
       }
       if (curNode) {
         const idx = nodes.findIndex((n) => n.idx === loc);
-        const updatedNode = { idx: loc, val: { Status: nextStatus, Event: toRogueLikeEventProto(curNode.Event) } };
+        const event = curNode.Event ? toRogueLikeEventProto(curNode.Event) : existing?.val?.Event;
+        if (event && !event.EventId && eventId) event.EventId = eventId;
+        const updatedNode = { idx: loc, val: { Status: nextStatus, Event: event } };
         if (idx >= 0) nodes[idx] = updatedNode;
         else nodes.push(updatedNode);
         playerState.rogueMap.Nodes = nodes;
@@ -1960,7 +2000,7 @@ function handleGamePacket(socket, packet) {
         } else if (task.Condition === 4 && completedCount > prog) {
           prog = completedCount;
           matched = true;
-        } else if (task.Condition === 5 && trig.TriggerAllNode === 1) {
+        } else if (task.Condition === 5 && clearMap && trig.TriggerAllNode === 1) {
           prog += 1;
           matched = true;
         }
@@ -1975,7 +2015,7 @@ function handleGamePacket(socket, packet) {
       if (exploreRewards.length) grantRewardsList(exploreRewards);
     }
 
-    if ((trig.TriggerAllNode === 1 || isFinalBoss) && playerState.rogueMap?.ChapterId) {
+    if (clearMap && playerState.rogueMap?.ChapterId) {
       const clearedChId = playerState.rogueMap.ChapterId;
       const clearedChLv = playerState.rogueMap.ChapterLevel || 1;
       const prevCh = playerState.rogueLevelProcess.get(clearedChLv);
