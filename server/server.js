@@ -1807,6 +1807,28 @@ function handleGamePacket(socket, packet) {
     return;
   }
 
+  if (protoId === Logic.ERequestTypes.ECS_MarkMember) {
+    const req = Logic.CS_MarkMember.decode(body);
+    console.log("[WS] MarkMember:", JSON.stringify(req));
+    sendGameMsg(
+      socket,
+      Logic.ERequestTypes.ESC_MarkMember,
+      Logic.SC_MarkMember.encode({ code: 200 }).finish()
+    );
+    return;
+  }
+
+  if (protoId === Logic.ERequestTypes.ECS_LockBattleInfo) {
+    const req = Logic.CS_LockBattleInfo.decode(body);
+    console.log("[WS] LockBattleInfo:", JSON.stringify(req));
+    sendGameMsg(
+      socket,
+      Logic.ERequestTypes.ESC_LockBattleInfo,
+      Logic.SC_LockBattleInfo.encode({ battle: req.battle || 1, code: 200 }).finish()
+    );
+    return;
+  }
+
   if (protoId === Logic.ERequestTypes.ECS_RogueLikeEnterMap) {
     const req = Logic.CS_RogueLikeEnterMap.decode(body);
     console.log("[WS] RogueLikeEnterMap:", JSON.stringify(req));
