@@ -1,5 +1,12 @@
 # Restoration change log
 
+## Workspace maintenance · 19 December 2026
+
+- Removed 5,924,175,762 bytes of downloaded emulator archives, generated DEX reports, obsolete build intermediates and caches. Verified all 16 files in the mobile release manifest before cleanup.
+- The ARM64 packaging and V2 release tools now use temporary directories and replace the output only after validation. Both mobile APKs reproduced their recorded hashes.
+- Docker builds include the Node server, legacy save fixture and 22 JSON tables. Local runtime saves, raw tables, signing files and APKs stay outside the image.
+- Prepared robot pools and indexed Survival reward tiers at startup. All three server tests, the reconnect check and an isolated container health check passed.
+
 ## Mobile 2.0.0-rc1 · 19 December 2026
 
 **spiral_warrior_mobile_v2.apk** updates the existing Android installation to version code 154. The earlier voice, reconnect and 16 KB builds all used 153. The in-game label still shows the original content version 1.1.0.96.

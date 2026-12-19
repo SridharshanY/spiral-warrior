@@ -5,6 +5,7 @@ import runpy
 import struct
 import subprocess
 import sys
+from tempfile import TemporaryDirectory
 import zipfile
 
 
@@ -64,8 +65,14 @@ def align_library(original):
 
 
 def package(source, output):
+    with TemporaryDirectory(dir="scratch", prefix="compat-") as directory:
+        build(source, Path(directory), Path(output))
+
+
+def build(source, directory, output):
     builder = runpy.run_path("scratch/build_apk_96.py")
-    temp = Path("scratch/compat-unaligned.apk")
+    temp = directory / "unaligned.apk"
+    candidate = directory / "signed.apk"
     with zipfile.ZipFile(source) as src, zipfile.ZipFile(temp, "w") as dst:
         for entry in src.infolist():
             content = src.read(entry)
@@ -73,9 +80,10 @@ def package(source, output):
                 content = align_library(content)
             dst.writestr(entry, content)
     align = builder["ZIPALIGN"]
-    subprocess.run([align, "-f", "-P", "16", "4", temp, output], check=True)
-    builder["v2_sign_apk"](output, *builder["ensure_cert"]())
-    subprocess.run([align, "-c", "-P", "16", "4", output], check=True)
+    subprocess.run([align, "-f", "-P", "16", "4", temp, candidate], check=True)
+    builder["v2_sign_apk"](candidate, *builder["ensure_cert"]())
+    subprocess.run([align, "-c", "-P", "16", "4", candidate], check=True)
+    candidate.replace(output)
 
 
 if __name__ == "__main__":

@@ -76,8 +76,14 @@ const ROGUE_EVENT_TYPE_NAME = {
   9: "ShoppingEvent",
 };
 const luckyCards = loadTable("LuckyCard");
-const robots = loadTable("Robot");
-const survivalRewards = loadTable("RaceReward").filter(row => row.RaceType === Logic.E_RaceType.MPO_RACE);
+// Both pools use static data. Build them once instead of scanning every match.
+const robots = loadTable("Robot").filter(robot => robot.toytop1?.partArray?.length === 3);
+const survivalRewards = new Map();
+for (const row of loadTable("RaceReward")) {
+  if (row.RaceType !== Logic.E_RaceType.MPO_RACE) continue;
+  if (!survivalRewards.has(row.RewardLevel)) survivalRewards.set(row.RewardLevel, []);
+  survivalRewards.get(row.RewardLevel).push(row);
+}
 // The client indexes ToyTopList by part ID. A repeated ID erases a part
 // from an earlier slot and crashes dealPartKernAndTalent during scene load.
 const survivalRobots = robots.filter(robot => {
@@ -772,7 +778,7 @@ const BOT_NAMES = ["Blaze", "Vortex", "Kuro", "Nova", "Zephyr", "Aegis", "Riptid
 
 function pickRobotOpponent(raceType, targetLevel = 5) {
   const pool = raceType === Logic.E_RaceType.MPO_RACE
-    ? survivalRobots : robots.filter((r) => r.toytop1?.partArray?.length === 3);
+    ? survivalRobots : robots;
   const chosen = pool.length ? pool[Math.floor(Math.random() * pool.length)] : null;
   const lv = Math.max(1, targetLevel);
   const parts = [];
@@ -1439,8 +1445,7 @@ function handleGamePacket(socket, packet) {
     const run = mpo && socket.survival;
     const early = mpo && req.boutOpr === op.E_MPO_EARLY_DEATH;
     if (mpo && req.boutOpr === op.E_RACE_ROBOT_GAME) {
-      const rewards = survivalRewards.filter(row => row.RewardLevel === req.param2);
-      if (!rewards.length) return;
+      if (!survivalRewards.has(req.param2)) return;
       socket.survival = {id: ++playerState.nextRaceId, step: 1, remaining: 81, level: req.param2};
       openSurvivalStage(socket);
       sendBout(socket, req.boutOpr);
@@ -1509,7 +1514,7 @@ function handleGamePacket(socket, packet) {
     }
     if (early || req.boutOpr === 14 || req.boutOpr === 13) {
       const won = mpo ? !early && req.param2 === 0 : (req.param1 || 0) === 0;
-      const tier = run && survivalRewards.find(row => row.RewardLevel === run.level &&
+      const tier = run && survivalRewards.get(run.level)?.find(row =>
         row.minParam <= run.step && run.step <= row.maxParam);
       const rewardRows = mpo
         ? (won ? tier?.WinReward : tier?.LoseReward) ?? []

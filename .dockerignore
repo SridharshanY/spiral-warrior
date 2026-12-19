@@ -1,0 +1,12 @@
+# Only send the Node server runtime and its legacy save fixture to Docker.
+**
+!Dockerfile
+!package.json
+!server/
+server/**
+!server/server.js
+!server/proto.js
+!server/save_10001.json
+!server/data/
+server/data/**
+!server/data/*.json

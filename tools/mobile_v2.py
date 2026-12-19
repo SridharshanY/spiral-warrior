@@ -4,6 +4,7 @@ import hashlib
 import runpy
 import struct
 import subprocess
+from tempfile import TemporaryDirectory
 import zipfile
 
 from check_android_pages import check
@@ -74,9 +75,14 @@ def main():
     keys = [Path("scratch") / name for name in ("debug_key.xml", "debug_cert.der", "debug_pub.der")]
     if not all(key.is_file() for key in keys):
         raise FileNotFoundError("Existing Android signing files are required for updates")
+    with TemporaryDirectory(dir="scratch", prefix="mobile-v2-") as directory:
+        build(Path(directory), keys)
+
+
+def build(directory, keys):
     builder = runpy.run_path("scratch/build_apk_96.py")
-    temp = Path("scratch/mobile-v2-unsigned.apk")
-    candidate = Path("scratch/mobile-v2-candidate.apk")
+    temp = directory / "unsigned.apk"
+    candidate = directory / "signed.apk"
     with zipfile.ZipFile(SOURCE) as src, zipfile.ZipFile(temp, "w") as dst:
         for entry in src.infolist():
             payload = src.read(entry)
@@ -90,10 +96,13 @@ def main():
     if not check(candidate):
         raise ValueError("Native library verification failed")
     with zipfile.ZipFile(SOURCE) as src, zipfile.ZipFile(candidate) as dst:
-        if src.namelist() != dst.namelist() or dst.testzip():
+        if src.namelist() != dst.namelist():
             raise ValueError("Archive verification failed")
         for name in src.namelist():
-            if name != "AndroidManifest.xml" and src.read(name) != dst.read(name):
+            expected = src.read(name)
+            if name == "AndroidManifest.xml":
+                expected = version_manifest(expected)
+            if expected != dst.read(name):
                 raise ValueError(f"Unexpected change to {name}")
     candidate.replace(OUTPUT)
     print(OUTPUT, digest(OUTPUT))
