@@ -1358,11 +1358,19 @@ function sendBout(socket, boutOpr, fields = {}) {
     Logic.SC_BoutOpr.encode({ boutOpr, ...fields }).finish());
 }
 
+function syncSurvivalRace(socket, race) {
+  const bytes = PlayerDbDataProto.RaceProto.encode(race).finish();
+  socket.survival.race = Buffer.from(bytes).toString("base64");
+  savePlayerState();
+  sendGameMsg(socket, 4, bytes);
+}
+
 function openSurvivalStage(socket) {
   const run = socket.survival;
   const type = Logic.E_RaceType.MPO_RACE;
   const op = Logic.E_BoutOpr;
   run.phase = "search";
+  run.picks = [];
   const race = buildRaceProto(type, null, null, null, run);
   run.race = Buffer.from(race).toString("base64");
   const history = playerState.raceHistory.get(type);
@@ -1614,9 +1622,39 @@ function handleGamePacket(socket, packet) {
     if (mpo && req.boutOpr === op.E_MPO_REPORT_EQUIPMENT) {
       if (run?.phase === "search") {
         clearTimeout(socket.survivalTimer);
+        run.phase = "choosing";
+        const race = PlayerDbDataProto.RaceProto.decode(Buffer.from(run.race, "base64"));
+        // Keep empty cells in the 3x3 grid for the client's resonance checks.
+        race.RacePlayers[0].val.Equipments = Array.from({length: 9},
+          (_, idx) => ({idx, val: req.Equipments[idx] || 0}));
+        syncSurvivalRace(socket, race);
+      } else if (run?.phase !== "choosing") return;
+      sendBout(socket, req.boutOpr);
+      return;
+    }
+    if (mpo && req.boutOpr === op.E_BOUT_BEGIN) {
+      if (!run || !["choosing", "playing"].includes(run.phase)) return;
+      const picks = run.picks ??= [];
+      const round = req.param1;
+      if (round < 0 || round > 2 || round > picks.length || round < picks.length - 1) return;
+      if (round === picks.length) {
+        const race = PlayerDbDataProto.RaceProto.decode(Buffer.from(run.race, "base64"));
+        const bout = race.BoutList[0].val;
+        const selected = [];
+        for (const {idx, val} of bout.BoutPlayers) {
+          const available = [1, 2, 3].filter(slot => !picks.some(previous => previous[idx] === slot));
+          const slot = idx === 0 && available.includes(req.param2) ? req.param2 :
+            available[Math.floor(Math.random() * available.length)];
+          selected[idx] = val.ToyTopIdx = slot;
+        }
+        picks.push(selected);
+        bout.BoutBeginTime = Math.floor(Date.now() / 1000);
+        bout.RandomSeed = Math.floor(Math.random() * 1000000) + 1;
         run.phase = "playing";
-        savePlayerState();
-      } else if (run?.phase !== "playing") return;
+        syncSurvivalRace(socket, race);
+      } else {
+        sendGameMsg(socket, 4, Buffer.from(run.race, "base64"));
+      }
       sendBout(socket, op.E_BOUT_BEGIN);
       return;
     }

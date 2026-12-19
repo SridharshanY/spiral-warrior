@@ -84,11 +84,19 @@ test("Survival advances four stages, settles once and supports repeat entry", {t
   assert.equal(lobby.boutOpr,Logic.E_BoutOpr.E_MPO_WAITING_OTHER_OVER);
   assert.equal(lobby.param1+80,81);
   assert.equal(Logic.SC_BoutOpr.decode(replies.at(-1)[1]).boutOpr,start);
-  const begin=until(types.ESC_BoutOpr);
-  send(types.ECS_BoutOpr,Logic.CS_BoutOpr.encode({
-    boutOpr:Logic.E_BoutOpr.E_MPO_REPORT_EQUIPMENT,raceType:3,Equipments:[4001]
-  }).finish());
-  assert.equal(Logic.SC_BoutOpr.decode((await begin).at(-1)[1]).boutOpr,Logic.E_BoutOpr.E_BOUT_BEGIN);
+  const op = Logic.E_BoutOpr;
+  const Equipments = [0,0,0,4001,4001,4001,0,0,0];
+  const [report] = await exchange(op.E_MPO_REPORT_EQUIPMENT,{Equipments});
+  assert.equal(report.boutOpr,op.E_MPO_REPORT_EQUIPMENT);
+  async function choose(param1,param2,RaceStep=1,expectedGrid=Array(9).fill(0)) {
+    const [begin,packets] = await exchange(op.E_BOUT_BEGIN,{param1,param2,RaceStep});
+    assert.equal(begin.boutOpr,op.E_BOUT_BEGIN);
+    assert.equal(packets[0][0],4);
+    const updated = PlayerDbDataProto.RaceProto.decode(packets[0][1]);
+    assert.equal(updated.RaceStep,RaceStep);
+    assert.deepEqual(updated.RacePlayers[0].val.Equipments.map(e=>e.val),expectedGrid);
+    return updated.BoutList[0].val.BoutPlayers.map(p=>p.val.ToyTopIdx);
+  }
   const save = path.join(dir,"player.json");
   const snapshot = () => fs.existsSync(save) ? fs.readFileSync(save,"utf8") : null;
   const before = snapshot();
@@ -108,19 +116,29 @@ test("Survival advances four stages, settles once and supports repeat entry", {t
     }
   }
   await reconnect();
-  for (const winner of [0,2]) {
+  const rounds = [];
+  for (const [round,winner] of [0,2,0].entries()) {
+    const slot = [3,2,1][round];
+    const selected = await choose(round,slot,1,Equipments);
+    assert.equal(selected[0],slot);
+    rounds.push(selected);
+    if (!round) {
+      await reconnect();
+      assert.deepEqual(await choose(0,1,1,Equipments),selected);
+    }
+    const playing = snapshot();
     const end = until(types.ESC_BoutOpr);
     send(types.ECS_BoutOpr,Logic.CS_BoutOpr.encode({
-      boutOpr:Logic.E_BoutOpr.E_BOUT_END,raceType:3,param1:1,param2:winner,RaceStep:1
+      boutOpr:Logic.E_BoutOpr.E_BOUT_END,raceType:3,param1:round,param2:winner,RaceStep:1
     }).finish());
     const packets = await end;
     assert.equal(packets.length,1,"no player update for an intermediate round");
     const result = Logic.SC_BoutOpr.decode(packets[0][1]);
     assert.equal(result.WinChair,winner);
     assert.equal(result.RaceReward,null);
-    assert.equal(snapshot(),before);
+    assert.equal(snapshot(),playing);
   }
-  const op = Logic.E_BoutOpr;
+  for (const chair of [0,1,2]) assert.deepEqual(rounds.map(r=>r[chair]).sort(),[1,2,3]);
   function request(boutOpr, fields = {}) {
     send(types.ECS_BoutOpr, Logic.CS_BoutOpr.encode({raceType:3,boutOpr,...fields}).finish());
   }
@@ -155,8 +173,8 @@ test("Survival advances four stages, settles once and supports repeat entry", {t
     if (index === 0) await reconnect();
     request(op.E_MPO_NEXT_STEP_RACE,{RaceStep});
     if (realTime && index === 0) await expectSearchEnd();
-    const [begin] = await exchange(op.E_MPO_REPORT_EQUIPMENT,{RaceStep:next.RaceStep});
-    assert.equal(begin.boutOpr,op.E_BOUT_BEGIN);
+    await exchange(op.E_MPO_REPORT_EQUIPMENT,{RaceStep:next.RaceStep});
+    assert.equal((await choose(0,3,next.RaceStep))[0],3);
     const state = JSON.parse(snapshot());
     assert.equal(state.survival.step,next.RaceStep);
     assert.equal(state.gold,JSON.parse(before).gold);
@@ -182,6 +200,7 @@ test("Survival advances four stages, settles once and supports repeat entry", {t
   assert.equal(JSON.parse(snapshot()).gold,JSON.parse(settled).gold);
   if (realTime) await expectSearchEnd();
   await exchange(op.E_MPO_REPORT_EQUIPMENT,{RaceStep:1});
+  await choose(0,2);
   const [loss] = await exchange(op.E_MPO_EARLY_DEATH,{RaceStep:1,param1:1,param2:2});
   assert.equal(loss.boutOpr,op.E_RACE_END);
   assert.equal(loss.WinChair,2);
@@ -195,6 +214,7 @@ test("Survival advances four stages, settles once and supports repeat entry", {t
   assert.equal(JSON.parse(snapshot()).gold,50450+levelBonus(5));
   await exchange(start,{param1:1,param2:1},2);
   await exchange(op.E_MPO_REPORT_EQUIPMENT,{RaceStep:1});
+  await choose(0,1);
   request(op.E_RACE_END,{...endFields,RaceStep:1});
   const [defeat] = await exchange(op.E_RACE_END,{RaceStep:1,param1:0,param2:2});
   assert.ok(defeat.RaceReward,"stage winner determines the result even when the last bout was won");

@@ -144,6 +144,8 @@ foreach ($flavor in 'local', 'mobile') {
 
 ### Survival recovery
 
+The server now waits for the phone's top choice after the equipment report. Each bout syncs the selected slot and two unused bot slots before sending the start event. The nine equipment cells and bout choices persist across reconnects. The four stages still use simulated opponents. For RC3 verification, pick slot three first and slot two next, then compare the spinning tops with the selection portraits.
+
 On 19 Dec 2026 the local build completed two Novice bouts in race 1017 on SpiralQA371 (emulator-5554, Android 17 API 37.1 Google Play 16 KB image revision 9, two cores, host GPU). The emulator reported PAGE_SIZE 16384 and pageSizeCompat=0. After elimination the results screen showed 50 gold. Returning Home showed the balance increase from 100003599 to 100003649. The save recorded one loss and cleared the checkpoint. The simulated placement still uses the field size. The voice log records playback triggers without confirming audible output.
 
 Evidence is in scratch/android17-16k-home.png, scratch/android17-16k-combat.png, scratch/android17-16k-bout2.png, scratch/android17-16k-result.png, scratch/android17-16k-return.png and scratch/android17-voices.log. The local server used scratch/g5-api30.json and scratch/g5-api30.log across the emulator comparisons.
