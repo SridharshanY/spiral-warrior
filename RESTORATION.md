@@ -144,6 +144,8 @@ foreach ($flavor in 'local', 'mobile') {
 
 ### Survival recovery
 
+Render revision e4802fb passed a live QA protocol run across all four stages. The server returned slots 3, 2, 1 in order each stage, rotated both opponents, preserved the equipment grid and granted the final reward. All five local tests passed, plus a separate 111-second run with normal search timers. Phone rendering remains to be confirmed.
+
 The server now waits for the phone's top choice after the equipment report. Each bout syncs the selected slot and two unused bot slots before sending the start event. The nine equipment cells and bout choices persist across reconnects. The four stages still use simulated opponents. For RC3 verification, pick slot three first and slot two next, then compare the spinning tops with the selection portraits.
 
 On 19 Dec 2026 the local build completed two Novice bouts in race 1017 on SpiralQA371 (emulator-5554, Android 17 API 37.1 Google Play 16 KB image revision 9, two cores, host GPU). The emulator reported PAGE_SIZE 16384 and pageSizeCompat=0. After elimination the results screen showed 50 gold. Returning Home showed the balance increase from 100003599 to 100003649. The save recorded one loss and cleared the checkpoint. The simulated placement still uses the field size. The voice log records playback triggers without confirming audible output.
