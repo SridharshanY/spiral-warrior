@@ -40,7 +40,10 @@ test("PostgreSQL migration, concurrent saves and Adventure restart", {skip:!url,
   const save = path.join(dir,"player_10001.json");
   fs.writeFileSync(save,JSON.stringify({...state,topParts:null}));
   await assert.rejects(importSaves(store,dir),{code:"23514"});
-  fs.writeFileSync(save,JSON.stringify({...state,rogueMap:{Version:0},rogueLevelProcess:[[1,1]]}));
+  fs.writeFileSync(save,JSON.stringify({...state,rogueMap:{Version:0},rogueLevelProcess:[[1,1]],
+    defaultItems:[...state.defaultItems,[1196634161,39],[1196634162,40]],
+    claimedExchanges:[[1,1],[1346777137,1],[100,1],[1093677105,1],[1093677875,1],[1093678384,1]],
+    rogueExploreDone:[100000],rogueExploreProg:[[100023,7]]}));
   assert.equal(await importSaves(store,dir),1);
   await assert.rejects(importSaves(store,dir),{code:"42P06"});
   const first = await store.load(10001);
@@ -64,6 +67,7 @@ test("PostgreSQL migration, concurrent saves and Adventure restart", {skip:!url,
     await once(ws,"open");
     return request("LoginNode",{logicToken:"test"});
   }
+  let record;
   function request(type,data){
     const bytes=Logic["CS_"+type].encode(data).finish();
     const packet=Buffer.alloc(6+bytes.length);
@@ -72,11 +76,21 @@ test("PostgreSQL migration, concurrent saves and Adventure restart", {skip:!url,
     packet.set(bytes,6);
     return new Promise((resolve,reject)=>{
       let map;
+      const replies=[];
       ws.onclose=()=>reject(Error("Disconnected"));
       ws.onmessage=e=>{
         const b=Buffer.from(e.data), id=b.readUInt16BE(4);
         if(id===1)player=PlayerDbDataProto.PlayerDataProto.decode(b.subarray(6));
-        if(id===5)map=PlayerDbDataProto.RogueLikeInfoProto.decode(b.subarray(6)).RogueLikeMap;
+        replies.push(id);
+        if(id===5){
+          const info=PlayerDbDataProto.RogueLikeInfoProto.decode(b.subarray(6));
+          map=info.RogueLikeMap;
+          record=info.RogueLikeRecord;
+        }
+        if(id===Logic.ERequestTypes.ESC_TaskExchangeOpr){
+          resolve([Logic.SC_TaskExchangeOpr.decode(b.subarray(6)).TaskExchangeOpr,replies]);
+          return;
+        }
         if(id===Logic.ERequestTypes["ESC_"+type])resolve(map);
         if(id===Logic.ERequestTypes.ESC_Login || id===Logic.ERequestTypes.ESC_RogueLikeRet)resolve(map);
       };
@@ -105,7 +119,25 @@ test("PostgreSQL migration, concurrent saves and Adventure restart", {skip:!url,
   const capped=await store.load(10001);
   await request("ItemOpr",{itemOpr:1,itemKey:2001});
   assert.deepEqual(await store.load(10001),capped);
-  assert.equal(base.DefaultItems.some(entry=>entry.idx===1196634161),false);
+  assert.equal(base.DefaultItems.find(entry=>entry.idx===1196634161).val,39);
+  const flags=()=>new Map(player.BaseInfo.TaskExchangeRet.map(({idx,val})=>[idx,Number(val)]));
+  assert.equal(flags().get(12),1);
+  assert.equal(flags().get(10),1);
+  assert.equal(flags().get(36),2**49+2**32+1);
+  const chapterTasks=record.ChapterRecords.find(r=>r.idx===1).val.Tasks;
+  assert.equal(chapterTasks.find(t=>t.idx===100000).val.RewardTime,1);
+  assert.equal(chapterTasks.find(t=>t.idx===100023).val.Process,7);
+  const claim=ExchangeID=>request("TaskExchangeOpr",{ExchangeID});
+  const {ESC_TaskExchangeOpr:ack,ESC_GetItems:popup}=Logic.ERequestTypes;
+  assert.deepEqual(await claim(100),[3,[1,ack]]);
+  assert.deepEqual(await claim(101),[2,[ack]]);
+  assert.deepEqual(await store.load(10001),capped);
+  assert.deepEqual(await claim(200),[3,[1,popup,ack]]);
+  assert.deepEqual(await claim(201),[3,[1,popup,ack]]);
+  assert.equal(flags().get(13),3);
+  const granted=await store.load(10001);
+  assert.deepEqual(await claim(200),[3,[1,ack]]);
+  assert.deepEqual(await store.load(10001),granted);
   await request("DailyReward",{dayIdx:1});
   const reward=await store.load(10001);
   assert.equal(reward.state.gold,base.Gold+1000);
@@ -138,6 +170,9 @@ test("PostgreSQL migration, concurrent saves and Adventure restart", {skip:!url,
   }
   await stop();
   const resumed=await connect();
+  assert.equal(flags().get(12),1);
+  assert.equal(flags().get(13),3);
+  assert.deepEqual(await claim(201),[3,[1,ack]]);
   assert.equal(resumed.Version,map.Version);
   assert.equal(resumed.RandomSeed,112233);
   assert.equal(resumed.Nodes.find(n=>n.idx===20004).val.Status,3);

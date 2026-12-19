@@ -63,6 +63,18 @@ for (const row of loadTable("OrderExchange")) {
 }
 const taskById = new Map(loadTable("TaskData").map((x) => [x.TaskID, x]));
 const taskExchangeByKey = loadKeyedMap("TaskExchange");
+// Saves use individual exchange IDs. The client indexes an int64 bitset by
+// ExchangeIdx and tests groupIdx within that set, including bits above 31.
+function exchangeFlags(claims) {
+  const flags = new Map();
+  for (const [id, claimed] of claims) {
+    const row = taskExchangeByKey.get(id);
+    if (!claimed || !row) continue;
+    const group = row.ExchangeIdx;
+    flags.set(group, (flags.get(group) || 0n) | (1n << BigInt(row.groupIdx)));
+  }
+  return Array.from(flags, ([idx, bits]) => ({ idx, val: Number(bits) }));
+}
 const rogueChapters = loadTable("RogueLikeChapter");
 const rogueEventById = new Map(loadTable("RogueLike").map((x) => [x.EventID, x]));
 const rogueExportByKey = new Map(loadTable("RogueLikeExport").map((x) => [x.ExporotKey, x]));
@@ -761,7 +773,7 @@ function encodeCurrentPlayerData() {
       LastLoginTime: playerState.profile?.lastLogin || now,
       RegisterTime: playerState.profile?.registered || now,
       ClientType: 1,
-      TaskExchangeRet: Array.from(playerState.claimedExchanges.entries()).map(([idx, val]) => ({ idx, val })),
+      TaskExchangeRet: exchangeFlags(playerState.claimedExchanges),
     },
     DBTaskLists: progression.taskLists(playerState),
     Daily: {
@@ -1052,9 +1064,24 @@ function toRogueLikeEventProto(ev) {
 }
 
 function encodeRogueLikeInfo() {
+  const ChapterRecords = [];
+  for (const [chapter, tasks] of rogueExploreTasksByChapter) {
+    const Tasks = [];
+    for (const task of tasks) {
+      const id = task.TaskId;
+      const complete = playerState.rogueExploreDone.has(id);
+      const count = playerState.rogueExploreProg.get(id) || 0;
+      if (!complete && !count) continue;
+      Tasks.push({ idx: id, val: {
+        TaskId: id, Process: complete ? task.MaxProcess : count, RewardTime: complete ? 1 : 0,
+      } });
+    }
+    if (Tasks.length) ChapterRecords.push({ idx: chapter, val: { Tasks } });
+  }
   return PlayerDbDataProto.RogueLikeInfoProto.encode({
     RogueLikeMap: playerState.rogueMap || { Version: 0 },
     RogueLikeRecord: {
+      ChapterRecords,
       EnterMapNum: playerState.rogueEnterMapNum || 0,
       LevelProcess: Array.from((playerState.rogueLevelProcess || new Map()).entries()).map(([idx, val]) => ({ idx, val })),
     },
@@ -2044,7 +2071,19 @@ function handleGamePacket(socket, packet) {
       return;
     }
     if (playerState.claimedExchanges.has(req.ExchangeID)) {
-      sendGameMsg(socket, Logic.ERequestTypes.ESC_TaskExchangeOpr, Logic.SC_TaskExchangeOpr.encode({ TaskExchangeOpr: 1, ExchangeID: req.ExchangeID }).finish());
+      // Retry after a lost reply or stale UI. Refresh flags before notifying
+      // the screen, without another grant, reward popup or database write.
+      sendGameMsg(socket, 1, encodeCurrentPlayerData());
+      sendGameMsg(socket, Logic.ERequestTypes.ESC_TaskExchangeOpr, Logic.SC_TaskExchangeOpr.encode({
+        TaskExchangeOpr: Logic.E_TaskExchangeOpr.TASK_EXCHANGE_OK, ExchangeID: req.ExchangeID,
+      }).finish());
+      return;
+    }
+    if (ex.condition === 9 && (playerState.defaultItems.get(ex.subCondition) ??
+        playerState.currency.get(ex.subCondition) ?? 0) < ex.conditionValue[0]) {
+      sendGameMsg(socket, Logic.ERequestTypes.ESC_TaskExchangeOpr, Logic.SC_TaskExchangeOpr.encode({
+        TaskExchangeOpr: Logic.E_TaskExchangeOpr.TASK_EXCHANGE_ITEM_NOT_ENOUGH, ExchangeID: req.ExchangeID,
+      }).finish());
       return;
     }
     playerState.claimedExchanges.set(req.ExchangeID, 1);
