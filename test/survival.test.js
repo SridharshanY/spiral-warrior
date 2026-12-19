@@ -149,9 +149,14 @@ test("Survival advances four stages, settles once and supports repeat entry", {t
     return [Logic.SC_BoutOpr.decode(packets.at(-1)[1]), packets];
   }
   const endFields = {RaceID:race.RaceID,param1:0,param2:0};
-  async function expectSearchEnd() {
-    const packets = await until(types.ESC_BoutOpr);
-    assert.equal(Logic.SC_BoutOpr.decode(packets.at(-1)[1]).boutOpr,op.E_MPO_NOTIFY_REPORT_EQUIPMENT);
+  async function expectSearchEnd(remaining) {
+    for (;;) {
+      const packets = await until(types.ESC_BoutOpr);
+      const event = Logic.SC_BoutOpr.decode(packets.at(-1)[1]);
+      if (event.boutOpr === op.E_MPO_NOTIFY_REPORT_EQUIPMENT) return;
+      assert.equal(event.boutOpr,op.E_MPO_WAITING_OTHER_OVER);
+      assert.equal(event.param1,remaining);
+    }
   }
   for (const [index,remaining] of [27,9,3].entries()) {
     const RaceStep = index + 1;
@@ -172,7 +177,14 @@ test("Survival advances four stages, settles once and supports repeat entry", {t
     assert.equal(next.BoutList[0].idx,next.RaceStep);
     if (index === 0) await reconnect();
     request(op.E_MPO_NEXT_STEP_RACE,{RaceStep});
-    if (realTime && index === 0) await expectSearchEnd();
+    if (index === 0) {
+      // Simulate a scene that missed the first count during loading.
+      const packets = await until(types.ESC_BoutOpr);
+      const refresh = Logic.SC_BoutOpr.decode(packets.at(-1)[1]);
+      assert.equal(refresh.boutOpr,op.E_MPO_WAITING_OTHER_OVER);
+      assert.equal(refresh.param1,remaining);
+      if (realTime) await expectSearchEnd(remaining);
+    }
     await exchange(op.E_MPO_REPORT_EQUIPMENT,{RaceStep:next.RaceStep});
     assert.equal((await choose(0,3,next.RaceStep))[0],3);
     const state = JSON.parse(snapshot());

@@ -1348,8 +1348,13 @@ function handleWsUpgrade(req, socket) {
 httpServer.on("upgrade", handleWsUpgrade);
 wsHttpServer.on("upgrade", handleWsUpgrade);
 
-function clearSurvival(socket) {
+function stopSurvivalSearch(socket) {
   clearTimeout(socket.survivalTimer);
+  clearInterval(socket.survivalCountTimer);
+}
+
+function clearSurvival(socket) {
+  stopSurvivalSearch(socket);
   delete socket.survival;
 }
 
@@ -1385,11 +1390,25 @@ function openSurvivalStage(socket) {
 }
 
 function scheduleSurvivalSearch(socket) {
+  stopSurvivalSearch(socket);
   const run = socket.survival;
   const owner = playerState;
   if (run?.phase !== "search" || !run.deadline) return;
+  const active = () => !socket.destroyed && run === owner.survival &&
+    run === socket.survival && run.phase === "search";
+  // Exploring can miss the initial count while the battle scene is unloading.
+  // Stage one animates its own lobby count, so leave it alone.
+  if (run.step > 1) {
+    const refresh = () => {
+      if (!active()) return clearInterval(socket.survivalCountTimer);
+      sendBout(socket, Logic.E_BoutOpr.E_MPO_WAITING_OTHER_OVER, {param1: run.remaining});
+    };
+    socket.survivalCountTimer = setInterval(refresh, 3000);
+    socket.survivalCountTimer.unref();
+  }
   socket.survivalTimer = setTimeout(() => {
-    if (!socket.destroyed && run === owner.survival && run === socket.survival && run.phase === "search") {
+    clearInterval(socket.survivalCountTimer);
+    if (active()) {
       sendBout(socket, Logic.E_BoutOpr.E_MPO_NOTIFY_REPORT_EQUIPMENT);
     }
   }, Math.max(0, run.deadline - Date.now()));
@@ -1621,7 +1640,7 @@ function handleGamePacket(socket, packet) {
     }
     if (mpo && req.boutOpr === op.E_MPO_REPORT_EQUIPMENT) {
       if (run?.phase === "search") {
-        clearTimeout(socket.survivalTimer);
+        stopSurvivalSearch(socket);
         run.phase = "choosing";
         const race = PlayerDbDataProto.RaceProto.decode(Buffer.from(run.race, "base64"));
         // Keep empty cells in the 3x3 grid for the client's resonance checks.

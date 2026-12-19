@@ -144,6 +144,8 @@ foreach ($flavor in 'local', 'mobile') {
 
 ### Survival recovery
 
+On 20 Dec the RC3 phone showed 81/81 on Exploring while the saved stage was 4 with 3 players. The server now repeats the count every three seconds during later searches, including after reconnect, so a missed scene transition packet can recover. The initial lobby still fills to 81. Each completed stage reduces the field to 27, 9 and then 3. Individual bouts within a stage share the same field.
+
 Render revision e4802fb passed a live QA protocol run across all four stages. The server returned slots 3, 2, 1 in order each stage, rotated both opponents, preserved the equipment grid and granted the final reward. All five local tests passed, plus a separate 111-second run with normal search timers. Phone rendering remains to be confirmed.
 
 The server now waits for the phone's top choice after the equipment report. Each bout syncs the selected slot and two unused bot slots before sending the start event. The nine equipment cells and bout choices persist across reconnects. The four stages still use simulated opponents. For RC3 verification, pick slot three first and slot two next, then compare the spinning tops with the selection portraits.
