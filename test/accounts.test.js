@@ -9,7 +9,7 @@ test("Concurrent players keep separate saves when the account index fails", {tim
   const dir = fs.mkdtempSync(path.join(require("node:os").tmpdir(), "sw-accounts-"));
   const index = path.join(dir, "accounts.json");
   const child = spawn(process.execPath, [require.resolve("../server/server.js")], {
-    env: {...process.env, PORT:"20016", SINGLE_PORT:"1", SAVES_DIR:dir, SAVE_FILE:"", RESET_SAVE:"0"},
+    env: {...process.env,DATABASE_URL:"",REQUIRE_DATABASE:"0", PORT:"20016", SINGLE_PORT:"1", SAVES_DIR:dir, SAVE_FILE:"", RESET_SAVE:"0"},
     stdio:["ignore","pipe","inherit"]
   });
   t.after(async () => {

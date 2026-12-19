@@ -25,7 +25,7 @@ test("Adventure survives battle, restart, reward choice and re-entry", {timeout:
   });
   async function connect() {
     child = spawn(process.execPath,[require.resolve("../server/server.js")],{
-      env:{...process.env,PORT:"",HTTP_PORT:"20014",WS_PORT:"20015",SINGLE_PORT:"0",SAVE_FILE:save,RESET_SAVE:"0"},
+      env:{...process.env,DATABASE_URL:"",REQUIRE_DATABASE:"0",PORT:"",HTTP_PORT:"20014",WS_PORT:"20015",SINGLE_PORT:"0",SAVE_FILE:save,RESET_SAVE:"0"},
       stdio:["ignore","pipe","inherit"]
     });
     for await (const line of require("node:readline").createInterface({input:child.stdout})) {
@@ -174,12 +174,44 @@ test("Adventure survives battle, restart, reward choice and re-entry", {timeout:
   assert.equal(await enterSecond(2468),10);
   const secondVersion=map.Version, secondKeys=keys;
   assert.equal(map.ChapterId,2);
+  const fightSecond = async (location, id, choices) => {
+    const common = {chapterId:2,RogueLikeVersion:secondVersion};
+    const battleNode = node(location,id);
+    assert.equal(await request("RogueLikeEnterNode",{
+      ...common,EnterNode:{NewNode:battleNode}
+    }),20);
+    assert.equal(await request("RogueLikeTrigger",{...common,TriggerNodeOnce:{
+      CurNode:{Location:location,Event:{EventId:id,LocationExports:choices}},
+      NowToyTops:[{hp:1100}],clearNextBattleBuff:1
+    }}),31);
+    assert.equal(map.Version,secondVersion);
+    assert.equal(map.PlayerStatus.Location,location);
+    assert.equal(map.Nodes.find(n=>n.idx===location).val.Status,3);
+  };
+  // Jester Kouga encounter captured on Siderium Normal.
+  await fightSecond(20004,200073,[220015]);
+  // A full exploration flag on a repair event must not clear Siderium.
+  const repair = node(30003,200004);
+  assert.equal(await request("RogueLikeEnterNode",{
+    chapterId:2,RogueLikeVersion:secondVersion,EnterNode:{NewNode:repair}
+  }),20);
+  assert.equal(await request("RogueLikeTrigger",{
+    chapterId:2,RogueLikeVersion:secondVersion,
+    TriggerNodeOnce:{CurNode:repair,TriggerAllNode:1}
+  }),31);
+  assert.equal(map.Version,secondVersion);
+  await fightSecond(40002,200002,[102]);
   assert.equal(await win(boss,drops,0),32);
   assert.equal(map.Version,secondVersion);
   await stop();
   await connect();
   assert.equal(await enterSecond(9999),10);
   assert.equal(map.RandomSeed,2468);
+  for (const loc of [20004,40002]) {
+    assert.equal(map.Nodes.find(n=>n.idx===loc).val.Status,3);
+  }
+  assert.equal(map.PlayerStatus.Location,40002);
+  assert.equal(map.PlayerStatus.ToyTops[0].val.HP,1100);
   assert.equal(map.Version,secondVersion);
   assert.equal(keys,secondKeys);
   assert.equal(new Map(saved().rogueLevelProcess).get(1),1);
@@ -226,7 +258,7 @@ test("Adventure survives battle, restart, reward choice and re-entry", {timeout:
   fs.writeFileSync(save,"{bad");
   fs.writeFileSync(save+".tmp","{partial");
   const failed=spawnSync(process.execPath,[require.resolve("../server/server.js")],{
-    env:{...process.env,SAVE_FILE:save,RESET_SAVE:"0",PORT:"0"},timeout:3000,encoding:"utf8"
+    env:{...process.env,DATABASE_URL:"",REQUIRE_DATABASE:"0",SAVE_FILE:save,RESET_SAVE:"0",PORT:"0"},timeout:3000,encoding:"utf8"
   });
   assert.match(failed.stderr,/No valid save/);
   assert.equal(fs.readFileSync(save,"utf8"),"{bad");

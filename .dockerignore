@@ -2,9 +2,14 @@
 **
 !Dockerfile
 !package.json
+!package-lock.json
+!migrations/
+!migrations/*.sql
 !server/
 server/**
 !server/server.js
+!server/postgres.js
+!server/import-saves.js
 !server/proto.js
 !server/save_10001.json
 !server/data/

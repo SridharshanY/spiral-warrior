@@ -2,7 +2,7 @@
  * Local private server for Spiral Warrior (com.oversea.spinarena).
  * - HTTP Area / Login / Auth server on port 20000
  * - WebSocket Protobuf game server on port 20001
- * Zero external npm dependencies (uses Node.js built-in http/fs/path/crypto + ./proto.js).
+ * JSON saves for local play, PostgreSQL when DATABASE_URL is configured.
  */
 const http = require("http");
 const fs = require("fs");
@@ -15,6 +15,13 @@ const SINGLE_PORT = process.env.SINGLE_PORT === "1" || (Boolean(process.env.PORT
 const WS_PORT = SINGLE_PORT ? HTTP_PORT : Number(process.env.WS_PORT || 20001);
 const UNLIMITED_CURRENCY = process.env.UNLIMITED_CURRENCY !== "0";
 const EXPLICIT_SAVE_FILE = process.env.SAVE_FILE || "";
+const store = process.env.DATABASE_URL ? require("./postgres").openStore(process.env.DATABASE_URL) : null;
+if (store && (EXPLICIT_SAVE_FILE || process.env.RESET_SAVE === "1")) {
+  throw Error("Database mode cannot use SAVE_FILE or RESET_SAVE");
+}
+if ((process.env.REQUIRE_DATABASE === "1" || process.env.RENDER === "true") && !store) {
+  throw Error("Missing DATABASE_URL. Refusing to start with temporary saves.");
+}
 const SAVES_DIR = process.env.SAVES_DIR || path.join(__dirname, "saves");
 const LEGACY_SAVE_PATH = path.join(__dirname, "save_10001.json");
 const PUBLIC_HTTP_ORIGIN = (process.env.PUBLIC_HTTP_ORIGIN || "").replace(/\/+$/, "");
@@ -370,6 +377,11 @@ const pvpQueue = new Map(); // raceType -> [{ socket, playerId }]
 const activePvpMatches = new Map(); // socket -> { opponentSocket, raceType, chair }
 
 function savePlayerState(target = playerState) {
+  if (store) {
+    if (!batch || batch.id !== target.id) throw Error("Unexpected player write");
+    batch.dirty = true;
+    return;
+  }
   const sp = getSavePath(target.id);
   const tmp = `${sp}.tmp`;
   fs.writeFileSync(tmp, JSON.stringify(serializePlayerState(target), null, 2), "utf8");
@@ -421,12 +433,65 @@ function loadPlayerState(playerId = 10001) {
 
 function getPlayerState(playerId = 10001) {
   if (!playersById.has(playerId)) {
+    if (store) throw Error("Player not loaded");
     playersById.set(playerId, loadPlayerState(playerId));
   }
   return playersById.get(playerId);
 }
 
-let playerState = getPlayerState(10001);
+let playerState = store ? null : getPlayerState(10001);
+const revisions = new Map();
+let batch = null;
+let pending = Promise.resolve();
+function enqueue(work) {
+  const result = pending.then(work);
+  pending = result.catch(() => {});
+  return result;
+}
+
+async function loadCheckpoint(id) {
+  const {state,revision} = await store.load(id);
+  if (revisions.get(id) !== revision) {
+    playersById.set(id,deserializePlayerState(state));
+    revisions.set(id,revision);
+  }
+}
+
+// Game handlers mutate a shared current player synchronously. Serialize requests
+// and hold their replies until the resulting checkpoint has committed.
+async function withCheckpoint(id, work) {
+  const current = {id, dirty:false, replies:[]};
+  try {
+    batch = current;
+    try { work(); } finally { batch = null; }
+    if (current.dirty) {
+      const state = serializePlayerState(getPlayerState(id));
+      revisions.set(id,await store.checkpoint(state,revisions.get(id)));
+    }
+    for (const [socket,frame] of current.replies) socket.write(frame);
+  } catch (err) {
+    playersById.delete(id);
+    revisions.delete(id);
+    throw err;
+  }
+}
+
+function dispatchPacket(socket, packet) {
+  if (!store) return handleGamePacket(socket,packet);
+  enqueue(async () => {
+    if (packet.length < 6) return;
+    let id = socketToPlayerId.get(socket);
+    if (packet.readUInt16BE(4) === Logic.ERequestTypes.ECS_LoginNode) {
+      id = parseJwtPlayerId(Logic.CS_LoginNode.decode(packet.subarray(6)).logicToken);
+      await loadCheckpoint(id);
+    }
+    if (!playersById.has(id)) throw Error("Login required");
+    await withCheckpoint(id,()=>handleGamePacket(socket,packet));
+  }).catch(err => {
+    console.error("[DB] Packet rejected",err.code || err.name);
+    socket.destroy();
+  });
+}
 
 function getPartMapForId(id) {
   const tp = topPartById.get(id);
@@ -624,7 +689,7 @@ function generateDailyShop(refreshPageIdx = null) {
   return playerState.dailyShop;
 }
 
-if (!playerState.dailyShop || !playerState.dailyShop.items || !playerState.dailyShop.items.length) {
+if (!store && !playerState.dailyShop?.items?.length) {
   generateDailyShop();
   savePlayerState();
 }
@@ -1037,16 +1102,18 @@ function encodeWsFrame(dataBuf, opcode = 0x02) {
 
 function sendGameMsg(socket, protoId, payloadUint8) {
   const framed = frameMessage(protoId, payloadUint8);
-  socket.write(encodeWsFrame(framed, 0x02));
+  const frame = encodeWsFrame(framed, 0x02);
+  if (batch) batch.replies.push([socket,frame]);
+  else socket.write(frame);
 }
 
 // --- HTTP Area / Login / Auth Server ---
 let lastUnhandledProto = null;
-const httpServer = http.createServer((req, res) => {
+const httpServer = http.createServer(async (req, res) => {
   const url = new URL(req.url, `http://${req.headers.host || "127.0.0.1:" + HTTP_PORT}`);
   const hostHeader = req.headers.host || `127.0.0.1:${HTTP_PORT}`;
   const hostname = hostHeader.split(":")[0];
-  console.log(`[HTTP] ${req.method} ${req.url} (Host: ${hostHeader})`);
+  console.log(`[HTTP] ${req.method} ${url.pathname} (Host: ${hostHeader})`);
 
   res.setHeader("Access-Control-Allow-Origin", "*");
 
@@ -1054,7 +1121,7 @@ const httpServer = http.createServer((req, res) => {
     res.writeHead(200, { "Content-Type": "application/json" });
     res.end(JSON.stringify({
       ok: true, loadedPlayers: playersById.size, uptime: Math.floor(process.uptime()),
-      adventureResume: true, lastUnhandledProto,
+      storage: store ? "postgres" : "json", adventureResume: true, lastUnhandledProto,
       revision: process.env.RENDER_GIT_COMMIT || null,
       survivalCheckpoints: true,
     }));
@@ -1081,19 +1148,34 @@ const httpServer = http.createServer((req, res) => {
 
   if (url.pathname === "/login") {
     const account = url.searchParams.get("account") || "player1";
-    let pid, st;
+    let pid;
     try {
-      pid = resolveAccountPlayerId(account);
-      st = getPlayerState(pid);
+      if (store) {
+        pid = await enqueue(async () => {
+          const id = await store.register(account.trim().toLowerCase() || "player1", newId => {
+            const fresh = createDefaultPlayerState();
+            fresh.id = newId;
+            return serializePlayerState(fresh);
+          });
+          await loadCheckpoint(id);
+          await withCheckpoint(id,()=>setName(getPlayerState(id)));
+          return id;
+        });
+      } else {
+        pid = resolveAccountPlayerId(account);
+        setName(getPlayerState(pid));
+      }
     } catch (error) {
       console.error("[SAVE] Login unavailable:", error.message);
       res.writeHead(503, { "Content-Type": "application/json" });
       res.end(JSON.stringify({ code: "save_unavailable" }));
       return;
     }
-    if (st.nickName === "SpiralPlayer" && account !== "player1") {
-      st.nickName = account;
-      savePlayerState(st);
+    function setName(st) {
+      if (st.nickName === "SpiralPlayer" && account !== "player1") {
+        st.nickName = account;
+        savePlayerState(st);
+      }
     }
     console.log(`[HTTP] Debug login for account=${account} -> id=${pid}`);
     res.writeHead(200, { "Content-Type": "application/json" });
@@ -1209,7 +1291,7 @@ function handleWsUpgrade(req, socket) {
         continue;
       }
       if (opcode === 0x02 || opcode === 0x01) {
-        handleGamePacket(socket, payload);
+        dispatchPacket(socket, payload);
       }
     }
   });
@@ -1303,7 +1385,11 @@ function handleGamePacket(socket, packet) {
       delete playerState.survival;
       savePlayerState();
     }
-    console.log(`[WS] LoginNode id=${pid}:`, JSON.stringify(req));
+    if (store && !playerState.dailyShop?.items?.length) {
+      generateDailyShop();
+      savePlayerState();
+    }
+    console.log(`[WS] LoginNode id=${pid}`);
 
     // Sync initial player blobs 1..8
     sendGameMsg(socket, 1, encodeCurrentPlayerData());
@@ -2123,6 +2209,7 @@ function handleGamePacket(socket, packet) {
         sendGameMsg(socket, Logic.ERequestTypes.ESC_RogueLikeRet, Logic.SC_RogueLikeRet.encode({ code: 32, chapterId: req.chapterId }).finish());
         return;
       }
+      console.log(`[WS] RogueLike give-up: ch=${map?.ChapterId} version=${map?.Version} loc=${map?.PlayerStatus?.Location}`);
       playerState.rogueMap = {
         Version: 0,
         ChapterId: 0,
@@ -2205,7 +2292,11 @@ function handleGamePacket(socket, packet) {
       (prevStatus === 2 && pending.length === exports.length &&
         pending.every((item, i) => item.val === exports[i])));
     const isFinalBoss = eventMeta?.EventType === 5;
-    const clearMap = Boolean(curNode?.Event) && (isFinalBoss || (!battle && trig.TriggerAllNode === 1));
+    // TriggerAllNode reports exploration progress. Only the chapter's boss
+    // ends a regular run. Keep the legacy fallback for the prologue.
+    const clearMap = Boolean(curNode?.Event) && (req.chapterId === -1
+      ? isFinalBoss || (!battle && trig.TriggerAllNode === 1)
+      : isFinalBoss && eventMeta.BelongChapter === req.chapterId);
     const statusOnly = !curNode?.Event;
     if (!curNode || (statusOnly && !existing) || !playerState.rogueMap?.Version || req.chapterId !== playerState.rogueMap.ChapterId ||
       (req.RogueLikeVersion && req.RogueLikeVersion !== playerState.rogueMap.Version) ||
@@ -2220,7 +2311,7 @@ function handleGamePacket(socket, packet) {
     const nextStatus = statusOnly ? prevStatus :
       prevStatus === 1 && exports.length >= 3 && !clearMap ? 2 : 3;
 
-    console.log(`[WS] RogueLikeTrigger: ch=${req.chapterId} loc=${loc} prev=${prevStatus}->${nextStatus} exports=${exports.length} all=${trig.TriggerAllNode}`);
+    console.log(`[WS] RogueLikeTrigger: ch=${req.chapterId} loc=${loc} prev=${prevStatus}->${nextStatus} exports=${exports.length} all=${trig.TriggerAllNode} event=${eventId} version=${playerState.rogueMap.Version} clear=${clearMap}`);
 
     if (playerState.rogueMap) {
       if (!playerState.rogueMap.PlayerStatus?.ToyTops?.length) {
@@ -2497,12 +2588,19 @@ function handleGamePacket(socket, packet) {
   lastUnhandledProto = protoId;
 }
 
-httpServer.listen(HTTP_PORT, "0.0.0.0", () => {
-  console.log(`Spiral Warrior HTTP${SINGLE_PORT ? "+WS" : ""} server listening on http://0.0.0.0:${HTTP_PORT} (unlimited=${UNLIMITED_CURRENCY})`);
-});
-
-if (!SINGLE_PORT) {
-  wsHttpServer.listen(WS_PORT, "0.0.0.0", () => {
-    console.log(`Spiral Warrior WS server listening on ws://0.0.0.0:${WS_PORT}`);
+async function start() {
+  if (store) await loadCheckpoint(10001);
+  httpServer.listen(HTTP_PORT, "0.0.0.0", () => {
+    console.log(`Spiral Warrior HTTP${SINGLE_PORT ? "+WS" : ""} server listening on http://0.0.0.0:${HTTP_PORT} (unlimited=${UNLIMITED_CURRENCY})`);
   });
+
+  if (!SINGLE_PORT) {
+    wsHttpServer.listen(WS_PORT, "0.0.0.0", () => {
+      console.log(`Spiral Warrior WS server listening on ws://0.0.0.0:${WS_PORT}`);
+    });
+  }
 }
+start().catch(err => {
+  console.error("[SAVE] Startup failed",err.code || err.name);
+  process.exit(1);
+});

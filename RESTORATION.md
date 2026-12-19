@@ -95,6 +95,7 @@ Copy this row for each case into the release log. Keep access tokens, device ide
 | G1 / resume | Local working tree, Node 24 | Run test/adventure.test.js with isolated save | Map, HP and choices survive restart. Stale abandon rejected. | Automated test, 18 Dec 2026 | Passed locally. Device verification open. |
 | G1 / interrupted writes | Local working tree, Node 24 | Truncate primary, recover backup, try pending write and wrong account | Valid data restored. All-invalid case refuses overwrite. | test/adventure.test.js | Passed locally |
 | G1 / account separation | Local working tree, Node 24 | Concurrent HTTP logins, then damage index | Separate IDs and saves. Invalid index preserved and login returns 503. | test/accounts.test.js | Passed locally. Full simultaneous gameplay open. |
+| G1 / Siderium | Local server, 19 Dec 2026 | Two simulated wins, repair with full exploration flag, restart and re-entry | Completed nodes, location, HP, key count and seed retained | test/adventure.test.js | Passed locally. After an initial emulator exit, SpiralQA371 resumed seed 111650236, beat Jester Kouga at 20004 and returned to the map with 2317 HP and node status 3. Mobile return to chapter list remains unverified. |
 | G1 / Forestia | Voice APK on emulator-5554 | Win battle at 20001, return to map and relaunch after crash | Same seed 147445423 and earlier nodes, HP 5842 to 2984 | Local save and UI, 18 Dec 2026 | Resumed at completed node 20001 with 2984 HP. Emulator translation layer abort in mmap_posix.cc remains open. |
 | G7 / combat audio | Voice APK on emulator-5554 | Forestia skill activation | Playback log 001Aiko_01_jp with audio ID 90 | Android logcat | Trigger verified. Audibility open. |
 | G1 / second battle | Forestia Normal, local QA server | Repair, win elite fight at 50005, restart server and app | Same seven nodes and seed, HP 4839, gold 100002699, same key count and entry count | Compared checkpoint against restored save and map UI | Passed after restart. Post-battle crash reproduced twice in the emulator ARM translator during executable memory allocation. |
@@ -181,6 +182,8 @@ Mark a goal verified only after every applicable exit test passes on its target 
 ## Release checklist
 
 - [x] Publish the mobile RC tag and deploy the server revision. Verify live health, routing, login, Survival reconnect and result persistence across login on a QA account.
+- [x] 19 Dec 2026. Local PostgreSQL passed transactional import, rollback, concurrent registration, stale-write rejection, Siderium battle and restart with inventory intact. Neon production schema dry run rolled back successfully. See [save migration](SAVE_MIGRATION.md).
+- [x] 19 Dec 2026. Owner approved a fresh start. Initialized Neon production with player 10001 at revision 1. Verified 10 parts per slot and no cleared chapters by reading back the committed row. Render cutover pending.
 - [ ] Confirm persistent storage, staging restore and an end-to-end mobile cloud battle before signing off on full restoration.
 
 - [ ] Record every player-facing feature as verified, missing, partial or an explicitly accepted substitute. No unexplained gaps, blocked progression, reproducible crashes, duplicate payouts or data loss remain.

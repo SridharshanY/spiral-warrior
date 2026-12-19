@@ -2,9 +2,10 @@
   "name": "spiral-warrior-server",
   "version": "1.0.0",
   "private": true,
-  "description": "Zero-dependency local & cloud-ready private server for Spiral Warrior",
+  "description": "Local & cloud-ready private server for Spiral Warrior",
   "main": "server/server.js",
   "scripts": {
+    "saves:import": "node server/import-saves.js",
     "start": "node server/server.js",
     "check": "node --check server/server.js",
     "test": "node --test \"test/*.test.js\"",
@@ -12,5 +13,8 @@
   },
   "engines": {
     "node": ">=18"
+  },
+  "dependencies": {
+    "pg": "^8.23.1"
   }
 }

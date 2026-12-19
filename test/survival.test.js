@@ -10,7 +10,7 @@ const realTime = process.env.TEST_SURVIVAL_TIMERS === "1";
 test("Survival advances four stages, settles once and supports repeat entry", {timeout:realTime ? 135000 : 12000}, async t => {
   const dir = fs.mkdtempSync(path.join(require("node:os").tmpdir(), "sw-arena-"));
   const startServer = () => spawn(process.execPath, [require.resolve("../server/server.js")], {
-    env: {...process.env, PORT:"20017", SINGLE_PORT:"1", SAVE_FILE:path.join(dir,"player.json"), RESET_SAVE:"0", UNLIMITED_CURRENCY:"0", RENDER_GIT_COMMIT:"test-revision"},
+    env: {...process.env,DATABASE_URL:"",REQUIRE_DATABASE:"0", PORT:"20017", SINGLE_PORT:"1", SAVE_FILE:path.join(dir,"player.json"), RESET_SAVE:"0", UNLIMITED_CURRENCY:"0", RENDER_GIT_COMMIT:"test-revision"},
     stdio:["ignore","pipe","inherit"]
   });
   let ws, child;
