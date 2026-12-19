@@ -26,6 +26,8 @@ Run `npm test` with Node 22.4 or newer. The PostgreSQL test requires `TEST_POSTG
 
 ## Free play
 
+Login also raises every active Bey part to its table cap (level 15), each emitter to its own 3–5 star limit, and grants one level 30, six-star core of each of the 17 types. Active Adventure part snapshots receive the same levels without changing HP or map position. Player level and chapter progression remain earned. Set `MAX_EQUIPMENT=0` to stop future automatic upgrades while keeping catalog grants. Existing upgrades remain saved.
+
 Game login grants active catalog parts, skins, emitters, cosmetics and supplies by default. Existing upgrades, selected equipment and balances above the refill amounts are retained. Deleted items, internal placeholders, paid pass status, earned progression counters and chapter clears are excluded. Set `GRANT_ALL_ITEMS=0` to stop future grants. This does not remove items already saved.
 
 The default currency floors are 99,999,999 gold, 9,999,999 diamonds, 999,999 for other catalog currencies, 999 for energy and keys, and 9,999 for draw and challenge tickets. Set `UNLIMITED_CURRENCY=0` to stop currency refills. Disable both settings to test normal spending from an existing save.

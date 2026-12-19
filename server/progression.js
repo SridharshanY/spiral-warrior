@@ -4,6 +4,9 @@ const catalog = require("./data/Item.json").Items.filter((i) => !i.Delete);
 const levels = new Map(require("./data/LevelOpen.json").Items.map((l) => [l.Id, l]));
 const tasks = new Map(require("./data/TaskData.json").Items.map((t) => [t.TaskID, t]));
 const parts = new Map(require("./data/TopPartData.json").Items.map((p) => [p.Id, p]));
+const upgrades = new Map(require("./data/ItemUpgrade.json").Items.map((u) => [u.UpgradeKey, u.maxLevel]));
+// From the supplied client's EmitterUpgrade, KernData and RangeData (type 5) tables.
+const caps = require("./data/EquipmentCaps.json");
 const slots = ["topParts", "midParts", "botParts"];
 const cosmeticFields = new Map([
   [9, "HeadIcons"],
@@ -18,6 +21,32 @@ const currencies = catalog.filter((i) => i.itemType === 25).map((i) => i.ItemId)
 const byId = new Map(catalog.map((i) => [i.ItemId, i]));
 const unlimited = process.env.UNLIMITED_CURRENCY !== "0";
 const grantAll = process.env.GRANT_ALL_ITEMS !== "0";
+const maxEquipment = process.env.MAX_EQUIPMENT !== "0";
+function partCap(id) {
+  return upgrades.get(byId.get(id)?.upgradekey);
+}
+
+function maximizeEquipment(s) {
+  s.emitterStars = { ...s.emitterStars, ...caps.emitterStars };
+  s.kerns ??= [];
+  let last = Math.max(0, ...s.kerns.map((entry) => entry.idx));
+  for (const id of caps.kernIds) {
+    if (!s.kerns.some((entry) => entry.val.KernId === id)) {
+      s.kerns.push({ idx: ++last, val: { KernId: id, PartId: 0 } });
+    }
+  }
+  for (const { val } of s.kerns) {
+    val.Star = caps.kernStars;
+    val.Exp = caps.kernExp;
+  }
+  // Existing Adventure saves snapshot equipped levels separately from the inventory.
+  for (const top of s.rogueMap?.PlayerStatus?.ToyTops || []) {
+    for (const part of top.val?.Parts || []) {
+      const cap = partCap(part.idx);
+      if (cap && part.val) part.val.Level = cap;
+    }
+  }
+}
 const raceMarks = { 3: 1, 5: 2, 100: 4, 7: 8 };
 
 function refill(s) {
@@ -44,10 +73,12 @@ function login(s, now = Math.floor(Date.now() / 1000)) {
   s.profile.lastLogin ??= now;
   refill(s);
   if (!grantAll) return;
+  if (maxEquipment) maximizeEquipment(s);
   for (const { itemType: t, ItemId: id, maxPile } of catalog) {
     if (slots[t]) {
       const map = s[slots[t]];
       const part = map.get(id) || { Level: 1 };
+      if (maxEquipment) part.Level = partCap(id) ?? part.Level;
       part.Piece = Math.max(part.Piece || 0, 999);
       map.set(id, part);
     } else if (cosmeticFields.has(t) || ordinary.has(t) || t === 15 || (t === 7 && id !== 1227894837)) {
@@ -66,18 +97,15 @@ function login(s, now = Math.floor(Date.now() / 1000)) {
 
 function inventory(s) {
   const data = { DefaultItems: [] };
-  const kernels = [];
   for (const [idx, count] of s.defaultItems) {
     const type = byId.get(idx)?.itemType;
     const field = cosmeticFields.get(type);
     if (field && count > 0) {
-      const val = type === 11 ? { KeepOverTime: 0, CanUseTimes: 0, ItemParam: 1 } : { TryOverTime: 0 };
+      const val = type === 11 ? { KeepOverTime: 0, CanUseTimes: 0, ItemParam: s.emitterStars?.[idx] || 1 } : { TryOverTime: 0 };
       (data[field] ??= []).push({ idx, val });
-    } else if (type === 15) {
-      kernels.push({ idx, val: { Star2Num: [{ idx: 1, val: count }] } });
     } else data.DefaultItems.push({ idx, val: count });
   }
-  if (kernels.length) data.KernInfo = { KernId2Init: kernels };
+  if (s.kerns?.length) data.KernInfo = { MaxIdx: Math.max(...s.kerns.map(k=>k.idx)), Idx2Kern:s.kerns };
   data.Emitters ??= [{ idx: 1396846640, val: { KeepOverTime: 0, CanUseTimes: 0, ItemParam: 1 } }];
   return data;
 }
@@ -159,4 +187,4 @@ function taskLists(s) {
   }
   return [...groups].map(([idx, Tasks]) => ({ idx, val: { Tasks } }));
 }
-module.exports = { login, inventory, refill, progress, updateLevel, taskLists };
+module.exports = { login, inventory, refill, progress, updateLevel, taskLists, partCap };

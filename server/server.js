@@ -224,6 +224,8 @@ function serializePlayerState(st) {
     nickName: st.nickName,
     level: st.level,
     profile: st.profile || {},
+    emitterStars: st.emitterStars || {},
+    kerns: st.kerns || [],
     taskProgress: Array.from(st.taskProgress || []),
     earnedItems: Array.from(st.earnedItems || []),
     diamond: st.diamond,
@@ -283,6 +285,8 @@ function deserializePlayerState(raw) {
     nickName: raw.nickName ?? def.nickName,
     level: raw.level ?? def.level,
     profile: raw.profile || {},
+    emitterStars: raw.emitterStars || {},
+    kerns: raw.kerns || [],
     taskProgress: new Map(raw.taskProgress || []),
     earnedItems: new Map(raw.earnedItems || []),
     diamond: raw.diamond ?? def.diamond,
@@ -894,7 +898,7 @@ function buildPlayerRaceEntry(st, chairIdx) {
       Score: 1000,
       MainTop: mainLu?.MainTop || 1,
       Emitter: mainLu?.Emitter || 1396846640,
-      EmitterStar: 1,
+      EmitterStar: st.emitterStars?.[mainLu?.Emitter || 1396846640] || 1,
       BattleScene: 1,
       ToyTopList: toyTopList,
     },
@@ -1018,7 +1022,7 @@ function buildRoguePlayerStatus(initToyTops = [], location = 0) {
     for (const pid of [entry.val?.Top, entry.val?.Mid, entry.val?.Bot]) {
       if (!pid) continue;
       const pInfo = playerState.topParts.get(pid) || playerState.midParts.get(pid) || playerState.botParts.get(pid) || { Level: 5 };
-      parts.push({ idx: pid, val: { Level: pInfo.Level || 5, CurSkin: 0 } });
+      parts.push({ idx: pid, val: { Level: pInfo.Level || 5, CurSkin: pInfo.CurSkin || 0 } });
     }
     return {
       idx: entry.idx || i + 1,
@@ -1461,6 +1465,12 @@ function handleGamePacket(socket, packet) {
     }
     if (req.itemOpr === 1) {
       const part = playerState.topParts.get(req.itemKey) || playerState.midParts.get(req.itemKey) || playerState.botParts.get(req.itemKey);
+      if (part && part.Level >= progression.partCap(req.itemKey)) {
+        sendGameMsg(socket, Logic.ERequestTypes.ESC_ItemOpr, Logic.SC_ItemOpr.encode({
+          itemOprRet: Logic.E_ItemOprRet.E_ITEMRET_MAX_LEVEL, itemKey: req.itemKey
+        }).finish());
+        return;
+      }
       if (part) {
         part.Level += 1;
         if (playerState.gold >= 1000) playerState.gold -= 1000;

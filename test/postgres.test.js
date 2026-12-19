@@ -95,6 +95,16 @@ test("PostgreSQL migration, concurrent saves and Adventure restart", {skip:!url,
   for(const currency of catalog.filter(i=>[3,4,25].includes(i.itemType)))assert.ok(wallet.get(currency.ItemId)>=999999);
   assert.deepEqual(new Map((await store.load(10001)).state.currency),wallet);
   assert.equal(base.Level,state.level);
+  const caps=require("../server/data/EquipmentCaps.json");
+  for (const field of ["TopPartList","MidPartList","BotPartList"]) {
+    assert.ok(base[field].every(entry=>entry.val.Level===15));
+  }
+  for (const {idx,val} of base.Emitters) assert.equal(val.ItemParam,caps.emitterStars[idx]);
+  assert.equal(base.KernInfo.Idx2Kern.length,17);
+  assert.ok(base.KernInfo.Idx2Kern.every(k=>k.val.Star===6 && k.val.Exp===55100));
+  const capped=await store.load(10001);
+  await request("ItemOpr",{itemOpr:1,itemKey:2001});
+  assert.deepEqual(await store.load(10001),capped);
   assert.equal(base.DefaultItems.some(entry=>entry.idx===1196634161),false);
   await request("DailyReward",{dayIdx:1});
   const reward=await store.load(10001);
@@ -122,7 +132,7 @@ test("PostgreSQL migration, concurrent saves and Adventure restart", {skip:!url,
   for(const part of slots) {
     const inventory=new Map(saved[part]);
     for(const [id,item] of state[part]){
-      assert.equal(inventory.get(id)?.Level,item.Level);
+      assert.equal(inventory.get(id)?.Level,15);
       assert.ok(inventory.get(id).Piece>=item.Piece);
     }
   }
@@ -133,6 +143,8 @@ test("PostgreSQL migration, concurrent saves and Adventure restart", {skip:!url,
   assert.equal(resumed.Nodes.find(n=>n.idx===20004).val.Status,3);
   assert.equal(resumed.PlayerStatus.ToyTops[0].val.HP,2317);
   const restored=(await store.load(10001)).state;
+  assert.deepEqual(restored.kerns,saved.kerns);
+  assert.deepEqual(restored.emitterStars,caps.emitterStars);
   assert.equal(restored.level,6);
   assert.equal(restored.exp,335);
   assert.equal(restored.profile.dailyGames,2);
