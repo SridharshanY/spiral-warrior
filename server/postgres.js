@@ -18,7 +18,7 @@ function openStore(connectionString) {
 
   async function load(id) {
     const {rows} = await pool.query(
-      "SELECT revision::text, state FROM spiral_warrior.save_revisions WHERE player_id=$1 ORDER BY revision DESC LIMIT 1", [id]);
+      "SELECT r.revision::text, r.state FROM spiral_warrior.save_revisions r WHERE r.player_id=$1 ORDER BY r.revision DESC LIMIT 1", [id]);
     if (!rows.length || rows[0].state.id !== id) throw Error("Missing player checkpoint");
     return rows[0];
   }

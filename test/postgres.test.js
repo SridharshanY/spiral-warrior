@@ -20,7 +20,7 @@ test("PostgreSQL migration, concurrent saves and Adventure restart", {skip:!url,
   target.pathname = "/"+name;
   const dir = fs.mkdtempSync(path.join(require("node:os").tmpdir(),"sw-db-"));
   const store = openStore(target.href);
-  let child,ws;
+  let child,ws,player;
   async function stop(){
     ws?.close();
     if (child && child.exitCode===null && !child.signalCode) {
@@ -49,7 +49,7 @@ test("PostgreSQL migration, concurrent saves and Adventure restart", {skip:!url,
   assert.ok(["23505","STALE_SAVE"].includes(writes.find(r=>r.status==="rejected").reason.code));
   async function connect(){
     child=spawn(process.execPath,[require.resolve("../server/server")],{
-      env:{...process.env,PORT:"20019",DATABASE_URL:target.href,REQUIRE_DATABASE:"1",SAVE_FILE:"",RESET_SAVE:"0",UNLIMITED_CURRENCY:"0"},
+      env:{...process.env,PORT:"20019",DATABASE_URL:target.href,REQUIRE_DATABASE:"1",SAVE_FILE:"",RESET_SAVE:"0",UNLIMITED_CURRENCY:"1",GRANT_ALL_ITEMS:"1"},
       stdio:["ignore","pipe","inherit"]
     });
     for await (const line of require("node:readline").createInterface({input:child.stdout})) {
@@ -75,13 +75,42 @@ test("PostgreSQL migration, concurrent saves and Adventure restart", {skip:!url,
       ws.onclose=()=>reject(Error("Disconnected"));
       ws.onmessage=e=>{
         const b=Buffer.from(e.data), id=b.readUInt16BE(4);
+        if(id===1)player=PlayerDbDataProto.PlayerDataProto.decode(b.subarray(6));
         if(id===5)map=PlayerDbDataProto.RogueLikeInfoProto.decode(b.subarray(6)).RogueLikeMap;
+        if(id===Logic.ERequestTypes["ESC_"+type])resolve(map);
         if(id===Logic.ERequestTypes.ESC_Login || id===Logic.ERequestTypes.ESC_RogueLikeRet)resolve(map);
       };
       ws.send(packet);
     });
   }
   await connect();
+  const base=player.BaseInfo;
+  const catalog=require("../server/data/Item.json").Items.filter(i=>!i.Delete);
+  for(const [type,field] of [[0,"TopPartList"],[1,"MidPartList"],[2,"BotPartList"],
+    [9,"HeadIcons"],[10,"TrySkin"],[11,"Emitters"],[18,"Expressions"],[26,"HeadFrames"],[27,"Scenes"]]){
+    const expected=catalog.filter(item=>item.itemType===type).map(item=>item.ItemId);
+    assert.deepEqual(new Set(base[field].map(item=>item.idx)),new Set(expected));
+  }
+  const wallet=new Map(base.Currency.map(({idx,val})=>[idx,val]));
+  for(const currency of catalog.filter(i=>[3,4,25].includes(i.itemType)))assert.ok(wallet.get(currency.ItemId)>=999999);
+  assert.deepEqual(new Map((await store.load(10001)).state.currency),wallet);
+  assert.equal(base.Level,state.level);
+  assert.equal(base.DefaultItems.some(entry=>entry.idx===1196634161),false);
+  await request("DailyReward",{dayIdx:1});
+  const reward=await store.load(10001);
+  assert.equal(reward.state.gold,base.Gold+1000);
+  await request("DailyReward",{dayIdx:1});
+  assert.deepEqual(await store.load(10001),reward);
+  await request("ItemOpr",{itemOpr:6,itemKey:2001,param1:1});
+  const race={raceType:5,param1:0,RaceID:1001,boutOpr:Logic.E_BoutOpr.E_RACE_END};
+  await request("BoutOpr",{...race,boutOpr:Logic.E_BoutOpr.E_BOUT_END});
+  assert.equal((await store.load(10001)).state.gold,reward.state.gold);
+  await request("BoutOpr",race);
+  const win=await store.load(10001);
+  await request("BoutOpr",race);
+  assert.deepEqual(await store.load(10001),win);
+  await request("BoutOpr",{...race,RaceID:1002});
+  assert.equal(player.BaseInfo.Level,6);
   const map=await request("RogueLikeEnterMap",{EnterMap:{ChapterId:2,ChapterLevel:1,Seed:112233,costKey:1,InitNode:{Location:3}}});
   const common={chapterId:2,RogueLikeVersion:map.Version};
   const node={Location:20004,Event:{EventId:200073,LocationExports:[220015]}};
@@ -104,6 +133,17 @@ test("PostgreSQL migration, concurrent saves and Adventure restart", {skip:!url,
   assert.equal(resumed.Nodes.find(n=>n.idx===20004).val.Status,3);
   assert.equal(resumed.PlayerStatus.ToyTops[0].val.HP,2317);
   const restored=(await store.load(10001)).state;
+  assert.equal(restored.level,6);
+  assert.equal(restored.exp,335);
+  assert.equal(restored.profile.dailyGames,2);
+  assert.equal(restored.profile.loginDays,1);
+  assert.equal(new Map(restored.earnedItems).get(1279481168),2);
+  await request("BoutOpr",race);
+  assert.deepEqual((await store.load(10001)).state,restored);
+  assert.equal(new Map(restored.topParts).get(2001).CurSkin,1);
+  assert.equal(new Map(restored.dailyRewardDays).get(1),1);
+  assert.deepEqual(restored.earnedItems,saved.earnedItems);
+  assert.deepEqual(restored.currency,saved.currency);
   assert.deepEqual(restored.rogueLevelProcess,[[1,1]]);
   for(const part of slots)assert.deepEqual(restored[part],saved[part]);
   // A concurrent save must block a stale session's give-up before any success reply.
@@ -112,7 +152,17 @@ test("PostgreSQL migration, concurrent saves and Adventure restart", {skip:!url,
   await assert.rejects(request("RogueLikeMiscOpr",{...common,MiscOpr:{OprType:2}}),/Disconnected/);
   assert.equal((await store.load(10001)).state.rogueMap.Version,map.Version);
   let next=await store.load(10002);
-  for(let i=0;i<22;i++)next.revision=await store.checkpoint(next.state,next.revision);
+  // The wire revision is a string, but latest-save ordering must be numeric.
+  assert.ok(Number(next.revision)<10);
+  for(let i=Number(next.revision)+1;i<=100;i++){
+    next.state.exp=i;
+    next.revision=await store.checkpoint(next.state,next.revision);
+    if (i===10 || i===100) {
+      const latest=await store.load(10002);
+      assert.equal(latest.revision,String(i));
+      assert.equal(latest.state.exp,i);
+    }
+  }
   const count=await store.transaction(async db=>db.query(
     "SELECT count(*)::int AS n FROM spiral_warrior.save_revisions WHERE player_id=10002"));
   assert.equal(count.rows[0].n,20);

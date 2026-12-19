@@ -172,7 +172,8 @@ test("Survival advances four stages, settles once and supports repeat entry", {t
   const settled = snapshot();
   assert.equal(JSON.parse(settled).survival,undefined);
   assert.equal(JSON.parse(settled).gold,50400);
-  assert.equal(new Map(JSON.parse(settled).defaultItems).get(1228025907),1);
+  const boxes = snapshot => new Map(JSON.parse(snapshot).defaultItems).get(1228025907) || 0;
+  assert.equal(boxes(settled),boxes(before)+1);
   assert.equal(new Map(JSON.parse(settled).currency).get(1227895094),500);
   await reconnect();
   request(op.E_RACE_END,final);
@@ -187,18 +188,25 @@ test("Survival advances four stages, settles once and supports repeat entry", {t
   assert.equal(history().Lose,1);
   assert.equal(history().Win,1);
   assert.equal(history().FinalRace,1);
-  assert.equal(JSON.parse(snapshot()).gold,50450);
+  const levelBonus = level => require("../server/data/LevelOpen.json").Items
+    .find(row=>row.Id===level).ObtainLimitedItems.find(item=>item.ID===1227894833).Num;
+  assert.equal(JSON.parse(snapshot()).level,6);
+  assert.equal(JSON.parse(snapshot()).exp,335);
+  assert.equal(JSON.parse(snapshot()).gold,50450+levelBonus(5));
   await exchange(start,{param1:1,param2:1},2);
   await exchange(op.E_MPO_REPORT_EQUIPMENT,{RaceStep:1});
   request(op.E_RACE_END,{...endFields,RaceStep:1});
   const [defeat] = await exchange(op.E_RACE_END,{RaceStep:1,param1:0,param2:2});
   assert.ok(defeat.RaceReward,"stage winner determines the result even when the last bout was won");
   assert.equal(history().Lose,2);
-  assert.equal(JSON.parse(snapshot()).gold,50650);
+  assert.equal(JSON.parse(snapshot()).level,7);
+  assert.equal(JSON.parse(snapshot()).gold,50650+levelBonus(5)+levelBonus(6));
   assert.equal(history().Win,1);
   await exchange(start,{param1:1},2);
   await reconnect(0);
-  assert.equal(JSON.parse(snapshot()).gold,50650);
+  assert.equal(JSON.parse(snapshot()).gold,50650+levelBonus(5)+levelBonus(6));
+  assert.equal(JSON.parse(snapshot()).level,7);
+  assert.equal(JSON.parse(snapshot()).exp,535);
   assert.equal(history().Lose,2);
   const health=async ()=>(await fetch("http://"+host+"/health")).json();
   const status = await health();

@@ -1,0 +1,162 @@
+"use strict";
+
+const catalog = require("./data/Item.json").Items.filter((i) => !i.Delete);
+const levels = new Map(require("./data/LevelOpen.json").Items.map((l) => [l.Id, l]));
+const tasks = new Map(require("./data/TaskData.json").Items.map((t) => [t.TaskID, t]));
+const parts = new Map(require("./data/TopPartData.json").Items.map((p) => [p.Id, p]));
+const slots = ["topParts", "midParts", "botParts"];
+const cosmeticFields = new Map([
+  [9, "HeadIcons"],
+  [10, "TrySkin"],
+  [11, "Emitters"],
+  [18, "Expressions"],
+  [26, "HeadFrames"],
+  [27, "Scenes"],
+]);
+const ordinary = new Set([5, 6, 13, 19, 20, 21, 22, 23, 28, 29, 36, 37, 38]);
+const currencies = catalog.filter((i) => i.itemType === 25).map((i) => i.ItemId);
+const byId = new Map(catalog.map((i) => [i.ItemId, i]));
+const unlimited = process.env.UNLIMITED_CURRENCY !== "0";
+const grantAll = process.env.GRANT_ALL_ITEMS !== "0";
+const raceMarks = { 3: 1, 5: 2, 100: 4, 7: 8 };
+
+function refill(s) {
+  if (!unlimited) return;
+  s.gold = Math.max(s.gold, 99999999);
+  s.diamond = Math.max(s.diamond, 9999999);
+  s.mobility = Math.max(s.mobility, 999);
+  s.rogueKeyNum = Math.max(s.rogueKeyNum, 999);
+  s.secretAreaKey = Math.max(s.secretAreaKey, 999);
+  for (const id of [...currencies, 1227894835]) s.currency.set(id, Math.max(s.currency.get(id) || 0, 999999));
+  for (const id of [5000, 1227895088]) s.defaultItems.set(id, Math.max(s.defaultItems.get(id) || 0, 9999));
+}
+
+function login(s, now = Math.floor(Date.now() / 1000)) {
+  s.profile ??= {};
+  s.profile.registered ??= now;
+  const day = Math.floor(now / 86400);
+  if (s.profile.loginDay == null || day > s.profile.loginDay) {
+    s.profile.loginStreak = day === s.profile.loginDay + 1 ? (s.profile.loginStreak || 0) + 1 : 1;
+    s.profile.loginDays = (s.profile.loginDays || 0) + 1;
+    s.profile.loginDay = day;
+    s.profile.dailyGames = 0;
+  }
+  s.profile.lastLogin ??= now;
+  refill(s);
+  if (!grantAll) return;
+  for (const { itemType: t, ItemId: id, maxPile } of catalog) {
+    if (slots[t]) {
+      const map = s[slots[t]];
+      const part = map.get(id) || { Level: 1 };
+      part.Piece = Math.max(part.Piece || 0, 999);
+      map.set(id, part);
+    } else if (cosmeticFields.has(t) || ordinary.has(t) || t === 15 || (t === 7 && id !== 1227894837)) {
+      // Exploration counters and task points are earned, even in free play.
+      if (t === 13 && ((id >= 1196634161 && id <= 1196644440) || id === 1227895603)) continue;
+      const quantity = cosmeticFields.has(t) ? 1 : Math.min(maxPile || 99, 999);
+      s.defaultItems.set(id, Math.max(s.defaultItems.get(id) || 0, quantity));
+      if (t === 10) {
+        const key = Math.floor(id / 100);
+        const part = s[slots[parts.get(key)?.location]]?.get(key);
+        if (part) part.Skin = (part.Skin || 0) | (1 << (id % 100));
+      }
+    }
+  }
+}
+
+function inventory(s) {
+  const data = { DefaultItems: [] };
+  const kernels = [];
+  for (const [idx, count] of s.defaultItems) {
+    const type = byId.get(idx)?.itemType;
+    const field = cosmeticFields.get(type);
+    if (field && count > 0) {
+      const val = type === 11 ? { KeepOverTime: 0, CanUseTimes: 0, ItemParam: 1 } : { TryOverTime: 0 };
+      (data[field] ??= []).push({ idx, val });
+    } else if (type === 15) {
+      kernels.push({ idx, val: { Star2Num: [{ idx: 1, val: count }] } });
+    } else data.DefaultItems.push({ idx, val: count });
+  }
+  if (kernels.length) data.KernInfo = { KernId2Init: kernels };
+  data.Emitters ??= [{ idx: 1396846640, val: { KeepOverTime: 0, CanUseTimes: 0, ItemParam: 1 } }];
+  return data;
+}
+
+function levelTasks(s) {
+  return (levels.get(s.level)?.LevelTasks || []).map((id) => tasks.get(id)).filter(Boolean);
+}
+
+function progress(s, condition, amount = 1, race = 0) {
+  s.taskProgress ??= new Map();
+  let changed = false;
+  for (const task of levelTasks(s)) {
+    if (task.condition !== condition) continue;
+    if (task.RaceMarks && !(task.RaceMarks & raceMarks[race])) continue;
+    if (task.RLChapter && task.RLChapter !== s.rogueMap?.ChapterId) continue;
+    if (task.RLLevel && task.RLLevel !== s.rogueMap?.ChapterLevel) continue;
+    if ((condition === 0 || condition === 39) && task.tendency !== 4) {
+      const lineup = s.lineups.get(s.mainToytop) || s.lineups.get(1);
+      if (!lineup?.ToyTops.some((top) => parts.get(top.val.Top)?.tendency === task.tendency)) continue;
+    }
+    const key = task.TaskID;
+    const previous = s.taskProgress.get(key) || 0;
+    const next = Math.min(task.maxProcess, previous + amount);
+    if (next !== previous) {
+      s.taskProgress.set(key, next);
+      changed = true;
+    }
+  }
+  return changed;
+}
+
+function updateLevel(s, grant) {
+  s.taskProgress ??= new Map();
+  const current = levelTasks(s);
+  for (const task of current) {
+    let count;
+    if (task.condition === 23) {
+      count = 0;
+      for (const [i, slot] of slots.entries()) {
+        if (task.Location !== 3 && task.Location !== i) continue;
+        for (const [id, part] of s[slot]) {
+          const row = parts.get(id);
+          if (
+            part.Level >= task.Param &&
+            (!task.Rarity || row?.rarity === task.Rarity) &&
+            (task.tendency === 4 || row?.tendency === task.tendency)
+          )
+            count++;
+        }
+      }
+    } else if (task.condition === 24) {
+      count = [...s.defaultItems.keys()].filter((id) => byId.get(id)?.itemType === 11).length;
+    } else if (task.condition === 45) count = s.pveProcess;
+    if (count != null) s.taskProgress.set(task.TaskID, Math.min(count, task.maxProcess));
+  }
+  const row = levels.get(s.level);
+  const done = current.filter((t) => s.taskProgress.get(t.TaskID) >= t.maxProcess);
+  if (row?.lvUp_TaskNum && done.length >= row.lvUp_TaskNum && levels.has(s.level + 1)) {
+    s.level++;
+    s.exp = Math.max(s.exp, row.maxExp);
+    for (const item of row.ObtainLimitedItems || []) grant(item.ID, item.Num);
+  }
+}
+
+function taskLists(s) {
+  const groups = new Map();
+  for (const id of new Set([...levelTasks(s).map((t) => t.TaskID), ...s.claimedTasks.keys()])) {
+    const t = tasks.get(id);
+    if (!t) continue;
+    if (!groups.has(t.taskType)) groups.set(t.taskType, []);
+    const claimed = s.claimedTasks.has(id);
+    const value = claimed ? t.maxProcess : s.taskProgress?.get(id) || 0;
+    groups
+      .get(t.taskType)
+      .push({
+        idx: id,
+        val: { TaskProcess: value, TaskStatus: claimed ? 3 : value >= t.maxProcess ? 2 : 1 },
+      });
+  }
+  return [...groups].map(([idx, Tasks]) => ({ idx, val: { Tasks } }));
+}
+module.exports = { login, inventory, refill, progress, updateLevel, taskLists };

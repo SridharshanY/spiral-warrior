@@ -23,3 +23,11 @@ The server retains the latest 20 save revisions per player. These can span only 
 ## Tests
 
 Run `npm test` with Node 22.4 or newer. The PostgreSQL test requires `TEST_POSTGRES_URL` pointing to a disposable local PostgreSQL instance at 127.0.0.1 with permission to create databases. It creates and drops its own uniquely named test database. The file-based tests clear the inherited database connection.
+
+## Free play
+
+Game login grants active catalog parts, skins, emitters, cosmetics and supplies by default. Existing upgrades, selected equipment and balances above the refill amounts are retained. Deleted items, internal placeholders, paid pass status, earned progression counters and chapter clears are excluded. Set `GRANT_ALL_ITEMS=0` to stop future grants. This does not remove items already saved.
+
+The default currency floors are 99,999,999 gold, 9,999,999 diamonds, 999,999 for other catalog currencies, 999 for energy and keys, and 9,999 for draw and challenge tickets. Set `UNLIMITED_CURRENCY=0` to stop currency refills. Disable both settings to test normal spending from an existing save.
+
+Player revisions include the inventory, wallet, profile, selected equipment, daily login counters, task progress, earned item totals, claimed rewards, race history and Adventure state. Earned totals begin with this release. Free login grants do not add to them. The server uses the level table's task count for advancement and adds the listed rewards once on promotion. Client-only features and modes without server handlers still require restoration.

@@ -4,6 +4,7 @@
  * - WebSocket Protobuf game server on port 20001
  * JSON saves for local play, PostgreSQL when DATABASE_URL is configured.
  */
+const progression = require("./progression");
 const http = require("http");
 const fs = require("fs");
 const path = require("path");
@@ -222,6 +223,9 @@ function serializePlayerState(st) {
     id: st.id,
     nickName: st.nickName,
     level: st.level,
+    profile: st.profile || {},
+    taskProgress: Array.from(st.taskProgress || []),
+    earnedItems: Array.from(st.earnedItems || []),
     diamond: st.diamond,
     gold: st.gold,
     mobility: st.mobility,
@@ -278,6 +282,9 @@ function deserializePlayerState(raw) {
     id: raw.id ?? def.id,
     nickName: raw.nickName ?? def.nickName,
     level: raw.level ?? def.level,
+    profile: raw.profile || {},
+    taskProgress: new Map(raw.taskProgress || []),
+    earnedItems: new Map(raw.earnedItems || []),
     diamond: raw.diamond ?? def.diamond,
     gold: raw.gold ?? def.gold,
     mobility: raw.mobility ?? def.mobility,
@@ -377,6 +384,8 @@ const pvpQueue = new Map(); // raceType -> [{ socket, playerId }]
 const activePvpMatches = new Map(); // socket -> { opponentSocket, raceType, chair }
 
 function savePlayerState(target = playerState) {
+  progression.refill(target);
+  if (target === playerState) progression.updateLevel(target,grantItem);
   if (store) {
     if (!batch || batch.id !== target.id) throw Error("Unexpected player write");
     batch.dirty = true;
@@ -439,7 +448,8 @@ function getPlayerState(playerId = 10001) {
   return playersById.get(playerId);
 }
 
-let playerState = store ? null : getPlayerState(10001);
+let playerState = null;
+if (!store) playerState = getPlayerState(10001);
 const revisions = new Map();
 let batch = null;
 let pending = Promise.resolve();
@@ -541,6 +551,9 @@ function openBoxLeaves(boxId, depth = 0) {
 
 function grantItem(id, num) {
   if (!id || !num) return;
+  // Track actual grants independently of the free-play refill.
+  const earned = playerState.earnedItems ??= new Map();
+  earned.set(id,(earned.get(id) || 0) + num);
   const meta = itemById.get(id);
   if (id === 1227894833 || meta?.itemType === 3) {
     playerState.gold += num;
@@ -552,6 +565,7 @@ function grantItem(id, num) {
   }
   const partMap = getPartMapForId(id);
   if (partMap) {
+    progression.progress(playerState,16,num);
     const cur = partMap.get(id);
     if (cur) {
       cur.Piece += num;
@@ -560,7 +574,7 @@ function grantItem(id, num) {
     }
     return;
   }
-  if (meta?.itemType === 7) {
+  if (id === 1227894837) {
     playerState.exp += num;
     return;
   }
@@ -712,30 +726,9 @@ function encodeAllStaticShop() {
   }).finish();
 }
 
-function ensureUnlimitedCurrency(st = playerState) {
-  if (!UNLIMITED_CURRENCY || !st) return;
-  st.gold = Math.max(st.gold || 0, 99999999);
-  st.diamond = Math.max(st.diamond || 0, 9999999);
-  st.mobility = Math.max(st.mobility || 0, 999);
-  st.rogueKeyNum = Math.max(st.rogueKeyNum ?? 0, 999);
-  st.secretAreaKey = Math.max(st.secretAreaKey ?? 0, 999);
-  if (st.currency) {
-    st.currency.set(1129656369, Math.max(st.currency.get(1129656369) || 0, 999999));
-    st.currency.set(1227894835, Math.max(st.currency.get(1227894835) || 0, 999999));
-    for (const [k, v] of st.currency.entries()) {
-      if (k !== 1227894833 && k !== 1227894834 && v < 999999) {
-        st.currency.set(k, 999999);
-      }
-    }
-  }
-  if (st.defaultItems) {
-    st.defaultItems.set(5000, Math.max(st.defaultItems.get(5000) || 0, 9999));
-  }
-}
-
 function encodeCurrentPlayerData() {
   recoverEnergyAndKeys();
-  ensureUnlimitedCurrency(playerState);
+  progression.refill(playerState);
   syncWallet(playerState);
   const now = Math.floor(Date.now() / 1000);
   return PlayerDbDataProto.PlayerDataProto.encode({
@@ -751,18 +744,27 @@ function encodeCurrentPlayerData() {
       TopPartList: Array.from(playerState.topParts.entries()).map(([idx, val]) => ({ idx, val })),
       MidPartList: Array.from(playerState.midParts.entries()).map(([idx, val]) => ({ idx, val })),
       BotPartList: Array.from(playerState.botParts.entries()).map(([idx, val]) => ({ idx, val })),
-      DefaultItems: Array.from(playerState.defaultItems.entries()).map(([idx, val]) => ({ idx, val })),
+      ...progression.inventory(playerState),
       Currency: Array.from(playerState.currency.entries()).map(([idx, val]) => ({ idx, val })),
-      Emitters: [{ idx: 1396846640, val: { KeepOverTime: 0, CanUseTimes: 0, ItemParam: 1 } }],
+      HeadIcon: playerState.profile?.HeadIcon,
+      HeadFrame: playerState.profile?.HeadFrame,
+      BubbleFrame: playerState.profile?.BubbleFrame,
+      PlayerCard: playerState.profile?.PlayerCard,
+      CurScene: playerState.profile?.CurScene,
+      Language: playerState.profile?.Language,
+      Power: playerState.profile?.Power,
       Lineups: Array.from(playerState.lineups.entries()).map(([idx, val]) => ({ idx, val })),
-      LastLoginTime: now,
-      RegisterTime: now,
+      LastLoginTime: playerState.profile?.lastLogin || now,
+      RegisterTime: playerState.profile?.registered || now,
       ClientType: 1,
       TaskExchangeRet: Array.from(playerState.claimedExchanges.entries()).map(([idx, val]) => ({ idx, val })),
     },
+    DBTaskLists: progression.taskLists(playerState),
     Daily: {
       LastUpdateTimestamp: now,
-      PlayGameTimes: 0,
+      LoginDays: playerState.profile?.loginDays || 1,
+      ContinueLoginDays: playerState.profile?.loginStreak || 1,
+      PlayGameTimes: playerState.profile?.dailyGames || 0,
       ExchangeKeyByADTimes: playerState.exchangeKeyByADTimes || 0,
       ShopPageRefreshTimes: Array.from(playerState.shopPageRefreshTimes.entries()).map(([idx, val]) => ({ idx, val })),
     },
@@ -1389,6 +1391,12 @@ function handleGamePacket(socket, packet) {
       generateDailyShop();
       savePlayerState();
     }
+    // Preserve the previous backup when a reconnect changes no gameplay data.
+    const beforeLogin = JSON.stringify(serializePlayerState(playerState));
+    progression.login(playerState);
+    const loginChanged = beforeLogin !== JSON.stringify(serializePlayerState(playerState));
+    if (!req.reLoginKey) playerState.profile.lastLogin = Math.floor(Date.now()/1000);
+    if (loginChanged || (store && !req.reLoginKey)) savePlayerState();
     console.log(`[WS] LoginNode id=${pid}`);
 
     // Sync initial player blobs 1..8
@@ -1437,6 +1445,20 @@ function handleGamePacket(socket, packet) {
   if (protoId === Logic.ERequestTypes.ECS_ItemOpr) {
     const req = Logic.CS_ItemOpr.decode(body);
     console.log("[WS] ItemOpr:", JSON.stringify(req));
+    if (req.itemOpr === 6) {
+      const part = getPartMapForId(req.itemKey)?.get(req.itemKey);
+      const index = req.param1;
+      const allowed = part && index >= 0 && index < 31 && (!index || (part.Skin & (1 << index)));
+      if (allowed) {
+        part.CurSkin = index;
+        savePlayerState();
+        sendGameMsg(socket,1,encodeCurrentPlayerData());
+      }
+      sendGameMsg(socket, Logic.ERequestTypes.ESC_ItemOpr, Logic.SC_ItemOpr.encode({
+        itemOprRet:allowed ? 16 : 1, itemKey:req.itemKey
+      }).finish());
+      return;
+    }
     if (req.itemOpr === 1) {
       const part = playerState.topParts.get(req.itemKey) || playerState.midParts.get(req.itemKey) || playerState.botParts.get(req.itemKey);
       if (part) {
@@ -1468,8 +1490,14 @@ function handleGamePacket(socket, packet) {
       playerState.shopPageRefreshTimes.set(page, (playerState.shopPageRefreshTimes.get(page) || 0) + 1);
       sendGameMsg(socket, 2, buildStarterPlayerInfo());
       dirty = true;
-    } else if (req.OprType === 1 && req.strParam) {
-      dirty = true;
+    } else if ([1,2,21,24,25].includes(req.OprType)) {
+      const type = itemById.get(req.iParam)?.itemType;
+      const field = ({1:"HeadIcon",2:"Language",21:"Power",24:({26:"HeadFrame",37:"BubbleFrame",38:"PlayerCard"})[type],25:"CurScene"})[req.OprType];
+      const value = req.OprType === 1 ? req.strParam || String(req.iParam) : req.iParam;
+      if (field && playerState.profile[field] !== value) {
+        playerState.profile[field] = value;
+        dirty = true;
+      }
     } else if ([7, 8, 9, 10, 12].includes(req.OprType)) {
       const lIdx = req.iParam || 1;
       const lp = req.byParam && req.byParam.length ? PlayerDbDataProto.LineupProto.decode(req.byParam) : {};
@@ -1556,6 +1584,7 @@ function handleGamePacket(socket, packet) {
       return;
     }
     if (req.boutOpr === 10 || req.boutOpr === 11) {
+      if (progression.progress(playerState,39,1,rt)) savePlayerState();
       // Check if another real player is queued for live PvP
       if (!pvpQueue.has(rt)) pvpQueue.set(rt, []);
       const q = pvpQueue.get(rt);
@@ -1576,8 +1605,8 @@ function handleGamePacket(socket, packet) {
       sendGameMsg(socket, Logic.ERequestTypes.ESC_BoutOpr, Logic.SC_BoutOpr.encode({ boutOpr: req.boutOpr }).finish());
       return;
     }
-    // Survival returns to top selection between bouts. Only settle at race end.
-    if (rt === Logic.E_RaceType.MPO_RACE && req.boutOpr === Logic.E_BoutOpr.E_BOUT_END) {
+    // Individual bouts can belong to the same race. Only settle the final result.
+    if (req.boutOpr === op.E_BOUT_END) {
       sendBout(socket, req.boutOpr, {WinChair: req.param2});
       return;
     }
@@ -1598,7 +1627,17 @@ function handleGamePacket(socket, packet) {
       clearSurvival(socket);
       delete playerState.survival;
     }
-    if (early || req.boutOpr === 14 || req.boutOpr === 13) {
+    if (early || req.boutOpr === op.E_RACE_END) {
+      if (!mpo && Number(req.RaceID)) {
+        const key = rt + ":" + req.RaceID;
+        const recent = playerState.profile.settledRaces ??= [];
+        if (recent.includes(key)) {
+          sendBout(socket,op.E_RACE_END,{WinChair:req.param1 || 0});
+          return;
+        }
+        recent.push(key);
+        if (recent.length > 100) recent.shift();
+      }
       const won = mpo ? !early && req.param2 === 0 : (req.param1 || 0) === 0;
       const tier = run && survivalRewards.get(run.level)?.find(row =>
         row.minParam <= run.step && run.step <= row.maxParam);
@@ -1621,6 +1660,8 @@ function handleGamePacket(socket, packet) {
         rh.StreakWinning = 0;
       }
       playerState.raceHistory.set(rt, rh);
+      playerState.profile.dailyGames = (playerState.profile.dailyGames||0)+1;
+      progression.progress(playerState,0,1,rt);
       savePlayerState();
       sendGameMsg(socket, 1, encodeCurrentPlayerData());
       sendGameMsg(
@@ -1679,6 +1720,7 @@ function handleGamePacket(socket, packet) {
         return;
       }
       playerState.gold -= totalCost;
+      progression.progress(playerState,20,totalCost);
     } else if (req.costType === 3 && item.Worth) {
       const wId = item.Worth.ID;
       const curAmt = playerState.defaultItems.get(wId) || playerState.currency.get(wId) || 0;
@@ -1710,6 +1752,7 @@ function handleGamePacket(socket, packet) {
     }
 
     console.log(`[WS] ShopOpr OK: good=${item.Id} x${num} cost=${totalCost}(type=${req.costType}) -> gold=${playerState.gold} diamond=${playerState.diamond} tickets=${playerState.defaultItems.get(5000)}`);
+    progression.progress(playerState,19,num);
     savePlayerState();
     sendGameMsg(socket, 1, encodeCurrentPlayerData());
     sendGameMsg(
@@ -1754,6 +1797,8 @@ function handleGamePacket(socket, packet) {
       else playerState.currency.set(costId, have - totalCost);
     }
 
+    if (costId === 1227894833) progression.progress(playerState,20,totalCost);
+    progression.progress(playerState,9,times);
     playerState.costRecord.set(costId, (playerState.costRecord.get(costId) || 0) + totalCost);
     if (!playerState.lotteries.has(pool.LotteryId)) {
       playerState.lotteries.set(pool.LotteryId, { Allowance: 0, rarityTimes: new Map() });
@@ -1956,7 +2001,9 @@ function handleGamePacket(socket, packet) {
     const req = Logic.CS_TaskOpr.decode(body);
     console.log("[WS] TaskOpr:", JSON.stringify(req));
     const task = taskById.get(req.TaskID);
-    if (task && !playerState.claimedTasks.has(req.TaskID)) {
+    const ret = Logic.E_TaskOprRet;
+    const eligible = task && (task.taskType !== 2 || playerState.taskProgress?.get(req.TaskID) >= task.maxProcess);
+    if (eligible && !playerState.claimedTasks.has(req.TaskID)) {
       playerState.claimedTasks.set(req.TaskID, 1);
       const { directInfos, boxList } = grantRewardsList(task.RewardList);
       savePlayerState();
@@ -1972,7 +2019,9 @@ function handleGamePacket(socket, packet) {
         }).finish()
       );
     }
-    sendGameMsg(socket, Logic.ERequestTypes.ESC_TaskOpr, Logic.SC_TaskOpr.encode({ TaskOprRet: 11, TaskID: req.TaskID }).finish());
+    const code = !task ? ret.E_TASK_OPR_RET_INVALID_TASK : eligible
+      ? ret.E_TASK_OPR_RET_GETREWARD_OK : ret.E_TASK_OPR_RET_ERROR_STATUS;
+    sendGameMsg(socket, Logic.ERequestTypes.ESC_TaskOpr, Logic.SC_TaskOpr.encode({ TaskOprRet: code, TaskID: req.TaskID }).finish());
     return;
   }
 
@@ -2134,6 +2183,7 @@ function handleGamePacket(socket, packet) {
       PlayerStatus: buildRoguePlayerStatus(em.InitToyTops || [], em.InitNode?.Location || 0),
       Nodes: em.InitNode ? [{ idx: em.InitNode.Location, val: { Status: 3, Event: toRogueLikeEventProto(em.InitNode.Event) } }] : [],
     };
+    progression.progress(playerState,30);
     savePlayerState();
     sendGameMsg(socket, 1, encodeCurrentPlayerData());
     sendGameMsg(socket, 5, encodeRogueLikeInfo());
@@ -2415,6 +2465,9 @@ function handleGamePacket(socket, packet) {
       if (exploreRewards.length) grantRewardsList(exploreRewards);
     }
 
+    if (!statusOnly && nextStatus === 3 && prevStatus !== 3 && [1,2,5,8].includes(eventMeta?.EventType)) {
+      progression.progress(playerState,({1:32,2:33,5:29,8:34})[eventMeta.EventType]);
+    }
     if (clearMap && playerState.rogueMap?.ChapterId) {
       const clearedChId = playerState.rogueMap.ChapterId;
       const clearedChLv = playerState.rogueMap.ChapterLevel || 1;
