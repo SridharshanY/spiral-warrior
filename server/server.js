@@ -1046,7 +1046,12 @@ const httpServer = http.createServer((req, res) => {
 
   if (url.pathname === "/health") {
     res.writeHead(200, { "Content-Type": "application/json" });
-    res.end(JSON.stringify({ ok: true, loadedPlayers: playersById.size, uptime: Math.floor(process.uptime()), adventureResume: true, lastUnhandledProto }));
+    res.end(JSON.stringify({
+      ok: true, loadedPlayers: playersById.size, uptime: Math.floor(process.uptime()),
+      adventureResume: true, lastUnhandledProto,
+      revision: process.env.RENDER_GIT_COMMIT || null,
+      survivalCheckpoints: true,
+    }));
     return;
   }
 
@@ -1117,7 +1122,7 @@ const httpServer = http.createServer((req, res) => {
 
   if (url.pathname.endsWith(".txt")) {
     res.writeHead(200, { "Content-Type": "text/plain; charset=utf-8" });
-    res.end("Spiral Warrior Local Private Server\nConnected to 127.0.0.1:20000 / ws://127.0.0.1:20001");
+    res.end("Spiral Warrior\nSurvival Mode is available. Keep the app open during a match so it can reconnect after a brief interruption.");
     return;
   }
 
