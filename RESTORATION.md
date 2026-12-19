@@ -4,19 +4,35 @@ Target the global Android client 1.1.0.96, version code 153. The release goal is
 
 ## Current position · 19 December 2026
 
-Mobile 2.0.0-rc1 uses Android version code 154. Its game content and protocol remain at 1.1.0.96. The [release record](CHANGELOG.md) distinguishes the local server changes from the mobile APK.
+Mobile 2.0.0-rc1 uses Android version code 154. Its game content and protocol remain at 1.1.0.96. The [release record](CHANGELOG.md) distinguishes the deployed server changes from the mobile APK.
+
+### Deployment record
+
+| Component | Status | Evidence |
+| --- | --- | --- |
+| Server | Live on Render | [204c621](https://github.com/SridharshanY/spiral-warrior/commit/204c621b4d5f5ed7820906fcc8393f083525b53a) includes the Survival changes in 0805104. The [health endpoint](https://spiral-warrior.onrender.com/health) reported the full revision and enabled Adventure resume and Survival checkpoints. |
+| GitHub | Published | The annotated tag [mobile-v2.0.0-rc1](https://github.com/SridharshanY/spiral-warrior/tree/mobile-v2.0.0-rc1) identifies the mobile build record at bf98d1a. The server revision is separate. APKs and signing keys remain outside Git. |
+| Routing | Passed on Render | The announcement no longer advertises localhost. Area 6001 returned the HTTPS Render address. A secure WebSocket opened successfully. |
+| Survival | Cloud protocol check passed | One new QA account logged in, entered a three-player match and reported equipment. After disconnect and reconnect, the race bytes matched. An intermediate loss and elimination produced one recorded loss and a cleared checkpoint on fresh login. This did not exercise a server replacement or physical phone. |
+| Client | Emulator verified | V2 upgraded in place from 153 to 154. The release archive, CDN assets, native alignment, reconnect check and all three server tests passed. A physical phone update remains outside this deployment. |
+
+Recheck this deployment from the repository root with Node 24. The command uses read-only requests and a WebSocket handshake. Pass the server SHA explicitly when documentation advances main.
+
+```powershell
+node tools/check-deployment.js 204c621b4d5f5ed7820906fcc8393f083525b53a
+```
 
 | Area | Evidence | Remaining check |
 | --- | --- | --- |
 | Client | Previous builds passed archive checks for 11,899 entries and 4,215 CDN assets. The local APK reached Home. | Reproduce from a clean checkout with supplied inputs. Verify the mobile build independently. |
-| Adventure | The first resume fix reached Render in 7bdc12b. The extended local test covers retries, HP updates, restarts and stale give-up requests. | The latest changes remain local. Verify a real battle on the emulator and a cloud reconnect. |
+| Adventure | Render includes the resume fix. The extended local test covers retries, HP updates, restarts and stale give-up requests. | Verify an Adventure battle and reconnect on the deployed service with an isolated account. |
 | Audio | 82 Japanese clips decoded with nonzero signal. | Hear character lines during combat and match each trigger to playback evidence. |
 | Protocol | 67 ECS requests, 33 direct dispatch branches, 34 requiring review. GlobalAllTaskDetail currently sends an empty result. | Classify every request and operation. A branch count cannot measure gameplay completion. |
 | Saves | Local JSON saves survive a process restart in the test. | Prove cloud storage survives replacement of the server instance and restore a backup. |
 
 ## Next work session
 
-Forestia Normal was cleared locally on 18 December 2026. Start the latest server on a separate copy of the saved pre-boss checkpoint to verify the new item drop handling. Check the repair station on a fresh node because older saves do not record which top received an upgrade. Confirm Siderium opens after a server restart. Use the cases below for regression testing.
+First verify a backup and restore on staging before any further production replacement. Cloud reconnects passed within one running instance. The durability of existing saves across an instance replacement is unknown. Then compare the Forestia pre-boss checkpoint with the four expected drops, check the repair station on a fresh node and confirm Siderium opens after restart. Forestia Normal was cleared locally on 18 December 2026.
 
 1. Run the checks below and capture the revision. Keep local APK commits separate from server releases. Check branch status and preserve uncommitted work.
 2. Run the updated server with a disposable save. Confirm the emulator uses that server. Record the chapter, difficulty, seed, version, current node, HP, keys, rewards and completed nodes before battle.
@@ -39,7 +55,7 @@ Each row is a goal. Work in dependency order. Audio and build verification can p
 | G6 · Multiplayer and community | G1, G3 | Pending | Use independent accounts to test matchmaking, synchronized outcomes, reconnects, friends, chat, clubs, roles, contributions, wishes and club competition. Verify permission boundaries, moderation and persistence. |
 | G7 · Audio and client stability | G0 baseline checks | Partial | Map all voice clips to triggers, test combat with effects enabled and muted, and verify volume, music, interruptions and resume. Resolve the malformed CometService endpoint. Check cold start, loading, network loss and background recovery for crashes and retry loops. |
 | G8 · Coverage and parity review | G2–G7 | Pending | Reconcile all request types, operation variants, menus and content tables with evidence. Replace empty success responses. Classify unused, developer-only and retired integrations separately. Record any visible differences and obtain agreement on substitutions. |
-| G9 · Release and preservation | G0–G8 | Pending | Pass the release checklist below, tag the verified revision, archive permitted inputs and checksums, and perform a clean restore using the runbook. |
+| G9 · Release and preservation | G0–G8 | Partial | Server deployed and mobile RC tagged. Pass the remaining release checks below, archive permitted inputs and checksums, and perform a clean restore using the runbook. |
 
 ## Local recovery checks
 
@@ -103,7 +119,7 @@ Copy this row for each case into the release log. Keep access tokens, device ide
 
 Use spiral_warrior_mobile_v2.apk for the existing Render endpoint or spiral_warrior_16k_local.apk with ADB reverse on 20000 and 20001. Both preserve the supplied package ID and target SDK 30. These are sideload builds. API 37 runtime tests do not establish Play publishing eligibility.
 
-On 19 Dec 2026 the mobile APK installed in place on SpiralWarrior (Android 17, 4096 byte pages) and reached the Enter screen with no reverse mappings. The installed SHA-256 matched `35bce0d92fedfdb5d8806fd1a88790a4564fc91b555507aebb72ab110774aa8d`. A temporary System UI warning cleared after selecting Wait. The announcement shows a hardcoded loopback address even though the mobile configuration points to Render. No cloud account login was performed. See scratch/android17-4k-mobile.png.
+On 19 Dec 2026 the mobile APK installed in place on SpiralWarrior (Android 17, 4096 byte pages) and reached the Enter screen with no reverse mappings. The installed SHA-256 matched `35bce0d92fedfdb5d8806fd1a88790a4564fc91b555507aebb72ab110774aa8d`. A temporary System UI warning cleared after selecting Wait. The old announcement showed a loopback address. Server revision 204c621 corrected it. This emulator check stopped before cloud login. See scratch/android17-4k-mobile.png.
 
 The original ARM64 libraries had 64 KB LOAD alignment but 4 KB GNU RELRO boundaries. ZIP alignment alone and the manifest compatibility option both failed to load the engine on the 16 KB image. The packaging tool accepts only the inspected library hashes. It shifts ELF sections and relocation addresses while preserving executable sections and the complete protected ranges. Prefer a native source rebuild when available.
 
@@ -163,6 +179,9 @@ Survival still uses a simulated bracket. The provisional timers allow 60 seconds
 Mark a goal verified only after every applicable exit test passes on its target environment. Reopen it on regression. Prioritize lost saves, crashes and blocked progression before balance and presentation issues.
 
 ## Release checklist
+
+- [x] Publish the mobile RC tag and deploy the server revision. Verify live health, routing, login, Survival reconnect and result persistence across login on a QA account.
+- [ ] Confirm persistent storage, staging restore and an end-to-end mobile cloud battle before signing off on full restoration.
 
 - [ ] Record every player-facing feature as verified, missing, partial or an explicitly accepted substitute. No unexplained gaps, blocked progression, reproducible crashes, duplicate payouts or data loss remain.
 - [ ] Run a fresh account from tutorial through endgame and repeat representative paths on an upgraded save. Verify the local and cloud builds on the emulator and an authorized physical device.

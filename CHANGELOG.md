@@ -10,18 +10,19 @@
 - Aligned both supplied ARM64 libraries and their read-only segments for Android 17 devices with 16 KB pages. Preserved the native executable sections and voice assets.
 - Retained the package ID, existing signing identity, target SDK 30 and Render endpoint. The release candidate changes only the manifest inside the tested 16 KB mobile archive.
 
-### Local server changes in 0805104
+### Server changes in 0805104, deployed with 204c621
 
 - Restored Survival entry, equipment selection, three-player bouts, four simulated stages, completion rewards and repeat entry.
 - Added active-session checkpoints, corrected round scoring, and prevented repeat settlement. Health checks retain the last unhandled request ID.
-- Added tests for Survival, server restarts and reconnect handling. These server changes have not been deployed to Render.
+- Added tests for Survival, server restarts and reconnect handling. Render now reports the deployed revision and sends an announcement without the misleading loopback address.
+- Verified the live server revision, HTTPS area routing and secure WebSocket. A new cloud QA account recovered the same Survival race after reconnect and retained a single loss after elimination and fresh login.
 
 ### Verification and remaining work
 
 - The visible SpiralWarrior emulator on Android 17 with 4 KB pages accepted the in-place update from 153 to 154. The install timestamp and existing user name were preserved. The installed APK hash matched the release file.
 - The local 16 KB base build completed two Survival bouts, recorded a loss, granted 50 gold and returned Home on Android 17. The mobile release candidate has not been tested on a physical phone or through a cloud battle.
 - All three server tests and the client reconnect check passed. The APK passed archive and native alignment checks. All 11,899 entries were compared with the base mobile APK and all 4,215 CDN assets were verified.
-- Open issues include cold-start tournament recovery, entry costs, daily limits, simulated losing rank, the CometService error and the misleading loopback address in the server announcement.
+- Open issues include cold-start tournament recovery, entry costs, daily limits, simulated losing rank, the CometService error and cloud save durability across instance replacement.
 
 ### Rebuild and traceability
 
