@@ -183,7 +183,8 @@ Mark a goal verified only after every applicable exit test passes on its target 
 
 - [x] Publish the mobile RC tag and deploy the server revision. Verify live health, routing, login, Survival reconnect and result persistence across login on a QA account.
 - [x] 19 Dec 2026. Local PostgreSQL passed transactional import, rollback, concurrent registration, stale-write rejection, Siderium battle and restart with inventory intact. Neon production schema dry run rolled back successfully. See [save migration](SAVE_MIGRATION.md).
-- [x] 19 Dec 2026. Owner approved a fresh start. Initialized Neon production with player 10001 at revision 1. Verified 10 parts per slot and no cleared chapters by reading back the committed row. Render cutover pending.
+- [x] 19 Dec 2026. Owner approved a fresh start. Initialized Neon production with player 10001 at revision 1. Verified 10 parts per slot and no cleared chapters by reading back the committed row.
+- [x] Render deployed `e5661d1` with PostgreSQL. QA player 10002 simulated a Siderium win via WebSocket and reconnected with node 20004 completed and 2317 HP. Neon confirmed revision 6, map version 282964009. Player 10001 remained at revision 1. The live test covered reconnect only. Process restart was tested locally.
 - [ ] Confirm persistent storage, staging restore and an end-to-end mobile cloud battle before signing off on full restoration.
 
 - [ ] Record every player-facing feature as verified, missing, partial or an explicitly accepted substitute. No unexplained gaps, blocked progression, reproducible crashes, duplicate payouts or data loss remain.

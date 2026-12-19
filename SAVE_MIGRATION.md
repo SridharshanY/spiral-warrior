@@ -1,8 +1,8 @@
 # PostgreSQL player saves
 
-The live Render service still uses files. A restart or deploy can remove those files. The repository's bundled save is an old Prologue fixture. The emulator checkpoints belong to QA. Neither is a verified mobile backup.
+Render revision `e5661d1` uses Neon PostgreSQL. The repository's bundled save is an old Prologue fixture. The emulator checkpoints belong to QA. Neither is a verified mobile backup.
 
-On 19 Dec 2026 the owner chose a fresh start. Neon production database `neondb` was initialized with the server defaults for player 10001, revision 1, three login aliases, 10 parts per slot and no cleared chapters. Do not run the import on this initialized branch. The import instructions below apply to empty databases only. The outstanding live step is to configure Render and deploy the database-enabled server.
+On 19 Dec 2026 the owner chose a fresh start. Neon production database `neondb` was initialized with the server defaults for player 10001, revision 1, three login aliases, 10 parts per slot and no cleared chapters. Do not run the import on this initialized branch. The import instructions below apply to empty databases only. QA player 10002 verified a separate live save after deployment.
 
 ## Before switching
 
