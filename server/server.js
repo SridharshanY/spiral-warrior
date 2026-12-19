@@ -77,6 +77,21 @@ const ROGUE_EVENT_TYPE_NAME = {
 };
 const luckyCards = loadTable("LuckyCard");
 const robots = loadTable("Robot");
+const survivalRewards = loadTable("RaceReward").filter(row => row.RaceType === Logic.E_RaceType.MPO_RACE);
+// The client indexes ToyTopList by part ID. A repeated ID erases a part
+// from an earlier slot and crashes dealPartKernAndTalent during scene load.
+const survivalRobots = robots.filter(robot => {
+  const seen = new Set();
+  return [robot.toytop1, robot.toytop2, robot.toytop3].every(top => {
+    if (top?.partArray?.length !== 3) return false;
+    const slots = top.partArray.map(({id}) => {
+      if (seen.has(id)) return -1;
+      seen.add(id);
+      return topPartById.get(id)?.location;
+    });
+    return slots.sort().join(",") === "0,1,2";
+  });
+});
 const chanceByBox = new Map();
 for (const row of loadTable("Chance")) {
   if (!chanceByBox.has(row.BoxID)) chanceByBox.set(row.BoxID, []);
@@ -239,6 +254,7 @@ function serializePlayerState(st) {
     dailyRewardDays: Array.from(st.dailyRewardDays.entries()),
     lineups: Array.from(st.lineups.entries()),
     nextRaceId: st.nextRaceId,
+    survival: st.survival,
   };
 }
 
@@ -304,6 +320,7 @@ function deserializePlayerState(raw) {
     dailyRewardDays: new Map(raw.dailyRewardDays || []),
     lineups: new Map(raw.lineups || def.lineups),
     nextRaceId: raw.nextRaceId ?? def.nextRaceId,
+    survival: raw.survival,
   };
 }
 
@@ -754,7 +771,8 @@ function buildStageOpponentParts(stage) {
 const BOT_NAMES = ["Blaze", "Vortex", "Kuro", "Nova", "Zephyr", "Aegis", "Riptide", "Titan", "Valkyrie", "Draco"];
 
 function pickRobotOpponent(raceType, targetLevel = 5) {
-  const pool = robots.filter((r) => r.toytop1?.partArray?.length === 3);
+  const pool = raceType === Logic.E_RaceType.MPO_RACE
+    ? survivalRobots : robots.filter((r) => r.toytop1?.partArray?.length === 3);
   const chosen = pool.length ? pool[Math.floor(Math.random() * pool.length)] : null;
   const lv = Math.max(1, targetLevel);
   const parts = [];
@@ -833,8 +851,8 @@ function buildPvpRaceProto(st1, st2, raceType) {
   }).finish();
 }
 
-function buildRaceProto(raceType, opponentName = null, opponentParts = null, opponentLevel = null) {
-  const raceId = ++playerState.nextRaceId;
+function buildRaceProto(raceType, opponentName = null, opponentParts = null, opponentLevel = null, survival = null) {
+  const raceId = survival?.id ?? ++playerState.nextRaceId;
   const bot = opponentParts ? null : pickRobotOpponent(raceType, playerState.level);
   const racePlayers = [
     buildPlayerRaceEntry(playerState, 0),
@@ -857,9 +875,13 @@ function buildRaceProto(raceType, opponentName = null, opponentParts = null, opp
     { idx: 0, val: { ToyTopIdx: 0, PointX: -120, PointY: 0 } },
     { idx: 1, val: { ToyTopIdx: 0, PointX: 120, PointY: 0 } },
   ];
-  if (raceType === 3) {
-    boutPlayers.push({ idx: 2, val: { ToyTopIdx: 0, PointX: 0, PointY: 120 } });
-    for (let i = 2; i <= 80; i++) {
+  if (raceType === Logic.E_RaceType.MPO_RACE) {
+    // onBoutBegin subtracts one from the selected top index.
+    for (const chair of boutPlayers) chair.val.ToyTopIdx = 1;
+    boutPlayers.push({ idx: 2, val: { ToyTopIdx: 1, PointX: 0, PointY: 120 } });
+    // The lobby represents 81 entrants, but the game scene loads every
+    // RacePlayers entry into a single three-chair match.
+    for (let i = 2; i < boutPlayers.length; i++) {
       const extraBot = pickRobotOpponent(raceType, playerState.level);
       racePlayers.push({
         idx: i,
@@ -880,10 +902,10 @@ function buildRaceProto(raceType, opponentName = null, opponentParts = null, opp
   return PlayerDbDataProto.RaceProto.encode({
     RaceID: raceId,
     RaceType: raceType || 1,
-    RaceStep: 1,
+    RaceStep: survival?.step ?? 1,
     BoutList: [
       {
-        idx: 1,
+        idx: survival?.step ?? 1,
         val: {
           BoutBeginTime: Math.floor(Date.now() / 1000),
           RandomSeed: Math.floor(Math.random() * 1000000) + 1,
@@ -1013,6 +1035,7 @@ function sendGameMsg(socket, protoId, payloadUint8) {
 }
 
 // --- HTTP Area / Login / Auth Server ---
+let lastUnhandledProto = null;
 const httpServer = http.createServer((req, res) => {
   const url = new URL(req.url, `http://${req.headers.host || "127.0.0.1:" + HTTP_PORT}`);
   const hostHeader = req.headers.host || `127.0.0.1:${HTTP_PORT}`;
@@ -1020,8 +1043,6 @@ const httpServer = http.createServer((req, res) => {
   console.log(`[HTTP] ${req.method} ${req.url} (Host: ${hostHeader})`);
 
   res.setHeader("Access-Control-Allow-Origin", "*");
-
-  let lastUnhandledProto = null;
 
   if (url.pathname === "/health") {
     res.writeHead(200, { "Content-Type": "application/json" });
@@ -1183,6 +1204,7 @@ function handleWsUpgrade(req, socket) {
   });
 
   socket.on("close", () => {
+    clearSurvival(socket);
     for (const [, q] of pvpQueue.entries()) {
       const idx = q.findIndex((x) => x.socket === socket);
       if (idx >= 0) q.splice(idx, 1);
@@ -1200,6 +1222,46 @@ function handleWsUpgrade(req, socket) {
 httpServer.on("upgrade", handleWsUpgrade);
 wsHttpServer.on("upgrade", handleWsUpgrade);
 
+function clearSurvival(socket) {
+  clearTimeout(socket.survivalTimer);
+  delete socket.survival;
+}
+
+function sendBout(socket, boutOpr, fields = {}) {
+  sendGameMsg(socket, Logic.ERequestTypes.ESC_BoutOpr,
+    Logic.SC_BoutOpr.encode({ boutOpr, ...fields }).finish());
+}
+
+function openSurvivalStage(socket) {
+  const run = socket.survival;
+  const type = Logic.E_RaceType.MPO_RACE;
+  const op = Logic.E_BoutOpr;
+  run.phase = "search";
+  const race = buildRaceProto(type, null, null, null, run);
+  run.race = Buffer.from(race).toString("base64");
+  const history = playerState.raceHistory.get(type);
+  const tutorial = run.step === 1 && !(history?.Win || history?.Lose || history?.Tied);
+  run.deadline = tutorial ? null : Date.now() + (run.step === 1 ? 60000 : 49000);
+  playerState.survival = run;
+  savePlayerState();
+  sendGameMsg(socket, 4, race);
+  // Only the initial lobby adds 80 portraits to the reported count.
+  sendBout(socket, op.E_MPO_WAITING_OTHER_OVER, {param1: run.step === 1 ? 1 : run.remaining});
+  scheduleSurvivalSearch(socket);
+}
+
+function scheduleSurvivalSearch(socket) {
+  const run = socket.survival;
+  const owner = playerState;
+  if (run?.phase !== "search" || !run.deadline) return;
+  socket.survivalTimer = setTimeout(() => {
+    if (!socket.destroyed && run === owner.survival && run === socket.survival && run.phase === "search") {
+      sendBout(socket, Logic.E_BoutOpr.E_MPO_NOTIFY_REPORT_EQUIPMENT);
+    }
+  }, Math.max(0, run.deadline - Date.now()));
+  socket.survivalTimer.unref();
+}
+
 function handleGamePacket(socket, packet) {
   if (packet.length < 6) return;
   const totalLen = packet.readUInt32BE(0);
@@ -1211,6 +1273,7 @@ function handleGamePacket(socket, packet) {
   }
 
   if (protoId === Logic.ERequestTypes.ECS_LoginNode) {
+    clearSurvival(socket);
     const req = Logic.CS_LoginNode.decode(body);
     const pid = parseJwtPlayerId(req.logicToken);
     try {
@@ -1221,13 +1284,23 @@ function handleGamePacket(socket, packet) {
       return;
     }
     socketToPlayerId.set(socket, pid);
+    const checkpoint = playerState.survival;
+    if (checkpoint && Number(req.reLoginKey) !== 0) {
+      // Replace the object so a superseded connection cannot settle the same run.
+      socket.survival = playerState.survival = {...checkpoint};
+    } else if (checkpoint) {
+      delete playerState.survival;
+      savePlayerState();
+    }
     console.log(`[WS] LoginNode id=${pid}:`, JSON.stringify(req));
 
     // Sync initial player blobs 1..8
     sendGameMsg(socket, 1, encodeCurrentPlayerData());
     sendGameMsg(socket, 2, buildStarterPlayerInfo());
     sendGameMsg(socket, 3, encodeAllStaticShop());
-    sendGameMsg(socket, 4, PlayerDbDataProto.RaceProto.encode({ RaceID: 0 }).finish());
+    sendGameMsg(socket, 4, socket.survival
+      ? Buffer.from(socket.survival.race, "base64")
+      : PlayerDbDataProto.RaceProto.encode({ RaceID: 0 }).finish());
     sendGameMsg(socket, 5, encodeRogueLikeInfo());
     sendGameMsg(socket, 6, PlayerDbDataProto.SecretAreaInfoProto.encode({ Key: playerState.secretAreaKey ?? 3 }).finish());
     sendGameMsg(socket, 7, PlayerDbDataProto.DataToolProto.encode({}).finish());
@@ -1247,6 +1320,7 @@ function handleGamePacket(socket, packet) {
       ReLoginKey: 1,
     }).finish();
     sendGameMsg(socket, Logic.ERequestTypes.ESC_Login, loginResp);
+    scheduleSurvivalSearch(socket);
     console.log("[WS] -> Sent initial state + AllStaticShop + ESC_Login (E_OK)");
     return;
   }
@@ -1349,6 +1423,42 @@ function handleGamePacket(socket, packet) {
     const req = Logic.CS_BoutOpr.decode(body);
     console.log("[WS] BoutOpr:", JSON.stringify(req));
     const rt = req.raceType || 1;
+    const op = Logic.E_BoutOpr;
+    const mpo = rt === Logic.E_RaceType.MPO_RACE;
+    if (socket.survival && socket.survival !== playerState.survival) return;
+    if ([op.E_RACE_EXIT_GAMING, 10, 11].includes(req.boutOpr) && socket.survival) {
+      clearSurvival(socket);
+      delete playerState.survival;
+      savePlayerState();
+    }
+    const run = mpo && socket.survival;
+    const early = mpo && req.boutOpr === op.E_MPO_EARLY_DEATH;
+    if (mpo && req.boutOpr === op.E_RACE_ROBOT_GAME) {
+      const rewards = survivalRewards.filter(row => row.RewardLevel === req.param2);
+      if (!rewards.length) return;
+      socket.survival = {id: ++playerState.nextRaceId, step: 1, remaining: 81, level: req.param2};
+      openSurvivalStage(socket);
+      sendBout(socket, req.boutOpr);
+      return;
+    }
+    if (run && ((req.RaceStep && req.RaceStep !== run.step) ||
+        (Number(req.RaceID) && Number(req.RaceID) !== run.id))) return;
+    if (mpo && req.boutOpr === op.E_MPO_NEXT_STEP_RACE) {
+      if (run?.phase !== "advanced") return;
+      run.step++;
+      run.remaining /= 3;
+      openSurvivalStage(socket);
+      return;
+    }
+    if (mpo && req.boutOpr === op.E_MPO_REPORT_EQUIPMENT) {
+      if (run?.phase === "search") {
+        clearTimeout(socket.survivalTimer);
+        run.phase = "playing";
+        savePlayerState();
+      } else if (run?.phase !== "playing") return;
+      sendBout(socket, op.E_BOUT_BEGIN);
+      return;
+    }
     if (req.boutOpr === 10 || req.boutOpr === 11) {
       // Check if another real player is queued for live PvP
       if (!pvpQueue.has(rt)) pvpQueue.set(rt, []);
@@ -1370,13 +1480,39 @@ function handleGamePacket(socket, packet) {
       sendGameMsg(socket, Logic.ERequestTypes.ESC_BoutOpr, Logic.SC_BoutOpr.encode({ boutOpr: req.boutOpr }).finish());
       return;
     }
-    if (req.boutOpr === 14 || req.boutOpr === 13) {
-      const rewardRows = [{ ID: 1227894833, Num: 500 }];
-      if (rt === 3) rewardRows.push({ ID: 1227895094, Num: 50 }); // MPO/Arena coin
+    // Survival returns to top selection between bouts. Only settle at race end.
+    if (rt === Logic.E_RaceType.MPO_RACE && req.boutOpr === Logic.E_BoutOpr.E_BOUT_END) {
+      sendBout(socket, req.boutOpr, {WinChair: req.param2});
+      return;
+    }
+    if (mpo && (early || req.boutOpr === op.E_RACE_END)) {
+      if (run?.phase === "advanced" && !early) {
+        sendBout(socket, op.E_RACE_END, {WinChair: run.lastWinner, param1: run.remaining});
+        return;
+      }
+      if (run?.phase !== "playing") return;
+      // RaceEnd carries the last bout winner first and the stage winner second.
+      if (!early && req.param2 === 0 && run.remaining > 3) {
+        run.phase = "advanced";
+        run.lastWinner = req.param1;
+        savePlayerState();
+        sendBout(socket, op.E_RACE_END, {WinChair: req.param1, param1: run.remaining});
+        return;
+      }
+      clearSurvival(socket);
+      delete playerState.survival;
+    }
+    if (early || req.boutOpr === 14 || req.boutOpr === 13) {
+      const won = mpo ? !early && req.param2 === 0 : (req.param1 || 0) === 0;
+      const tier = run && survivalRewards.find(row => row.RewardLevel === run.level &&
+        row.minParam <= run.step && run.step <= row.maxParam);
+      const rewardRows = mpo
+        ? (won ? tier?.WinReward : tier?.LoseReward) ?? []
+        : [{ ID: 1227894833, Num: 500 }];
       if (rt === 5) rewardRows.push({ ID: 1279481168, Num: 1 }); // Championship cup
       const { directInfos, boxList } = grantRewardsList(rewardRows);
       const rh = playerState.raceHistory.get(rt) || { Win: 0, Lose: 0, Tied: 0, StreakWinning: 0, MaxStreakWinning: 0, RaceScore: 1000, BigWin: 0, MaxScore: 1000, LeagueIndex: 1 };
-      const won = (req.param1 || 0) === 0;
+      if (run?.remaining === 3) rh.FinalRace = (rh.FinalRace || 0) + 1;
       if (won) {
         rh.Win = (rh.Win || 0) + 1;
         rh.BigWin = (rh.BigWin || 0) + 1;
@@ -1395,10 +1531,13 @@ function handleGamePacket(socket, packet) {
         socket,
         Logic.ERequestTypes.ESC_BoutOpr,
         Logic.SC_BoutOpr.encode({
-          boutOpr: req.boutOpr,
-          WinChair: req.param1 || 0,
+          boutOpr: early ? op.E_RACE_END : req.boutOpr,
+          WinChair: early ? req.param2 : req.param1 || 0,
+          // Only a simulated bracket is available. Use the last place in
+          // each eliminated group until individual placement is tracked.
+          param1: run ? (won ? 1 : run.remaining) : undefined,
           param3: won ? 25 : 0,
-          RaceReward: req.boutOpr === 14 ? { GetItemFrom: 2, Items: { ItemInfos: directInfos }, BoxList: boxList } : undefined,
+          RaceReward: early || req.boutOpr === 14 ? { GetItemFrom: 2, Items: { ItemInfos: directInfos }, BoxList: boxList } : undefined,
         }).finish()
       );
       return;
@@ -2276,8 +2415,6 @@ function handleGamePacket(socket, packet) {
     return;
   }
 
-  lastUnhandledProto = protoId;
-
   if (protoId === Logic.ERequestTypes.ECS_LuckyCard) {
     const req = Logic.CS_LuckyCard.decode(body);
     console.log("[WS] LuckyCard:", JSON.stringify(req));
@@ -2347,6 +2484,7 @@ function handleGamePacket(socket, packet) {
     sendGameMsg(socket, Logic.ERequestTypes.ESC_GlobalAllTaskDetail, Logic.SC_GlobalAllTaskDetail.encode({}).finish());
     return;
   }
+  lastUnhandledProto = protoId;
 }
 
 httpServer.listen(HTTP_PORT, "0.0.0.0", () => {

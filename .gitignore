@@ -3,4 +3,5 @@ apk/
 xapk/
 cdn_153/
 scratch/
+__pycache__/
 server/saves/

@@ -9,14 +9,14 @@ Target the global Android client 1.1.0.96, version code 153. The release goal is
 | Client | Previous builds passed archive checks for 11,899 entries and 4,215 CDN assets. The local APK reached Home. | Reproduce from a clean checkout with supplied inputs. Verify the mobile build independently. |
 | Adventure | The first resume fix reached Render in 7bdc12b. The extended local test covers retries, HP updates, restarts and stale give-up requests. | The latest changes remain local. Verify a real battle on the emulator and a cloud reconnect. |
 | Audio | 82 Japanese clips decoded with nonzero signal. | Hear character lines during combat and match each trigger to playback evidence. |
-| Protocol | 67 ECS requests, 30 direct dispatch branches, 37 requiring review. GlobalAllTaskDetail currently sends an empty result. | Classify every request and operation. A branch count cannot measure gameplay completion. |
+| Protocol | 67 ECS requests, 33 direct dispatch branches, 34 requiring review. GlobalAllTaskDetail currently sends an empty result. | Classify every request and operation. A branch count cannot measure gameplay completion. |
 | Saves | Local JSON saves survive a process restart in the test. | Prove cloud storage survives replacement of the server instance and restore a backup. |
 
 ## Next work session
 
 Forestia Normal was cleared locally on 18 December 2026. Start the latest server on a separate copy of the saved pre-boss checkpoint to verify the new item drop handling. Check the repair station on a fresh node because older saves do not record which top received an upgrade. Confirm Siderium opens after a server restart. Use the cases below for regression testing.
 
-1. Run the checks below and capture the revision. Keep local APK commits separate from server releases. The local main branch and origin/main have diverged. Preserve uncommitted work.
+1. Run the checks below and capture the revision. Keep local APK commits separate from server releases. Check branch status and preserve uncommitted work.
 2. Run the updated server with a disposable save. Confirm the emulator uses that server. Record the chapter, difficulty, seed, version, current node, HP, keys, rewards and completed nodes before battle.
 3. Win a normal encounter, choose a reward, return to the map, finish a second encounter, then reconnect and restart the server. Compare each checkpoint. A normal win must preserve the map and charge no extra entry key. Only the selected reward should persist once.
 4. Repeat with a loss, revive, explicit abandonment, expired map and final boss. Capture the reason for each exit. Check whether the client sent GiveUpMap, a new EnterMap or a stale version. Preserve intentional exits.
@@ -33,7 +33,7 @@ Each row is a goal. Work in dependency order. Audio and build verification can p
 | G2 · Story and core battles | G1 | Partial | Inventory chapters and stage prerequisites from tables. Complete tutorial, Adventure, story dialogue, diary, PvE and quick match. Check every unlock, win, loss, replay, first-clear reward and next-stage transition. Include final stages. |
 | G3 · Inventory and economy | G1 | Partial | With unlimited currency disabled, verify parts, lineups, equipment, upgrades, skins, shop tabs, merchant refresh, lottery pity, keys and energy. Check exact balances, insufficient funds, duplicate requests, caps and daily rollover. |
 | G4 · Missions and events | G2, G3 | Partial | Verify achievements, daily and global tasks, chests, mail, exchanges, event schedules and claims. Test late login and time boundaries. Every reward can be claimed exactly as often as intended. |
-| G5 · Remaining combat modes | G2, G3 | Pending | Exercise championship, defense, survival, tower, secret areas and every remaining visible mode. Check opponent selection, round progression, surrender, disconnect, results, rankings, season resets and payouts. |
+| G5 · Remaining combat modes | G2, G3 | Partial | Exercise championship, defense, survival, tower, secret areas and every remaining visible mode. Check opponent selection, round progression, surrender, disconnect, results, rankings, season resets and payouts. |
 | G6 · Multiplayer and community | G1, G3 | Pending | Use independent accounts to test matchmaking, synchronized outcomes, reconnects, friends, chat, clubs, roles, contributions, wishes and club competition. Verify permission boundaries, moderation and persistence. |
 | G7 · Audio and client stability | G0 baseline checks | Partial | Map all voice clips to triggers, test combat with effects enabled and muted, and verify volume, music, interruptions and resume. Resolve the malformed CometService endpoint. Check cold start, loading, network loss and background recovery for crashes and retry loops. |
 | G8 · Coverage and parity review | G2–G7 | Pending | Reconcile all request types, operation variants, menus and content tables with evidence. Replace empty success responses. Classify unused, developer-only and retired integrations separately. Record any visible differences and obtain agreement on substitutions. |
@@ -41,7 +41,7 @@ Each row is a goal. Work in dependency order. Audio and build verification can p
 
 ## Local recovery checks
 
-Run the tests with ports 20014–20016 free. The Adventure test starts with a disposable save and the account test uses a temporary directory. Keep the entire save directory together when backing it up, including accounts.json. Stop writes before copying it. A backup on the same disk cannot protect against a cloud instance losing its filesystem.
+Run the tests with ports 20014–20017 free. The Adventure test starts with a disposable save and the account test uses a temporary directory. Keep the entire save directory together when backing it up, including accounts.json. Stop writes before copying it. A backup on the same disk cannot protect against a cloud instance losing its filesystem.
 
 The server reads the committed save first, then a complete pending write, then the previous save and any pending backup. If recovery succeeds, the invalid primary is retained under an .invalid- timestamp suffix. Recovery from the previous save can lose the most recent transaction. If all candidates fail, preserve the directory and restore a known good copy to a separate staging location before restarting. Keep RESET_SAVE disabled during recovery.
 
@@ -55,6 +55,13 @@ git rev-parse HEAD
 npm.cmd run check
 npm.cmd run restoration:audit
 npm.cmd test
+```
+
+To exercise both Survival search timers at normal speed, run the following separately after the suite. Allow about two minutes. The test uses the same port as the fast Survival check.
+
+```powershell
+$env:TEST_SURVIVAL_TIMERS = '1'
+try { node --test test/survival.test.js } finally { Remove-Item Env:TEST_SURVIVAL_TIMERS }
 ```
 
 The audit scans literal protoId comparisons in server/server.js against server/proto.js. Review alternate dispatch paths manually. For each request, list operation values and map them to a screen, state change, response and test. Recheck the scanner after router changes. The Adventure test starts its own server on ports 20014 and 20015 and uses a temporary save. Keep those ports free. Put new automated tests under test/ with a .test.js suffix.
@@ -83,6 +90,73 @@ Copy this row for each case into the release log. Keep access tokens, device ide
 | G7 / combat audio (device) | Cloud APK on `71e8bc7b` | Trigger top ultimate in First Class Normal battle | `JS: [Voice] 001Aiko_01_jp 53` logged in `logcat` | Android `logcat`, 18 Dec 2026 | Trigger verified on device. Audibility still needs user confirmation. |
 | G5 / Super Championship | Render `193b101`, cloud APK on `71e8bc7b` | Set `RaceScore: 1`, `JoinIndex: 1`, `Vouchers: 10` on `CHAMPION_RACE`, challenge `Zealous Top User`, win `2:0`, tap Back | Ranking list loaded (`x10` tickets), match played and won `2:0`, returned cleanly to ranking | Phone screenshots, 18 Dec 2026 | Super Championship battle loop verified on device. |
 | G5 / Survival Mode | Render `193b101`, cloud APK on `71e8bc7b` | Open Challenge -> Survival Mode -> Novice Arena -> tap 200 Gold | Screen and Novice Arena reward/entry popup load; tapping 200 Gold shows `LOADING` for ~2s then nothing (`lastUnhandledProto: null`, no JS errors) | Phone screenshots & `logcat`, 18 Dec 2026 | Entry/matchmaking handler needs inspection (likely `X3MatchService` or `ECS_BoutOpr` response). |
+| G5 / Survival entry | Local changes on fad3bc1, emulator-5554 | Challenge → Survival → Novice → 200 Gold | Waiting notification starts the lobby. Initial count 1 plus 80 animated portraits gives 81/81. | scratch/g5-81.png and test/survival.test.js | Entry and first-time module guide verified. The lobby count is simulated. |
+| G5 / Survival combat | Emulator-5554, disposable save on 20034/20035 | Complete module tutorial, win first bout, continue | Round Win, top selection and second bout observed. Server credited a full match early in this run. | scratch/g5-combat.png, scratch/g5-win.png, scratch/g5-fight.log | Subsequent settlement fix tested by protocol only. Verify entry cost, repeat entry, bracket advancement and final payout on device. |
+| G7 / Survival emulator crash | Android 37, emulator-5554 | Play second bout | Berberis mmap check failed, then GL thread aborted. | scratch/g5-native-crash.log | Open. Recheck on native ARM hardware. |
+| G5 / Survival protocol | Isolated single-port server on 20017 | Login, open lobby, select equipment, request health | Three complete lineups, one-based top indices and bout begin response. Intermediate wins and losses leave the save unchanged. An unhandled ID survives a handled packet and health request. | test/survival.test.js | Passed locally. |
+| G5 / Survival tournament | Disposable server save on 20017 | Simulate 81 → 27 → 9 → 3, replay final result, re-enter and lose | Each stage retains the race ID and advances the step. A completed tournament updates history and pays once. | test/survival.test.js | Protocol coverage only. Full device playthrough pending. |
+| G5 / Survival payouts | Local server with normal currency | Win Novice, lose early in Novice and the next arena | RaceReward.json supplies 400 gold and a parts pack, 50 gold and 200 gold respectively. Replaying the final result leaves the save unchanged. | test/survival.test.js and scratch/g5-novice-ranks.png | Verified with protocol tests. Check daily limits on device. |
+
+### Android 17 compatibility
+
+Use spiral_warrior_16k_mobile.apk for the existing Render endpoint or spiral_warrior_16k_local.apk with ADB reverse on 20000 and 20001. Both preserve the supplied package ID and target SDK 30. These are sideload builds. API 37 runtime tests do not establish Play publishing eligibility.
+
+On 19 Dec 2026 the mobile APK installed in place on SpiralWarrior (Android 17, 4096 byte pages) and reached the Enter screen with no reverse mappings. The installed SHA-256 matched `35bce0d92fedfdb5d8806fd1a88790a4564fc91b555507aebb72ab110774aa8d`. A temporary System UI warning cleared after selecting Wait. The announcement shows a hardcoded loopback address even though the mobile configuration points to Render. No cloud account login was performed. See scratch/android17-4k-mobile.png.
+
+The original ARM64 libraries had 64 KB LOAD alignment but 4 KB GNU RELRO boundaries. ZIP alignment alone and the manifest compatibility option both failed to load the engine on the 16 KB image. The packaging tool accepts only the inspected library hashes. It shifts ELF sections and relocation addresses while preserving executable sections and the complete protected ranges. Prefer a native source rebuild when available.
+
+Build from the repository root with the existing local signing files. Keep the temporary files in scratch. The 16 KB outputs are the final artifacts.
+
+```powershell
+$env:SW_RECONNECT = '1'
+foreach ($flavor in 'local', 'mobile') {
+    $env:SW_SERVER_URL = if ($flavor -eq 'local') {'http://127.0.0.1:20000'} else {'https://spiral-warrior.onrender.com'}
+    $env:SW_OUT_APK = "scratch/arm64-before-$flavor.apk"
+    python scratch/build_apk_96.py
+    if ($LASTEXITCODE) { throw 'Base build failed' }
+    $apk = "spiral_warrior_16k_$flavor.apk"
+    python tools/android_compat.py $env:SW_OUT_APK $apk
+    if ($LASTEXITCODE) { throw 'Native packaging failed' }
+    & "$env:LOCALAPPDATA\Android\Sdk\build-tools\36.0.0\zipalign.exe" -c -P 16 4 $apk
+    python tools/check_android_pages.py $apk
+    python scratch/verify_voice_build.py $apk "spiral_warrior_voice_$flavor.apk"
+}
+```
+
+### Survival recovery
+
+On 19 Dec 2026 the local build completed two Novice bouts in race 1017 on SpiralQA371 (emulator-5554, Android 17 API 37.1 Google Play 16 KB image revision 9, two cores, host GPU). The emulator reported PAGE_SIZE 16384 and pageSizeCompat=0. After elimination the results screen showed 50 gold. Returning Home showed the balance increase from 100003599 to 100003649. The save recorded one loss and cleared the checkpoint. The simulated placement still uses the field size. The voice log records playback triggers without confirming audible output.
+
+Evidence is in scratch/android17-16k-home.png, scratch/android17-16k-combat.png, scratch/android17-16k-bout2.png, scratch/android17-16k-result.png, scratch/android17-16k-return.png and scratch/android17-voices.log. The local server used scratch/g5-api30.json and scratch/g5-api30.log across the emulator comparisons.
+
+The previous build on the Android 17 4 KB image hit a Berberis mmap failure after starting the second bout (scratch/g5-fixed-native.log). The separate SpiralQA30 Android 11 AVD showed missing artwork on both host and SwiftShader graphics. Forcing armeabi-v7a on that image crashed at startup. Keep each run on a disposable save and record the graphics mode.
+
+The local 1.1.0.96 builder in scratch/build_apk_96.py applies tools/patch_reconnect.py when SW_RECONNECT is set to 1. This workspace uses the existing local signing setup and supplied client files. The patch runs inside patch_project_js immediately before packaging. It corrects the login scene check and handles a lost game socket without acting on stale close callbacks.
+
+```powershell
+python tools/check_reconnect.py
+$env:SW_SERVER_URL = 'http://127.0.0.1:20000'
+$env:SW_OUT_APK = 'spiral_warrior_reconnect_local.apk'
+$env:SW_RECONNECT = '1'
+python scratch/build_apk_96.py
+python scratch/verify_voice_build.py $env:SW_OUT_APK spiral_warrior_voice_local.apk
+```
+
+The server saves the current stage, encoded race, phase and search deadline with the player. A reconnect with a nonzero reLoginKey restores the race data. The running client still owns the live physics and module selection. A fresh login clears the checkpoint because a newly launched client starts at Home. Completing a tournament removes the checkpoint in the same save as the rewards.
+
+The protocol test restarts the server during a bout, after a stage win and during the following search. It compares the restored race byte for byte and replays the stage result. Both real-time search notifications passed with a restart during the second stage.
+
+**Emulator recovery verified for two brief interruptions.** The previous voice build stalled at 23/18 during race 1015. With spiral_warrior_reconnect_local.apk on emulator-5554, restart the local server during the Novice module guide and again during combat. Both times the same app process logged in automatically. Race 1016 retained its encoded race data, advanced from search to playing and sent stage 1 ticks after the second restart. Evidence is in scratch/g5-fixed.log, scratch/g5-midcombat.log, scratch/g5-fixed-reconnected.png, scratch/g5-fixed-before.png and scratch/g5-fixed-after.png. The null CometService endpoint error still occurred separately. Long outages and full app restarts remain open.
+
+The verified APK SHA-256 is `9766A138B849966B3E8E7C07738797BF66010EE7460AFB948271E1D42EB0D3D6`. Only assets/src/project.jsc differed from the local voice APK by entry CRC. The builder is ignored by Git. If restoring it from an earlier copy, insert this hook immediately before the return in patch_project_js.
+
+```python
+    if os.environ.get("SW_RECONNECT") == "1":
+        import runpy
+        js = runpy.run_path("tools/patch_reconnect.py")["patch_reconnect"](js)
+```
+
+Survival still uses a simulated bracket. The provisional timers allow 60 seconds for repeat entry and 49 seconds for later stages. The first tutorial has no deadline. Losing placement uses the starting field size for that stage. Entry fees are not deducted. Verify fresh app recovery, free entries and daily gold limits before enabling costs.
 
 Mark a goal verified only after every applicable exit test passes on its target environment. Reopen it on regression. Prioritize lost saves, crashes and blocked progression before balance and presentation issues.
 
