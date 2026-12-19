@@ -189,6 +189,7 @@ Mark a goal verified only after every applicable exit test passes on its target 
 - [x] 19 Dec 2026. Render `7ae76a6` maxes equipment on login. Neon QA player 10002 revision 10 contained 127 level 15 parts, 9 emitters at their individual caps and 17 level 30 six-star cores. Two cloud logins retained node 20004, 2317 HP and player level 5. SpiralQA371 showed level 15 equipped and reserve parts.
 - [x] Mobile RC2 (155) installed over RC1 (154) without uninstalling. The RC1 Forestia checkpoint had recorded completion at 20001 before a give-up cleared the run. The patched loader test uses seed 116755029 and covers a missing branch, a reload and a damaged layout cache. The device reopened the active Forestia run.
 - [x] Physical phone, RC2 against Render and Neon. Forestia Normal battle 20001 changed from status 1 to 3 at revision 68. The phone returned to the map and advanced to 30003 at revision 70 with the same run version 282966416. Confirmed one successful battle return.
+- [x] Mobile RC3 (156) installed over RC2 on the phone. All 515 audio assets decoded locally. RC2 logged native audio slot exhaustion on impacts. RC3 produced valid playback IDs for Button, Login, battle_Ranking and FB_maoxian. Verify audible results at nonzero Android media volume.
 - [ ] Verify a staging backup restore before signing off on full restoration.
 
 - [ ] Record every player-facing feature as verified, missing, partial or an explicitly accepted substitute. No unexplained gaps, blocked progression, reproducible crashes, duplicate payouts or data loss remain.

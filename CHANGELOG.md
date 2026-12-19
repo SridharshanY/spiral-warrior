@@ -1,5 +1,11 @@
 # Restoration change log
 
+## Mobile 2.0.0-rc3 · 19 December 2026
+
+- Limit concurrent short sound effects to 12. Repeated loops released by the same source stop before replacement. If Android refuses a sound, retry once after releasing the oldest tracked short effect. Music and character voice clips remain outside the queue.
+- Use the bundled Button clip when an ordinary button lacks its own sound. Play a short impact on top selection. Preserve the effects mute setting and the RC2 Adventure fix.
+- Test with `node --test test/audio.test.js` and `python tools/check_adventure_layout.py`. The release build uses `python tools/mobile_v2.py` with `SW_AUDIO_QA` unset.
+
 ## Mobile 2.0.0-rc2 · 19 December 2026
 
 - Save the Adventure map layout per player, chapter, difficulty and seed. Restore visited events, choices and HP from the server. If a legacy map lacks a saved branch, reconnect that branch to a nearby grid instead of abandoning the run.

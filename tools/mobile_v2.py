@@ -11,10 +11,65 @@ import zipfile
 from check_android_pages import check
 
 SOURCE = Path("spiral_warrior_16k_mobile.apk")
-OUTPUT = Path("spiral_warrior_mobile_v2_rc2.apk")
+OUTPUT = Path("spiral_warrior_mobile_v2_rc3.apk")
 BASE_SHA256 = "35bce0d92fedfdb5d8806fd1a88790a4564fc91b555507aebb72ab110774aa8d"
-NAME = "2.0.0-rc2"
-CODE = 155
+NAME = "2.0.0-rc3"
+CODE = 156
+ENDPOINT = "https://spiral-warrior.onrender.com"
+if os.environ.get("SW_AUDIO_QA") == "1":
+    SOURCE = Path("spiral_warrior_16k_local.apk")
+    OUTPUT = Path("scratch/audio-rc3-local.apk")
+    BASE_SHA256 = "a0642762fc968568d1d5ebe633e4e6aba01d016314e75f8631a2fedb1dab4bde"
+    ENDPOINT = "http://127.0.0.1:20000"
+
+
+def patch_audio(js):
+    common = """function Oe(e, t) {
+return o.default.isClosePlayEffect ? 0 : cc.audioEngine.playEffect(e, t);
+}
+t.playEffect = Oe;"""
+    touch = "cc.Button.prototype._delayEnd = !0;"
+    choose = "var t = this.toyTopInfoNode.indexOf(e.node), n = o.default.instance.matchMgr;"
+    edits = {
+        common: Path("tools/audio_effects.js").read_text(encoding="utf8"),
+        touch: touch + """
+var swEnd = cc.Button.prototype._onTouchEnded;
+if (swEnd) cc.Button.prototype._onTouchEnded = function(event) {
+  if (this._pressed && this.interactable && this.enabledInHierarchy &&
+      cc.swBattleCue && !this.node.getComponent("AutoBtnAudio") &&
+      !(this instanceof cc.Toggle)) cc.swBattleCue("click");
+  return swEnd.apply(this,arguments);
+};""",
+        choose: choose + """
+if (t >= 0 && this.swTopIndex !== t && cc.swBattleCue) cc.swBattleCue("selection");
+this.swTopIndex = t;""",
+        "var t = r.ui.playEffect(e.clip, !1);\ncc.audioEngine.setVolume(t, e.volume);":
+            """if (!e.clip) { if (cc.swBattleCue) cc.swBattleCue("click"); return; }
+var t = r.ui.playEffect(e.clip, !1, "click");
+if (t >= 0) cc.audioEngine.setVolume(t, e.volume);""",
+        "this.isEffect && !s.default.isClosePlayEffect && this.loop && cc.audioEngine.stopEffect(this.audioId);":
+            """if (this.isEffect && this.swLoopId >= 0) {
+cc.audioEngine.stop(this.swLoopId);
+this.swLoopId = -1;
+}""",
+    }
+    for old,new in edits.items():
+        expected = 2 if "stopEffect" in old else 1
+        if js.count(old) != expected:
+            raise ValueError("Audio patch mismatch: " + old)
+        js = js.replace(old,new)
+    for clip,loop in [("n","t"),("t","this.loop")]:
+        call = f"this.audioId = o.ui.playEffect({clip}, {loop});"
+        if js.count(call) != 1:
+            raise ValueError(call)
+        js = js.replace(call, "if (this.swLoopId >= 0) cc.audioEngine.stop(this.swLoopId);\n" +
+                        call + f"\nthis.swLoopId = {loop} ? this.audioId : -1;")
+    start = js.index("t.prototype.addCollisionEffect = function(e, t, n, i, a)")
+    end = js.index("t.prototype.addOverFinishEffectBegin",start)
+    segment = js[start:end]
+    if segment.count("], !1);") != 6:
+        raise ValueError("Unexpected collision bindings")
+    return js[:start] + segment.replace("], !1);", '], !1, "impact");') + js[end:]
 
 
 def patch_adventure(js):
@@ -97,13 +152,13 @@ def main():
 
 
 def build(directory, keys):
-    os.environ.update(SW_SERVER_URL="https://spiral-warrior.onrender.com", SW_RECONNECT="1")
+    os.environ.update(SW_SERVER_URL=ENDPOINT, SW_RECONNECT="1")
     builder = runpy.run_path("scratch/build_apk_96.py")
     project = "assets/src/project.jsc"
     build_js = builder["patch_project_js"]
     encrypt = builder["xxtea_encrypt"]
     def with_layout(data, key):
-        source = patch_adventure(data.decode("utf8")).encode("utf8")
+        source = patch_audio(patch_adventure(data.decode("utf8"))).encode("utf8")
         subprocess.run(["node", "--check"], input=source, check=True)
         return encrypt(source, key)
     build_js.__globals__["xxtea_encrypt"] = with_layout
