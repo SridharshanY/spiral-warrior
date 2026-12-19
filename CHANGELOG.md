@@ -1,5 +1,10 @@
 # Restoration change log
 
+## Mobile 2.0.0-rc2 · 19 December 2026
+
+- Save the Adventure map layout per player, chapter, difficulty and seed. Restore visited events, choices and HP from the server. If a legacy map lacks a saved branch, reconnect that branch to a nearby grid instead of abandoning the run.
+- Keep manual Give Up, defeat and expiry behavior. Build with `python tools/mobile_v2.py` and exercise the patched loader with `python tools/check_adventure_layout.py`.
+
 ## Workspace maintenance · 19 December 2026
 
 - Removed 5,924,175,762 bytes of downloaded emulator archives, generated DEX reports, obsolete build intermediates and caches. Verified all 16 files in the mobile release manifest before cleanup.

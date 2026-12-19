@@ -1,0 +1,45 @@
+{
+  "versionName": "2.0.0-rc2",
+  "versionCode": 155,
+  "package": "com.oversea.spinarena",
+  "gameVersion": "1.1.0.96",
+  "targetSdk": 30,
+  "serverCommit": "7ae76a6",
+  "endpoint": "https://spiral-warrior.onrender.com",
+  "mobile": "spiral_warrior_mobile_v2_rc2.apk",
+  "base": "spiral_warrior_16k_mobile.apk",
+  "files": {
+    "spiral_warrior_mobile_v2_rc2.apk": {
+      "bytes": 380019075,
+      "sha256": "2db22256485efaac48b19e57821f644d038c7b797bd375dbea076b6e26f769b6"
+    },
+    "spiral_warrior_16k_mobile.apk": {
+      "bytes": 380019075,
+      "sha256": "35bce0d92fedfdb5d8806fd1a88790a4564fc91b555507aebb72ab110774aa8d"
+    },
+    "tools/mobile_v2.py": {
+      "bytes": 5833,
+      "sha256": "f4e9a6e339762b35dbc13ed63512fe5d81c8dd4476e3f60283d556d8c2387447"
+    },
+    "tools/adventure_layout.js": {
+      "bytes": 2913,
+      "sha256": "e470b9c311e44fc5d4ad65fc327fdf75321c4e06ec07d00b3f964358cdd09698"
+    },
+    "tools/check_adventure_layout.py": {
+      "bytes": 2238,
+      "sha256": "384217e4bcd69e12036242e36f70eb729ea419247e72c28222f5d59a8fdcefd7"
+    },
+    "tools/patch_reconnect.py": {
+      "bytes": 1437,
+      "sha256": "ef1d80b5129208b800d10eb086c160bd6b6438d3fa1afd81287871a93bd178af"
+    },
+    "scratch/build_apk_96.py": {
+      "bytes": 16046,
+      "sha256": "8cb8a115a16f36622752116b5373bd71595157c5aa4e30fada6f899131d91790"
+    },
+    "scratch/js_96/project.js": {
+      "bytes": 8522318,
+      "sha256": "af2d6d10a4162919b299f54a8364143e7f2af009367534a42652f17ae5bb02ea"
+    }
+  }
+}

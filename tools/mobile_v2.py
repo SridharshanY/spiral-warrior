@@ -1,6 +1,7 @@
 """Build the mobile v2 release candidate from the verified 16 KB mobile APK."""
 from pathlib import Path
 import hashlib
+import os
 import runpy
 import struct
 import subprocess
@@ -10,10 +11,26 @@ import zipfile
 from check_android_pages import check
 
 SOURCE = Path("spiral_warrior_16k_mobile.apk")
-OUTPUT = Path("spiral_warrior_mobile_v2.apk")
+OUTPUT = Path("spiral_warrior_mobile_v2_rc2.apk")
 BASE_SHA256 = "35bce0d92fedfdb5d8806fd1a88790a4564fc91b555507aebb72ab110774aa8d"
-NAME = "2.0.0-rc1"
-CODE = 154
+NAME = "2.0.0-rc2"
+CODE = 155
+
+
+def patch_adventure(js):
+    helper = Path("tools/adventure_layout.js").read_text(encoding="utf8")
+    edits = {
+        "e.prototype.loadMap = function() {": helper + "\ne.prototype.loadMap = function() {",
+        "this._map = b.createMap(n);": "this._map = b.createMap(n);\nrememberAdventure(this,n,this._map);",
+        "this._map = b.createMap(e.RogueLikeMap.RandomSeed);": "this._map = resumeAdventure(this,e.RogueLikeMap);",
+        "if (void 0 == o) {\nl.default.instance.JavaSvrSender.RogueLike_Giveup(this.chapterId);\nreturn !1;\n}":
+            'if (void 0 == o) { console.warn("[Adventure] unknown node",n); continue; }',
+    }
+    for old, new in edits.items():
+        if js.count(old) != 1:
+            raise ValueError("Adventure patch mismatch: " + old)
+        js = js.replace(old, new)
+    return js
 
 
 def digest(path):
@@ -80,7 +97,17 @@ def main():
 
 
 def build(directory, keys):
+    os.environ.update(SW_SERVER_URL="https://spiral-warrior.onrender.com", SW_RECONNECT="1")
     builder = runpy.run_path("scratch/build_apk_96.py")
+    project = "assets/src/project.jsc"
+    build_js = builder["patch_project_js"]
+    encrypt = builder["xxtea_encrypt"]
+    def with_layout(data, key):
+        source = patch_adventure(data.decode("utf8")).encode("utf8")
+        subprocess.run(["node", "--check"], input=source, check=True)
+        return encrypt(source, key)
+    build_js.__globals__["xxtea_encrypt"] = with_layout
+    script = build_js()
     temp = directory / "unsigned.apk"
     candidate = directory / "signed.apk"
     with zipfile.ZipFile(SOURCE) as src, zipfile.ZipFile(temp, "w") as dst:
@@ -88,6 +115,8 @@ def build(directory, keys):
             payload = src.read(entry)
             if entry.filename == "AndroidManifest.xml":
                 payload = version_manifest(payload)
+            elif entry.filename == project:
+                payload = script
             dst.writestr(entry, payload)
     align = builder["ZIPALIGN"]
     subprocess.run([align, "-f", "-P", "16", "4", temp, candidate], check=True)
@@ -102,6 +131,8 @@ def build(directory, keys):
             expected = src.read(name)
             if name == "AndroidManifest.xml":
                 expected = version_manifest(expected)
+            elif name == project:
+                expected = script
             if expected != dst.read(name):
                 raise ValueError(f"Unexpected change to {name}")
     candidate.replace(OUTPUT)
