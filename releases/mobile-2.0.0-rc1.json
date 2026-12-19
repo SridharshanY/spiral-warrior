@@ -1,0 +1,77 @@
+{
+  "versionName": "2.0.0-rc1",
+  "versionCode": 154,
+  "package": "com.oversea.spinarena",
+  "gameVersion": "1.1.0.96",
+  "targetSdk": 30,
+  "serverCommit": "0805104",
+  "endpoint": "https://spiral-warrior.onrender.com",
+  "mobile": "spiral_warrior_mobile_v2.apk",
+  "base": "spiral_warrior_16k_mobile.apk",
+  "files": {
+    "xapk/com.oversea.spinarena.apk": {
+      "bytes": 67968639,
+      "sha256": "e294af5e59f5058189cc067e9a9c19278330f1aa8cebf4f7a79bb2b865f1d89d"
+    },
+    "xapk/NewAssets.apk": {
+      "bytes": 49647408,
+      "sha256": "586a4724b1135c841dd1d6027c5271b2c0b16999dc87c83365e192d918754bfa"
+    },
+    "scratch/build_apk_96.py": {
+      "bytes": 16046,
+      "sha256": "8cb8a115a16f36622752116b5373bd71595157c5aa4e30fada6f899131d91790"
+    },
+    "scratch/js_96/project.js": {
+      "bytes": 8522318,
+      "sha256": "af2d6d10a4162919b299f54a8364143e7f2af009367534a42652f17ae5bb02ea"
+    },
+    "scratch/worldconfig_96.dat": {
+      "bytes": 3096,
+      "sha256": "0c986e92d5b96a3f19e2e52974b46a94a7c0a7ab70bcf29f0a5e3888baf52dad"
+    },
+    "scratch/cdn_153_manifest.json": {
+      "bytes": 475542,
+      "sha256": "f4dc57246f77ba13ebc35383b8782172556f19f8dc442f6b3738eb34801db301"
+    },
+    "scratch/verify_voice_build.py": {
+      "bytes": 517,
+      "sha256": "5837d136d87e7c9ebd91ea220a680ff390b9b01093abcbce3f87b45d4ba4330f"
+    },
+    "scratch/debug_cert.der": {
+      "bytes": 698,
+      "sha256": "2a863b82ca9bf72e2613cd34e18658367b4ac1de846b4e3c6123f811cb226a0d"
+    },
+    "scratch/arm64-before-local.apk": {
+      "bytes": 379985987,
+      "sha256": "551509e5000f5768350d074e0afb22cda01db8057e74fff52f379717e9e7adfb"
+    },
+    "scratch/arm64-before-mobile.apk": {
+      "bytes": 379986307,
+      "sha256": "25e78c11ed881a77f1473b95fe596afd3921c321334227de26b203bbc03ef229"
+    },
+    "spiral_warrior_16k_local.apk": {
+      "bytes": 380018755,
+      "sha256": "a0642762fc968568d1d5ebe633e4e6aba01d016314e75f8631a2fedb1dab4bde"
+    },
+    "spiral_warrior_16k_mobile.apk": {
+      "bytes": 380019075,
+      "sha256": "35bce0d92fedfdb5d8806fd1a88790a4564fc91b555507aebb72ab110774aa8d"
+    },
+    "spiral_warrior_mobile_v2.apk": {
+      "bytes": 380019075,
+      "sha256": "a1bef67d7da9a6ba953d50051c217afdd347f694202e89441d3149abd56e04eb"
+    },
+    "spiral_warrior_reconnect_local.apk": {
+      "bytes": 379949123,
+      "sha256": "9766a138b849966b3e8e7c07738797bf66010ee7460afb948271e1d42eb0d3d6"
+    },
+    "spiral_warrior_voice_local.apk": {
+      "bytes": 379949123,
+      "sha256": "2c1c5357f2b01e83e2cc048b6eb113ef1eb46f82a04d91b0976fe66f2e74e5f4"
+    },
+    "spiral_warrior_voice_mobile.apk": {
+      "bytes": 379949443,
+      "sha256": "4eaac1b56e3cce56e60f409c0f57a9eaba895e26b2f14bae54d334c664bdbe73"
+    }
+  }
+}

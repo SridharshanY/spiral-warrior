@@ -2,7 +2,9 @@
 
 Target the global Android client 1.1.0.96, version code 153. The release goal is a repeatable installation, a complete playable progression path, durable accounts and verified multiplayer for supported builds. This document tracks work through release. No release date or completion percentage has been established.
 
-## Current position · 18 December 2026
+## Current position · 19 December 2026
+
+Mobile 2.0.0-rc1 uses Android version code 154. Its game content and protocol remain at 1.1.0.96. The [release record](CHANGELOG.md) distinguishes the local server changes from the mobile APK.
 
 | Area | Evidence | Remaining check |
 | --- | --- | --- |
@@ -99,7 +101,7 @@ Copy this row for each case into the release log. Keep access tokens, device ide
 
 ### Android 17 compatibility
 
-Use spiral_warrior_16k_mobile.apk for the existing Render endpoint or spiral_warrior_16k_local.apk with ADB reverse on 20000 and 20001. Both preserve the supplied package ID and target SDK 30. These are sideload builds. API 37 runtime tests do not establish Play publishing eligibility.
+Use spiral_warrior_mobile_v2.apk for the existing Render endpoint or spiral_warrior_16k_local.apk with ADB reverse on 20000 and 20001. Both preserve the supplied package ID and target SDK 30. These are sideload builds. API 37 runtime tests do not establish Play publishing eligibility.
 
 On 19 Dec 2026 the mobile APK installed in place on SpiralWarrior (Android 17, 4096 byte pages) and reached the Enter screen with no reverse mappings. The installed SHA-256 matched `35bce0d92fedfdb5d8806fd1a88790a4564fc91b555507aebb72ab110774aa8d`. A temporary System UI warning cleared after selecting Wait. The announcement shows a hardcoded loopback address even though the mobile configuration points to Render. No cloud account login was performed. See scratch/android17-4k-mobile.png.
 

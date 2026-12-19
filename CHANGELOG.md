@@ -1,0 +1,30 @@
+# Restoration change log
+
+## Mobile 2.0.0-rc1 · 19 December 2026
+
+**spiral_warrior_mobile_v2.apk** updates the existing Android installation to version code 154. The earlier voice, reconnect and 16 KB builds all used 153. The in-game label still shows the original content version 1.1.0.96.
+
+### Mobile changes since the voice build
+
+- Fixed the login scene check and reconnect handling after an unexpected socket closure.
+- Aligned both supplied ARM64 libraries and their read-only segments for Android 17 devices with 16 KB pages. Preserved the native executable sections and voice assets.
+- Retained the package ID, existing signing identity, target SDK 30 and Render endpoint. The release candidate changes only the manifest inside the tested 16 KB mobile archive.
+
+### Local server changes in 0805104
+
+- Restored Survival entry, equipment selection, three-player bouts, four simulated stages, completion rewards and repeat entry.
+- Added active-session checkpoints, corrected round scoring, and prevented repeat settlement. Health checks retain the last unhandled request ID.
+- Added tests for Survival, server restarts and reconnect handling. These server changes have not been deployed to Render.
+
+### Verification and remaining work
+
+- The visible SpiralWarrior emulator on Android 17 with 4 KB pages accepted the in-place update from 153 to 154. The install timestamp and existing user name were preserved. The installed APK hash matched the release file.
+- The local 16 KB base build completed two Survival bouts, recorded a loss, granted 50 gold and returned Home on Android 17. The mobile release candidate has not been tested on a physical phone or through a cloud battle.
+- All three server tests and the client reconnect check passed. The APK passed archive and native alignment checks. All 11,899 entries were compared with the base mobile APK and all 4,215 CDN assets were verified.
+- Open issues include cold-start tournament recovery, entry costs, daily limits, simulated losing rank, the CometService error and the misleading loopback address in the server announcement.
+
+### Rebuild and traceability
+
+Run `python tools/mobile_v2.py` from the repository root with the exact verified mobile base and existing local signing files. Run `python scratch/verify_voice_build.py spiral_warrior_mobile_v2.apk spiral_warrior_16k_mobile.apk` to verify the archive. Follow [RESTORATION.md](RESTORATION.md) for base packaging.
+
+The [release manifest](releases/mobile-2.0.0-rc1.json) records SHA-256 hashes for the builds, supplied inputs, certificate and local build tools. Git tracks source changes and release metadata. Keep APKs, original assets, private signing material and saves outside Git.

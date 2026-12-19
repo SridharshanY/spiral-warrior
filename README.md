@@ -2,6 +2,8 @@
 
 Use the [restoration workflow](RESTORATION.md) for current goals, verification steps and release criteria. The earlier roadmap below is historical.
 
+The current mobile release candidate is **spiral_warrior_mobile_v2.apk** (Android version 2.0.0-rc1, code 154). See the [change log](CHANGELOG.md) and [release manifest](releases/mobile-2.0.0-rc1.json). The APK remains in the local workspace.
+
 This workspace contains a local private server, full asset recovery pipeline, and patched Android APK for **Spiral Warrior** (`com.oversea.spinarena`, version **1.1.0.96**, `versionCode 153`, Cocos Creator 2.1.3).
 
 > **Important Device Safety Rule**
