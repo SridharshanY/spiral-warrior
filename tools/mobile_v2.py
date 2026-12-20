@@ -12,11 +12,11 @@ from check_android_pages import check
 
 SOURCE = Path("spiral_warrior_16k_mobile.apk")
 OWNER = os.environ.get("SW_OWNER") == "1"
-OUTPUT = (Path.home() / ".spiral-warrior/owner-2.2.0-rc2.apk" if OWNER else
-          Path("spiral_warrior_public_2.2.0_rc2.apk"))
+OUTPUT = (Path.home() / ".spiral-warrior/owner-2.2.0-rc3.apk" if OWNER else
+          Path("spiral_warrior_public_2.2.0_rc3.apk"))
 BASE_SHA256 = "35bce0d92fedfdb5d8806fd1a88790a4564fc91b555507aebb72ab110774aa8d"
-NAME = "2.2.0-owner-rc2" if OWNER else "2.2.0-rc2"
-CODE = 163 if OWNER else 162
+NAME = "2.2.0-owner-rc3" if OWNER else "2.2.0-rc3"
+CODE = 165 if OWNER else 164
 ENDPOINT = "https://spiral-warrior.onrender.com"
 if os.environ.get("SW_AUDIO_QA") == "1":
     if OWNER:
@@ -28,6 +28,12 @@ if os.environ.get("SW_AUDIO_QA") == "1":
 
 
 def patch_login(js):
+    # Keep the first two local training divisions. For higher divisions use
+    # the game's ChampLoad protocol instead of the retired ranking service.
+    legacy = "e.prototype.oldVersion = function(e) {\nreturn !0;\n};"
+    if js.count(legacy) != 1:
+        raise ValueError("Championship routing changed")
+    js = js.replace(legacy, legacy.replace("!0", "!1"))
     if not OWNER and ENDPOINT.startswith("https:"):
         saved = "void 0 != e && (this.userName.string = e);"
         if js.count(saved) != 1:

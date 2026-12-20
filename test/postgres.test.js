@@ -307,7 +307,7 @@ test("PostgreSQL migration, concurrent saves and Adventure restart", {skip:!url,
   assert.equal(new Map(upgraded.state.defaultItems).get(1413565524),10);
   await request("ItemOpr",upgrade);
   assert.deepEqual(await store.load(10002),upgraded);
-  const enter={raceType:5,boutOpr:Logic.E_BoutOpr.E_RACE_CHAMPION_ENTER,RaceID:30001,param1:1,param3:1};
+  const enter={raceType:5,boutOpr:Logic.E_BoutOpr.E_RACE_CHAMPION_ENTER,RaceID:-46,param1:1,param3:1};
   const result={...enter,boutOpr:Logic.E_BoutOpr.E_RACE_CHAMPION_WIN,param2:1};
   await request("BoutOpr",result);
   assert.deepEqual(await store.load(10002),upgraded);
@@ -317,7 +317,7 @@ test("PostgreSQL migration, concurrent saves and Adventure restart", {skip:!url,
   const settled=await store.load(10002);
   const champ=new Map(settled.state.raceHistory).get(5);
   assert.equal(champ.Vouchers,9);
-  assert.equal(champ.Win,1);
+  assert.equal(champ.Win,2);
   assert.equal(player.BaseInfo.Gold,20030);
   assert.equal(player.BaseInfo.SaveBoxList[0].val.ItemID,1228156977);
   await request("BoutOpr",result);
@@ -331,5 +331,32 @@ test("PostgreSQL migration, concurrent saves and Adventure restart", {skip:!url,
   assert.ok(new Map(opened.state.midParts).has(2011));
   await request("ItemOpr",open);
   assert.deepEqual(await store.load(10002),opened);
+  for (let slot=2;slot<=5;slot++) {
+    const entry={...enter,RaceID:-45-slot,param1:slot};
+    await request("BoutOpr",entry);
+    await request("BoutOpr",{...entry,boutOpr:result.boutOpr,param2:1});
+  }
+  const query={raceType:5,boutOpr:Logic.E_BoutOpr.E_RACE_QUERY_CHAMPION};
+  await request("BoutOpr",query);
+  const promoted=await store.load(10002);
+  const bronze=new Map(promoted.state.raceHistory).get(5);
+  assert.equal(bronze.RaceScore,2);
+  assert.equal(bronze.Win,0);
+  assert.equal(bronze.LeagueIndex,2);
+  assert.equal(promoted.state.profile.previousChampionship.mask,62);
+  await request("BoutOpr",query);
+  assert.deepEqual(await store.load(10002),promoted);
+  const locked={itemOpr:3,itemKey:1228026420,param1:2,param2:1};
+  assert.equal(promoted.state.profile.championBoxes[0].val.CanOpenTime,0);
+  await request("ItemOpr",locked);
+  await request("ItemOpr",{...locked,param2:0});
+  assert.deepEqual(await store.load(10002),promoted);
+  await request("ItemOpr",{...locked,itemOpr:4});
+  const started=await store.load(10002);
+  const due = started.state.profile.championBoxes[0].val.CanOpenTime;
+  assert.ok(Math.abs(due-require("../server/championship").seconds()-3600)<5);
+  await request("ItemOpr",{...locked,itemOpr:4});
+  await request("ItemOpr",{itemOpr:4,itemKey:1228025907,param1:3});
+  assert.deepEqual(await store.load(10002),started);
   assert.deepEqual(await store.load(10001),owner);
 });

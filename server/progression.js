@@ -115,14 +115,6 @@ function login(s, now = Math.floor(Date.now() / 1000)) {
   s.profile.registered ??= now;
   const day = Math.floor(now / 86400);
   if (s.profile.loginDay == null || day > s.profile.loginDay) {
-    if (s.profile.loginDay != null) {
-      const championship = s.raceHistory?.get(5);
-      if (championship) {
-        championship.Vouchers = Math.max(10,championship.Vouchers ?? 0);
-        championship.LoseTimes = [];
-        s.profile.championWins = [];
-      }
-    }
     s.profile.loginStreak = day === s.profile.loginDay + 1 ? (s.profile.loginStreak || 0) + 1 : 1;
     s.profile.loginDays = (s.profile.loginDays || 0) + 1;
     s.profile.loginDay = day;

@@ -5,6 +5,7 @@
  * JSON saves for local play, PostgreSQL when DATABASE_URL is configured.
  */
 const progression = require("./progression");
+const championship = require("./championship");
 const http = require("http");
 const fs = require("fs");
 const path = require("path");
@@ -1486,6 +1487,39 @@ function sendBout(socket, boutOpr, fields = {}) {
     Logic.SC_BoutOpr.encode({ boutOpr, ...fields }).finish());
 }
 
+function openCompetitionBox(boxId) {
+  const groups = new Map();
+  for (const row of chanceByBox.get(boxId) || []) {
+    if (!groups.has(row.RandomIndex)) groups.set(row.RandomIndex,[]);
+    groups.get(row.RandomIndex).push(row);
+  }
+  const items = [];
+  for (const rows of groups.values()) {
+    const row = pickWeightedRow(rows);
+    const id = row.reward.ID;
+    const count = row.NumRank1 || row.reward.Num || 1;
+    if (chanceByBox.has(id)) {
+      for (let i=0;i<count;i++) items.push(...openBoxLeaves(id));
+    } else items.push({ID:id,Num:count});
+  }
+  for (const item of items) grantItem(item.ID,item.Num);
+  return items;
+}
+
+function queryChampionship(socket) {
+  const op = Logic.E_BoutOpr;
+  const settlement = championship.qualify(playerState);
+  if (!settlement) return sendBout(socket,op.E_RACE_QUERY_CHAMPION);
+  const {delta,place,direct,box} = settlement;
+  const rewards = box ? [{BoxId:box,ItemInfos:openCompetitionBox(box)}] : [];
+  savePlayerState();
+  sendGameMsg(socket,1,encodeCurrentPlayerData());
+  sendBout(socket,op.E_RACE_CHAMPION_CALC,{
+    param1:delta,param2:place,param3:direct ? 1 : -1,
+    RaceReward:{GetItemFrom:2,BoxList:rewards}
+  });
+}
+
 function championshipBout(socket, req) {
   const op = Logic.E_BoutOpr;
   const profile = playerState.profile;
@@ -1499,7 +1533,11 @@ function championshipBout(socket, req) {
     if (!history || opponent === "0" || opponent === String(playerState.id))
       return sendBout(socket,op.E_RACE_CHAMPION_INVALID_ENEMY);
     if (entry.league !== history.LeagueIndex) return sendBout(socket,op.E_RACE_CHAMPION_INDEX_ERROR);
-    if (profile.championWins?.includes(opponent)) return sendBout(socket,op.E_RACE_CHAMPION_HAS_WIN);
+    if (entry.slot < 0 || entry.slot >= 15 ||
+        !championship.standings(playerState,history.RaceScore,history.Win)
+          .some(row=>row.id === opponent && row.joinIdx === entry.slot))
+      return sendBout(socket,op.E_RACE_CHAMPION_INVALID_ENEMY);
+    if (history.Win & championship.bit(entry.slot)) return sendBout(socket,op.E_RACE_CHAMPION_HAS_WIN);
     const cost = 1 + (history.LoseTimes?.find(x=>String(x.idx)===opponent)?.val || 0);
     if (history.Vouchers < cost) return sendBout(socket,op.E_RACE_CHAMPION_VOUCHERS_ERROR);
     history.Vouchers -= cost;
@@ -1511,7 +1549,8 @@ function championshipBout(socket, req) {
   }
   if (!matches(profile.championPending)) {
     if (matches(profile.championResult))
-      return sendBout(socket,req.boutOpr,{WinChair:profile.championResult.won ? 0 : 1});
+      return sendBout(socket,req.boutOpr,{WinChair:profile.championResult.won ? 0 : 1,
+        param3:profile.championResult.direct ? 1 : 0});
     return sendBout(socket,op.E_RACE_CHAMPION_INVALID_ENEMY);
   }
   const won = req.param2 === 1;
@@ -1523,7 +1562,9 @@ function championshipBout(socket, req) {
   if (playerState.id !== progression.OWNER_ID) rewards.push({ID:1227894837,Num:won ? 15 : 5});
   if (won) {
     (profile.championWins ??= []).push(opponent);
-    history.Win++;
+    history.Win |= championship.bit(entry.slot);
+    profile.championResult.direct = championship.wins(history.Win) >=
+      championship.ranks.get(history.RaceScore).directLevelupWinNum;
     history.StreakWinning++;
     history.MaxStreakWinning = Math.max(history.MaxStreakWinning,history.StreakWinning);
     const boxes = profile.championBoxes ??= [];
@@ -1532,7 +1573,7 @@ function championshipBout(socket, req) {
       const id = championshipBoxes[index % championshipBoxes.length].RacePorcessGetBoxIDOrder;
       if (chanceByBox.has(id)) {
         profile.championBoxIndex = index+1;
-        boxes.push({idx:index+1,val:{ItemID:id,CanOpenTime:1,ReadyCountDownTime:0,Pile:1}});
+        boxes.push({idx:index+1,val:{ItemID:id,CanOpenTime:index===0 ? 1 : 0,ReadyCountDownTime:0,Pile:1}});
       }
     }
   } else {
@@ -1549,6 +1590,7 @@ function championshipBout(socket, req) {
   savePlayerState();
   sendGameMsg(socket,1,encodeCurrentPlayerData());
   sendBout(socket,req.boutOpr,{WinChair:won ? 0 : 1,
+    param3:profile.championResult.direct ? 1 : 0,
     RaceReward:{GetItemFrom:2,Items:{ItemInfos:directInfos},BoxList:boxList}});
 }
 
@@ -1641,6 +1683,7 @@ function handleGamePacket(socket, packet) {
     // Preserve the previous backup when a reconnect changes no gameplay data.
     const beforeLogin = JSON.stringify(serializePlayerState(playerState));
     progression.login(playerState);
+    championship.prepare(playerState);
     const loginChanged = beforeLogin !== JSON.stringify(serializePlayerState(playerState));
     if (!req.reLoginKey) playerState.profile.lastLogin = Math.floor(Date.now()/1000);
     if (loginChanged || (store && !req.reLoginKey)) savePlayerState();
@@ -1663,9 +1706,9 @@ function handleGamePacket(socket, packet) {
       code: 1, // E_Code.E_OK
       ChapterNum: 1,
       LeagueInfo: {
-        LeagueIndex: 1,
-        BeginTime: Math.floor(Date.now() / 1000) - 3600,
-        EndTime: Math.floor(Date.now() / 1000) + 86400 * 7,
+        LeagueIndex: playerState.raceHistory.get(5).LeagueIndex,
+        BeginTime: championship.day()*86400,
+        EndTime: (championship.day()+1)*86400,
       },
       isRealNameAuth: 1,
       CanInvite: 0,
@@ -1692,30 +1735,33 @@ function handleGamePacket(socket, packet) {
   if (protoId === Logic.ERequestTypes.ECS_ItemOpr) {
     const req = Logic.CS_ItemOpr.decode(body);
     console.log("[WS] ItemOpr:", JSON.stringify(req));
-    if (req.itemOpr === Logic.E_ItemOpr.E_ITEM_USE_ITEM && itemById.get(req.itemKey)?.itemType === 6) {
+    const startBox = req.itemOpr === Logic.E_ItemOpr.E_ITEM_BOX_COUNTDOWN;
+    if ((startBox || req.itemOpr === Logic.E_ItemOpr.E_ITEM_USE_ITEM) && itemById.get(req.itemKey)?.itemType === 6) {
       const boxes = playerState.profile.championBoxes || [];
       const at = boxes.findIndex(box=>box.idx === req.param1 && box.val.ItemID === req.itemKey);
-      if (at < 0) {
-        sendGameMsg(socket,Logic.ERequestTypes.ESC_ItemOpr,Logic.SC_ItemOpr.encode({
-          itemOprRet:Logic.E_ItemOprRet.E_ITEMRET_INVALIDITEM,itemKey:req.itemKey
-        }).finish());
-        return;
+      const ret = Logic.E_ItemOprRet;
+      const ack = itemOprRet => sendGameMsg(socket,Logic.ERequestTypes.ESC_ItemOpr,
+        Logic.SC_ItemOpr.encode({itemOprRet,itemKey:req.itemKey}).finish());
+      if (at < 0) return ack(ret.E_ITEMRET_INVALIDITEM);
+      const now = championship.seconds();
+      const delay = itemById.get(req.itemKey).DelayOpenTime;
+      const action = championship.chestAction(boxes,boxes[at],startBox ? "start" :
+        req.param2 === 1 ? "claim" : "speed",now);
+      if (action.status === "busy" || action.status === "waiting") return ack(ret.E_ITEMRET_COUNTING_DOWN);
+      if (action.status === "unchanged") return ack(ret.E_ITEMRET_SUCCEED);
+      if (action.status === "start") {
+        boxes[at].val.CanOpenTime = now+delay;
+        savePlayerState();
+        sendGameMsg(socket,1,encodeCurrentPlayerData());
+        return ack(ret.E_ITEMRET_SUCCEED);
       }
-      const groups = new Map();
-      for (const row of chanceByBox.get(req.itemKey)) {
-        if (!groups.has(row.RandomIndex)) groups.set(row.RandomIndex,[]);
-        groups.get(row.RandomIndex).push(row);
+      if (action.status === "speed") {
+        const remaining = Math.min(delay,action.remaining);
+        const cost = remaining<600 ? 0 : Math.ceil(remaining/1200);
+        if (playerState.diamond < cost) return ack(ret.E_ITEMRET_MONEY_NOT_ENOUGH);
+        playerState.diamond -= cost;
       }
-      const items = [];
-      for (const rows of groups.values()) {
-        const row = pickWeightedRow(rows);
-        const id = row.reward.ID;
-        const count = row.NumRank1 || row.reward.Num || 1;
-        if (chanceByBox.has(id)) {
-          for (let i=0;i<count;i++) items.push(...openBoxLeaves(id));
-        } else items.push({ID:id,Num:count});
-      }
-      for (const item of items) grantItem(item.ID,item.Num);
+      const items = openCompetitionBox(req.itemKey);
       boxes.splice(at,1);
       savePlayerState();
       sendGameMsg(socket,1,encodeCurrentPlayerData(req.param1));
@@ -1855,6 +1901,8 @@ function handleGamePacket(socket, packet) {
     const rt = req.raceType || 1;
     const op = Logic.E_BoutOpr;
     const mpo = rt === Logic.E_RaceType.MPO_RACE;
+    if (rt === Logic.E_RaceType.CHAMPION_RACE && req.boutOpr === op.E_RACE_QUERY_CHAMPION)
+      return queryChampionship(socket);
     if (rt === Logic.E_RaceType.CHAMPION_RACE &&
         [op.E_RACE_CHAMPION_ENTER,op.E_RACE_CHAMPION_WIN].includes(req.boutOpr))
       return championshipBout(socket,req);
@@ -2455,14 +2503,12 @@ function handleGamePacket(socket, packet) {
   if (protoId === Logic.ERequestTypes.ECS_ChampLoad) {
     const req = Logic.CS_ChampLoad.decode(body);
     console.log("[WS] ChampLoad:", JSON.stringify(req));
-    const users = [];
-    for (let i = 0; i < 10; i++) {
-      users.push({
-        id: String(30000 + i),
-        winNum: 10 - i,
-        joinIdx: i + 1,
-      });
-    }
+    const current = playerState.raceHistory.get(5);
+    const previous = playerState.profile.previousChampionship;
+    const users = req.index === current.LeagueIndex && req.lv === current.RaceScore
+      ? championship.standings(playerState,current.RaceScore,current.Win)
+      : previous && req.index === previous.index && req.lv === previous.level
+        ? championship.standings(playerState,previous.level,previous.mask) : [];
     sendGameMsg(
       socket,
       Logic.ERequestTypes.ESC_ChampLoad,
