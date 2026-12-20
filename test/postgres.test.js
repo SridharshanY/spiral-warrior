@@ -312,7 +312,20 @@ test("PostgreSQL migration, concurrent saves and Adventure restart", {skip:!url,
   await request("BoutOpr",result);
   assert.deepEqual(await store.load(10002),upgraded);
   await request("BoutOpr",enter);
+  // A client crash between rounds must not cost another ticket on re-entry.
+  const interrupted = (await store.load(10002)).state;
+  assert.equal(new Map(interrupted.raceHistory).get(5).Vouchers,9);
+  const closed = once(ws,"close");
+  ws.close();
+  await closed;
+  ws = new WebSocket("ws://127.0.0.1:20019/");
+  ws.binaryType = "arraybuffer";
+  await once(ws,"open");
+  await request("LoginNode",{logicToken:await auth("b")});
   await request("BoutOpr",enter);
+  const rejoined = (await store.load(10002)).state;
+  assert.deepEqual(rejoined.profile.championPending,interrupted.profile.championPending);
+  assert.equal(new Map(rejoined.raceHistory).get(5).Vouchers,9);
   await request("BoutOpr",result);
   const settled=await store.load(10002);
   const champ=new Map(settled.state.raceHistory).get(5);

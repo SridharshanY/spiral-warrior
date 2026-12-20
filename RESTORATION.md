@@ -243,3 +243,9 @@ The RC2 win and both new rematch costs survived a restart. Investigate the Andro
 Public 166 and owner 167 were packaged and checked on 20 December 2026. Only public RC3 was exercised in the emulator. Both final APKs still need device smoke tests. Retain the RC3 follow-up above. Use the matching edition for updates and keep the private owner APK off shared storage.
 
 Shogun 2.2.0 (167) installed over owner 2.1.0 and launched on the phone. Public 166 is stored separately under `$HOME/Spiral Warrior Builds/Public`. The editions share an Android package ID. Keep the public build on separate devices.
+
+### 2.3.0 public playthrough - 20 December 2026
+
+Public 166 on SpiralQA371 user 10 passed starter setup, first victory, Behemoth upgrade, registration, interrupted match retry and the first chest claim. After a translation crash the guide advanced to Adventure. Manual re-entry against the same opponent restarted the match without spending a second ticket. Round progress did not resume. Neon saved level 3, 35 XP, 40,080 gold and ten parts. The original First Class map reopened.
+
+Next play through First Class and Chapter 1, checking map position after each battle and restart. The Android 17 translation crash, uninterrupted tutorial path and live timed chest remain open.

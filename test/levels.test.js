@@ -48,3 +48,19 @@ test("a single XP award can advance multiple levels without repeating rewards", 
   assert.deepEqual(awards,levels.slice(0,3).flatMap(row=>row.ObtainLimitedItems || []));
   progression.updateLevel(state,()=>assert.fail("repeat award"));
 });
+
+test("public starter keeps three complete level-one tops and an empty wallet after reload", () => {
+  const fresh = createDefaultPlayerState(10002);
+  const restored = deserializePlayerState(JSON.parse(JSON.stringify(serializePlayerState(fresh))));
+  for (const s of [fresh, restored]) {
+    assert.deepEqual([s.level,s.exp,s.gold,s.diamond,s.guideStep],[1,0,0,0,0]);
+    for (const balance of s.currency.values()) assert.equal(balance,0);
+    const team = s.lineups.get(1).ToyTops;
+    assert.equal(team.length,3);
+    for (const [key,parts] of [["Top",s.topParts],["Mid",s.midParts],["Bot",s.botParts]]) {
+      assert.equal(parts.size,3);
+      assert.deepEqual(new Set(team.map(t=>t.val[key])),new Set(parts.keys()));
+      for (const part of parts.values()) assert.deepEqual([part.Level,part.Piece],[1,0]);
+    }
+  }
+});
