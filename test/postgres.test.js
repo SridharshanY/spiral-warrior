@@ -50,9 +50,9 @@ test("PostgreSQL migration, concurrent saves and Adventure restart", {skip:!url,
   const writes = await Promise.allSettled([1,2].map(()=>store.checkpoint(first.state,first.revision)));
   assert.equal(writes.filter(r=>r.status==="fulfilled").length,1);
   assert.ok(["23505","STALE_SAVE"].includes(writes.find(r=>r.status==="rejected").reason.code));
-  async function connect(){
+  async function connect(secure=false){
     child=spawn(process.execPath,[require.resolve("../server/server")],{
-      env:{...process.env,PORT:"20019",DATABASE_URL:target.href,REQUIRE_DATABASE:"1",SAVE_FILE:"",RESET_SAVE:"0",UNLIMITED_CURRENCY:"1",GRANT_ALL_ITEMS:"1"},
+      env:{...process.env,PORT:"20019",DATABASE_URL:target.href,REQUIRE_DATABASE:"1",SAVE_FILE:"",RESET_SAVE:"0",UNLIMITED_CURRENCY:"1",GRANT_ALL_ITEMS:"1",LOCAL_TEST_LOGIN:secure?"0":"1"},
       stdio:["ignore","pipe","inherit"]
     });
     for await (const line of require("node:readline").createInterface({input:child.stdout})) {
@@ -61,11 +61,22 @@ test("PostgreSQL migration, concurrent saves and Adventure restart", {skip:!url,
     async function login(account){
       return (await (await fetch("http://127.0.0.1:20019/login?account="+account)).json()).id;
     }
-    assert.deepEqual(await Promise.all(["Shogun","newbie","NEWBIE"].map(login)),[10001,10002,10002]);
+    let logicToken = "test";
+    if (secure) {
+      const get = async (route, key="a") => (await fetch("http://127.0.0.1:20019/"+route,
+        {headers:{"X-Spiral-Key":key.repeat(64)}})).text();
+      assert.equal(await login("Shogun"),undefined);
+      assert.equal(JSON.parse(await get("login?account=Shogun")).id,undefined);
+      assert.equal(JSON.parse(await get("auth/es?account=10001")).code,"account_unavailable");
+      assert.equal(JSON.parse(await get("login?account=newbie")).id,10002);
+      assert.equal(JSON.parse(await get("login?account=newbie","b")).id,undefined);
+      assert.equal(JSON.parse(await get("auth/es?account=10002","b")).code,"account_unavailable");
+      logicToken=await get("auth/es?account=10002");
+    } else assert.deepEqual(await Promise.all(["Shogun","newbie","NEWBIE"].map(login)),[10001,10002,10002]);
     ws=new WebSocket("ws://127.0.0.1:20019/");
     ws.binaryType="arraybuffer";
     await once(ws,"open");
-    return request("LoginNode",{logicToken:"test"});
+    return request("LoginNode",{logicToken});
   }
   let record;
   function request(type,data){
@@ -199,6 +210,11 @@ test("PostgreSQL migration, concurrent saves and Adventure restart", {skip:!url,
   await assert.rejects(request("RogueLikeMiscOpr",{...common,MiscOpr:{OprType:2}}),/Disconnected/);
   assert.equal((await store.load(10001)).state.rogueMap.Version,map.Version);
   let next=await store.load(10002);
+  assert.equal(next.state.level,1);
+  assert.equal(next.state.gold,0);
+  assert.equal(next.state.diamond,0);
+  assert.equal(next.state.guideStep,0);
+  assert.equal(next.state.topParts.length,3);
   // The wire revision is a string, but latest-save ordering must be numeric.
   assert.ok(Number(next.revision)<10);
   for(let i=Number(next.revision)+1;i<=100;i++){
@@ -214,4 +230,24 @@ test("PostgreSQL migration, concurrent saves and Adventure restart", {skip:!url,
     "SELECT count(*)::int AS n FROM spiral_warrior.save_revisions WHERE player_id=10002"));
   assert.equal(count.rows[0].n,20);
   await assert.rejects(store.checkpoint(next.state,"1"),{code:"STALE_SAVE"});
+  await stop();
+  next.state.exp=0;
+  await store.checkpoint(next.state,next.revision);
+  const owner = await store.load(10001);
+  await connect(true);
+  assert.equal(player.BaseInfo.Level,1);
+  assert.equal(player.BaseInfo.Emitters.length,1);
+  assert.equal(player.BaseInfo.TopPartList.length,3);
+  assert.equal(player.BaseInfo.Gold,0);
+  const guide = {raceType:1,boutOpr:Logic.E_BoutOpr.E_RACE_GUIDE_WIN};
+  await request("BoutOpr",guide);
+  assert.equal(player.BaseInfo.Level,2);
+  assert.equal(player.BaseInfo.Gold,20000);
+  await request("BoutOpr",guide);
+  await stop();
+  await connect(true);
+  assert.equal(player.BaseInfo.Exp,5);
+  assert.equal(player.BaseInfo.Gold,20000);
+  assert.equal(player.BaseInfo.Level,2);
+  assert.deepEqual(await store.load(10001),owner);
 });

@@ -11,16 +11,38 @@ import zipfile
 from check_android_pages import check
 
 SOURCE = Path("spiral_warrior_16k_mobile.apk")
-OUTPUT = Path("spiral_warrior_mobile_v2_rc3.apk")
+OWNER = os.environ.get("SW_OWNER") == "1"
+OUTPUT = (Path.home() / ".spiral-warrior/owner-2.1.0.apk" if OWNER else
+          Path("spiral_warrior_public_2.1.0.apk"))
 BASE_SHA256 = "35bce0d92fedfdb5d8806fd1a88790a4564fc91b555507aebb72ab110774aa8d"
-NAME = "2.0.0-rc3"
-CODE = 156
+NAME = "2.1.0-owner" if OWNER else "2.1.0"
+CODE = 159 if OWNER else 158
 ENDPOINT = "https://spiral-warrior.onrender.com"
 if os.environ.get("SW_AUDIO_QA") == "1":
+    if OWNER:
+        raise ValueError("Owner credentials require the production HTTPS endpoint")
     SOURCE = Path("spiral_warrior_16k_local.apk")
-    OUTPUT = Path("scratch/audio-rc3-local.apk")
+    OUTPUT = Path("scratch/public-local.apk")
     BASE_SHA256 = "a0642762fc968568d1d5ebe633e4e6aba01d016314e75f8631a2fedb1dab4bde"
     ENDPOINT = "http://127.0.0.1:20000"
+
+
+def patch_login(js):
+    key = 'jsb.reflection.callStaticMethod("com/oversea/spinarena/ShortEffects","installKey","()Ljava/lang/String;")'
+    if OWNER:
+        token = (Path.home() / ".spiral-warrior/owner.key").read_text().strip()
+        if hashlib.sha256(token.encode()).hexdigest() != Path("server/owner.sha256").read_text().strip():
+            raise ValueError("Owner credential mismatch")
+        key = '"' + token + '"'
+    for xhr, url, context in [("t","n","this.state = b.ConnectingLoginServer;"),
+                              ("o","s","};\ne.prototype.apply_url = function")]:
+        send = f"{xhr}.send();\n{context}"
+        if js.count(send) != 1:
+            raise ValueError("Login request mismatch")
+        js = js.replace(send, f'''if ({url}.indexOf("{ENDPOINT}/") !== 0) throw Error("Login host mismatch");
+{xhr}.setRequestHeader("X-Spiral-Key", {key});
+{send}''')
+    return js
 
 
 def patch_audio(js):
@@ -45,7 +67,7 @@ if (t >= 0 && this.swTopIndex !== t && cc.swBattleCue) cc.swBattleCue("selection
 this.swTopIndex = t;""",
         "var t = r.ui.playEffect(e.clip, !1);\ncc.audioEngine.setVolume(t, e.volume);":
             """if (!e.clip) { if (cc.swBattleCue) cc.swBattleCue("click"); return; }
-var t = r.ui.playEffect(e.clip, !1, "click");
+var t = r.ui.playEffect(e.clip, !1, "click", e.volume);
 if (t >= 0) cc.audioEngine.setVolume(t, e.volume);""",
         "this.isEffect && !s.default.isClosePlayEffect && this.loop && cc.audioEngine.stopEffect(this.audioId);":
             """if (this.isEffect && this.swLoopId >= 0) {
@@ -151,14 +173,27 @@ def main():
         build(Path(directory), keys)
 
 
+def effects_dex(directory):
+    sdk = Path(os.environ["ANDROID_HOME"])
+    android = sdk / "platforms/android-34/android.jar"
+    javac = Path(os.environ["JAVA_HOME"]) / "bin/javac.exe"
+    d8 = sdk / "build-tools/36.0.0/d8.bat"
+    subprocess.run([javac, "--release", "8", "-classpath", android, "-d", directory,
+                    "tools/ShortEffects.java"], check=True)
+    subprocess.run([d8, "--min-api", "21", "--lib", android, "--output", directory,
+                    *directory.rglob("*.class")], check=True)
+    return (directory / "classes.dex").read_bytes()
+
+
 def build(directory, keys):
+    effects = effects_dex(directory)
     os.environ.update(SW_SERVER_URL=ENDPOINT, SW_RECONNECT="1")
     builder = runpy.run_path("scratch/build_apk_96.py")
     project = "assets/src/project.jsc"
     build_js = builder["patch_project_js"]
     encrypt = builder["xxtea_encrypt"]
     def with_layout(data, key):
-        source = patch_audio(patch_adventure(data.decode("utf8"))).encode("utf8")
+        source = patch_login(patch_audio(patch_adventure(data.decode("utf8")))).encode("utf8")
         subprocess.run(["node", "--check"], input=source, check=True)
         return encrypt(source, key)
     build_js.__globals__["xxtea_encrypt"] = with_layout
@@ -173,6 +208,7 @@ def build(directory, keys):
             elif entry.filename == project:
                 payload = script
             dst.writestr(entry, payload)
+        dst.writestr("classes6.dex", effects)
     align = builder["ZIPALIGN"]
     subprocess.run([align, "-f", "-P", "16", "4", temp, candidate], check=True)
     builder["v2_sign_apk"](candidate, *keys)
@@ -180,7 +216,7 @@ def build(directory, keys):
     if not check(candidate):
         raise ValueError("Native library verification failed")
     with zipfile.ZipFile(SOURCE) as src, zipfile.ZipFile(candidate) as dst:
-        if src.namelist() != dst.namelist():
+        if src.namelist() + ["classes6.dex"] != dst.namelist() or dst.read("classes6.dex") != effects:
             raise ValueError("Archive verification failed")
         for name in src.namelist():
             expected = src.read(name)

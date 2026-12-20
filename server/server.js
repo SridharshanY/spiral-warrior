@@ -129,27 +129,43 @@ function b64url(input) {
   return buf.toString("base64").replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
 }
 
+const secureLogin = !!store && !(process.env.LOCAL_TEST_LOGIN === "1" &&
+  !process.env.RENDER && ["localhost","127.0.0.1"].includes(new URL(process.env.DATABASE_URL).hostname));
+const signingKey = crypto.randomBytes(32);
+const ownerHash = fs.readFileSync(path.join(__dirname, "owner.sha256"),"utf8").trim();
+function deviceHash(req) {
+  const key = req.headers["x-spiral-key"];
+  return typeof key === "string" && /^[a-f0-9]{64}$/.test(key)
+    ? crypto.createHash("sha256").update(key).digest("hex") : null;
+}
+function deny(res) {
+  res.writeHead(200, {"Content-Type":"application/json","Cache-Control":"no-store"});
+  res.end(JSON.stringify({code:"account_unavailable"}));
+}
 function makeJwt(payloadObj) {
   const header = b64url(JSON.stringify({ alg: "HS256", typ: "JWT" }));
   const payload = b64url(JSON.stringify(payloadObj));
-  const sig = b64url(crypto.createHmac("sha256", "local-spiral-key").update(`${header}.${payload}`).digest());
+  const sig = b64url(crypto.createHmac("sha256", signingKey).update(`${header}.${payload}`).digest());
   return `${header}.${payload}.${sig}`;
 }
 
 function parseJwtPlayerId(token) {
   try {
     const parts = String(token || "").split(".");
-    if (parts.length < 2) return 10001;
+    if (parts.length !== 3) return secureLogin ? null : 10001;
+    const expected = crypto.createHmac("sha256", signingKey).update(parts[0]+"."+parts[1]).digest();
+    const signature = Buffer.from(parts[2],"base64url");
+    if (signature.length !== expected.length || !crypto.timingSafeEqual(signature,expected)) return null;
     const json = JSON.parse(Buffer.from(parts[1].replace(/-/g, "+").replace(/_/g, "/"), "base64").toString("utf8"));
-    return Number(json.playerid) || 10001;
+    return json.exp > Date.now()/1000 && Number.isSafeInteger(json.playerid) ? json.playerid : null;
   } catch {
-    return 10001;
+    return secureLogin ? null : 10001;
   }
 }
 
-function createDefaultPlayerState() {
-  return {
-    id: 10001,
+function createDefaultPlayerState(id = progression.OWNER_ID) {
+  return progression.starter({
+    id,
     nickName: "SpiralPlayer",
     level: 5,
     diamond: 9999,
@@ -221,7 +237,7 @@ function createDefaultPlayerState() {
       ],
     ]),
     nextRaceId: 1000,
-  };
+  });
 }
 
 function syncWallet(st) {
@@ -290,7 +306,7 @@ function serializePlayerState(st) {
 }
 
 function deserializePlayerState(raw) {
-  const def = createDefaultPlayerState();
+  const def = createDefaultPlayerState(raw.id);
   restoreAdventureModules(raw.rogueMap);
   return {
     id: raw.id ?? def.id,
@@ -306,7 +322,7 @@ function deserializePlayerState(raw) {
     mobility: raw.mobility ?? def.mobility,
     exp: raw.exp ?? def.exp,
     mainToytop: raw.mainToytop ?? def.mainToytop,
-    guideStep: process.env.ENABLE_GUIDE === "1" ? (raw.guideStep ?? 0) : ((raw.guideStep ?? 0) | 7),
+    guideStep: raw.id !== progression.OWNER_ID || process.env.ENABLE_GUIDE === "1" ? (raw.guideStep ?? 0) : ((raw.guideStep ?? 0) | 7),
     topParts: new Map(raw.topParts || def.topParts),
     midParts: new Map(raw.midParts || def.midParts),
     botParts: new Map(raw.botParts || def.botParts),
@@ -449,8 +465,7 @@ function loadPlayerState(playerId = 10001) {
     return state;
   }
   if (available.length) throw new Error(`No valid save for player ${playerId}. Preserving existing files for recovery.`);
-  const fresh = createDefaultPlayerState();
-  fresh.id = playerId;
+  const fresh = createDefaultPlayerState(playerId);
   console.log(`[SAVE] Created fresh player state id=${playerId} (guideStep=${fresh.guideStep})`);
   savePlayerState(fresh);
   return fresh;
@@ -465,7 +480,7 @@ function getPlayerState(playerId = 10001) {
 }
 
 let playerState = null;
-if (!store) playerState = getPlayerState(10001);
+if (!store && require.main === module) playerState = getPlayerState(10001);
 const revisions = new Map();
 let batch = null;
 let pending = Promise.resolve();
@@ -509,6 +524,7 @@ function dispatchPacket(socket, packet) {
     let id = socketToPlayerId.get(socket);
     if (packet.readUInt16BE(4) === Logic.ERequestTypes.ECS_LoginNode) {
       id = parseJwtPlayerId(Logic.CS_LoginNode.decode(packet.subarray(6)).logicToken);
+      if (!id) throw Error("Invalid login");
       await loadCheckpoint(id);
     }
     if (!playersById.has(id)) throw Error("Login required");
@@ -719,7 +735,7 @@ function generateDailyShop(refreshPageIdx = null) {
   return playerState.dailyShop;
 }
 
-if (!store && !playerState.dailyShop?.items?.length) {
+if (!store && playerState && !playerState.dailyShop?.items?.length) {
   generateDailyShop();
   savePlayerState();
 }
@@ -1180,18 +1196,40 @@ const httpServer = http.createServer(async (req, res) => {
   }
 
   if (url.pathname === "/login") {
-    const account = url.searchParams.get("account") || "player1";
+    let account = (url.searchParams.get("account") || "player1").trim();
+    const hash = deviceHash(req);
+    if (secureLogin) {
+      if (!hash) return deny(res);
+      if (hash === ownerHash) account = "Shogun";
+      else if (!account || /^(player1|spiralplayer)$/i.test(account)) account = "Player-" + hash.slice(0,12);
+      else if (account.length > 48 || account.toLowerCase() === "shogun") return deny(res);
+    }
     let pid;
     try {
       if (store) {
         pid = await enqueue(async () => {
           const id = await store.register(account.trim().toLowerCase() || "player1", newId => {
-            const fresh = createDefaultPlayerState();
-            fresh.id = newId;
+            const fresh = createDefaultPlayerState(newId);
+            if (secureLogin) fresh.profile.deviceHash = hash;
             return serializePlayerState(fresh);
           });
           await loadCheckpoint(id);
-          await withCheckpoint(id,()=>setName(getPlayerState(id)));
+          await withCheckpoint(id,()=>{
+            const st = getPlayerState(id);
+            if (secureLogin) {
+              if (id === progression.OWNER_ID) {
+                if (hash !== ownerHash) throw Error("Owner key required");
+              } else {
+                st.profile ??= {};
+                if (st.profile.deviceHash && st.profile.deviceHash !== hash) throw Error("Account bound");
+                if (!st.profile.deviceHash) {
+                  st.profile.deviceHash = hash;
+                  savePlayerState(st);
+                }
+              }
+            }
+            setName(st);
+          });
           return id;
         });
       } else {
@@ -1199,6 +1237,7 @@ const httpServer = http.createServer(async (req, res) => {
         setName(getPlayerState(pid));
       }
     } catch (error) {
+      if (["Owner key required","Account bound"].includes(error.message)) return deny(res);
       console.error("[SAVE] Login unavailable:", error.message);
       res.writeHead(503, { "Content-Type": "application/json" });
       res.end(JSON.stringify({ code: "save_unavailable" }));
@@ -1210,14 +1249,23 @@ const httpServer = http.createServer(async (req, res) => {
         savePlayerState(st);
       }
     }
-    console.log(`[HTTP] Debug login for account=${account} -> id=${pid}`);
+    console.log(`[HTTP] Login player=${pid}`);
     res.writeHead(200, { "Content-Type": "application/json" });
     res.end(JSON.stringify({ code: "ok", id: pid }));
     return;
   }
 
   if (url.pathname.startsWith("/auth/es")) {
-    const pid = Number(url.searchParams.get("account")) || 10001;
+    const pid = Number(url.searchParams.get("account")) || (secureLogin ? null : 10001);
+    if (secureLogin) {
+      const hash = deviceHash(req);
+      if (!hash || !Number.isSafeInteger(pid)) return deny(res);
+      try {
+        const expected = pid === progression.OWNER_ID ? ownerHash : (await store.load(pid)).state.profile?.deviceHash;
+        if (hash !== expected) return deny(res);
+      } catch { return deny(res); }
+    }
+    res.setHeader("Cache-Control","no-store");
     const xfProto = String(req.headers["x-forwarded-proto"] || "").split(",")[0].trim();
     const isHttps = xfProto === "https" || PUBLIC_HTTP_ORIGIN.startsWith("https://");
     const wsUrl = PUBLIC_WS_URL
@@ -1227,6 +1275,7 @@ const httpServer = http.createServer(async (req, res) => {
     const jwt = makeJwt({
       code: 1, // E_Code.E_OK
       playerid: pid,
+      exp: Math.floor(Date.now()/1000)+86400,
       entry: wsUrl,
     });
     console.log(`[HTTP] Auth issued playerid=${pid} ws entry=${wsUrl}`);
@@ -1525,9 +1574,15 @@ function handleGamePacket(socket, packet) {
         }).finish());
         return;
       }
+      if (part && playerState.gold < 1000) {
+        sendGameMsg(socket, Logic.ERequestTypes.ESC_ItemOpr, Logic.SC_ItemOpr.encode({
+          itemOprRet: Logic.E_ItemOprRet.E_ITEMRET_MONEY_NOT_ENOUGH, itemKey: req.itemKey
+        }).finish());
+        return;
+      }
       if (part) {
         part.Level += 1;
-        if (playerState.gold >= 1000) playerState.gold -= 1000;
+        playerState.gold -= 1000;
         savePlayerState();
       }
       sendGameMsg(socket, 1, encodeCurrentPlayerData());
@@ -1542,7 +1597,8 @@ function handleGamePacket(socket, packet) {
     const req = Logic.CS_InformationOpr.decode(body);
     console.log("[WS] InformationOpr:", req.OprType, "iParam=", req.iParam, "str=", req.strParam);
     let dirty = false;
-    if (req.OprType === 4 && req.strParam) {
+    if (req.OprType === 4 && req.strParam &&
+        (playerState.id === progression.OWNER_ID || req.strParam.trim().toLowerCase() !== "shogun")) {
       playerState.nickName = req.strParam;
       dirty = true;
     } else if (req.OprType === 11) {
@@ -1614,6 +1670,19 @@ function handleGamePacket(socket, packet) {
     const rt = req.raceType || 1;
     const op = Logic.E_BoutOpr;
     const mpo = rt === Logic.E_RaceType.MPO_RACE;
+    if (req.boutOpr === op.E_RACE_GUIDE_WIN && playerState.id !== progression.OWNER_ID) {
+      const items = [];
+      if (!playerState.profile.guideWin && !playerState.raceHistory.get(1)?.Win) {
+        playerState.profile.guideWin = true;
+        playerState.raceHistory.get(1).Win = 1;
+        items.push({ID:1227894837, Num:5}, {ID:2001, Num:3});
+        for (const item of items) grantItem(item.ID,item.Num);
+        savePlayerState();
+      }
+      sendGameMsg(socket, 1, encodeCurrentPlayerData());
+      sendBout(socket, op.E_RACE_GUIDE_WIN, {RaceReward:{GetItemFrom:2,Items:{ItemInfos:items}}});
+      return;
+    }
     if (socket.survival && socket.survival !== playerState.survival) return;
     if ([op.E_RACE_EXIT_GAMING, 10, 11].includes(req.boutOpr) && socket.survival) {
       clearSurvival(socket);
@@ -1736,9 +1805,10 @@ function handleGamePacket(socket, packet) {
       const tier = run && survivalRewards.get(run.level)?.find(row =>
         row.minParam <= run.step && run.step <= row.maxParam);
       const rewardRows = mpo
-        ? (won ? tier?.WinReward : tier?.LoseReward) ?? []
+        ? [...((won ? tier?.WinReward : tier?.LoseReward) ?? [])]
         : [{ ID: 1227894833, Num: 500 }];
       if (rt === 5) rewardRows.push({ ID: 1279481168, Num: 1 }); // Championship cup
+      if (playerState.id !== progression.OWNER_ID) rewardRows.push({ID:1227894837, Num:won ? 15 : 5});
       const { directInfos, boxList } = grantRewardsList(rewardRows);
       const rh = playerState.raceHistory.get(rt) || { Win: 0, Lose: 0, Tied: 0, StreakWinning: 0, MaxStreakWinning: 0, RaceScore: 1000, BigWin: 0, MaxScore: 1000, LeagueIndex: 1 };
       if (run?.remaining === 3) rh.FinalRace = (rh.FinalRace || 0) + 1;
@@ -2004,6 +2074,7 @@ function handleGamePacket(socket, packet) {
       const stars = Math.max(prev, req.Result || 1);
       playerState.chapterBattleResult.set(req.ChapterKey, stars);
       const rewardRows = [...(!prev && stage?.FirstRewards ? stage.FirstRewards : []), ...(stage?.Rewards || [{ ID: 1227894833, Num: 100 }])];
+      if (!prev && stage && playerState.id !== progression.OWNER_ID) rewardRows.push({ID:1227894837, Num:10});
       const { directInfos, boxList } = grantRewardsList(rewardRows);
       savePlayerState();
       sendGameMsg(socket, 1, encodeCurrentPlayerData());
@@ -2051,6 +2122,7 @@ function handleGamePacket(socket, packet) {
     } else if (req.Opr === 5) {
       // PVEWin
       const cleared = Math.max(playerState.pveProcess || 0, req.Param1 || (playerState.pveProcess || 0) + 1);
+      if (cleared > playerState.pveProcess && playerState.id !== progression.OWNER_ID) grantItem(1227894837,10);
       playerState.pveProcess = cleared;
       const stageRow = chapterPveByProcess.get(cleared) || nextStage;
       const { directInfos, boxList } = grantRewardsList([...(stageRow?.Rewards || []), { ID: 1227894833, Num: 500 }]);
@@ -2519,6 +2591,7 @@ function handleGamePacket(socket, packet) {
     // Resolve the drops already recorded on entry. Only settle matching
     // chapter and difficulty rows once the encounter has actually ended.
     if (!statusOnly && nextStatus === 3 && (battle || isFinalBoss)) {
+      if (prevStatus !== 3 && playerState.id !== progression.OWNER_ID) rewards.push({ID:1227894837,Num:10});
       const map = playerState.rogueMap;
       const offered = pending.map(choice => choice.val);
       for (const key of exports) {
@@ -2759,7 +2832,8 @@ async function start() {
     });
   }
 }
-start().catch(err => {
+module.exports = {createDefaultPlayerState, serializePlayerState, deserializePlayerState};
+if (require.main === module) start().catch(err => {
   console.error("[SAVE] Startup failed",err.code || err.name);
   process.exit(1);
 });

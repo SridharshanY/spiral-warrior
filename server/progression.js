@@ -22,6 +22,22 @@ const byId = new Map(catalog.map((i) => [i.ItemId, i]));
 const unlimited = process.env.UNLIMITED_CURRENCY !== "0";
 const grantAll = process.env.GRANT_ALL_ITEMS !== "0";
 const maxEquipment = process.env.MAX_EQUIPMENT !== "0";
+const OWNER_ID = 10001;
+
+function starter(s) {
+  if (s.id === OWNER_ID) return s;
+  s.level = 1;
+  s.exp = s.gold = s.diamond = s.guideStep = 0;
+  s.currency.clear();
+  s.defaultItems = new Map([[1396846640, 1]]);
+  s.profile = {starterVersion: 1};
+  const team = s.lineups.get(1).ToyTops;
+  for (const [i, key] of ["Top","Mid","Bot"].entries()) {
+    s[slots[i]] = new Map(team.map(({val}) => [val[key], {Level:1, Piece:0}]));
+  }
+  s.buildingLastCalcTime = s.pveLastCalcTime = s.mobilityLastTime;
+  return s;
+}
 function partCap(id) {
   return upgrades.get(byId.get(id)?.upgradekey);
 }
@@ -50,7 +66,7 @@ function maximizeEquipment(s) {
 const raceMarks = { 3: 1, 5: 2, 100: 4, 7: 8 };
 
 function refill(s) {
-  if (!unlimited) return;
+  if (s.id !== OWNER_ID || !unlimited) return;
   s.gold = Math.max(s.gold, 99999999);
   s.diamond = Math.max(s.diamond, 9999999);
   s.mobility = Math.max(s.mobility, 999);
@@ -72,7 +88,7 @@ function login(s, now = Math.floor(Date.now() / 1000)) {
   }
   s.profile.lastLogin ??= now;
   refill(s);
-  if (!grantAll) return;
+  if (s.id !== OWNER_ID || !grantAll) return;
   if (maxEquipment) maximizeEquipment(s);
   for (const { itemType: t, ItemId: id, maxPile } of catalog) {
     if (slots[t]) {
@@ -163,7 +179,8 @@ function updateLevel(s, grant) {
   }
   const row = levels.get(s.level);
   const done = current.filter((t) => s.taskProgress.get(t.TaskID) >= t.maxProcess);
-  if (row?.lvUp_TaskNum && done.length >= row.lvUp_TaskNum && levels.has(s.level + 1)) {
+  const earnedXP = s.id !== OWNER_ID && row?.maxExp > 0 && s.exp >= row.maxExp;
+  if ((earnedXP || (row?.lvUp_TaskNum && done.length >= row.lvUp_TaskNum)) && levels.has(s.level + 1)) {
     s.level++;
     s.exp = Math.max(s.exp, row.maxExp);
     for (const item of row.ObtainLimitedItems || []) grant(item.ID, item.Num);
@@ -187,4 +204,4 @@ function taskLists(s) {
   }
   return [...groups].map(([idx, Tasks]) => ({ idx, val: { Tasks } }));
 }
-module.exports = { login, inventory, refill, progress, updateLevel, taskLists, partCap };
+module.exports = { OWNER_ID, starter, login, inventory, refill, progress, updateLevel, taskLists, partCap };

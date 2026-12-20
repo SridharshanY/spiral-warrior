@@ -1,6 +1,6 @@
 // Use the existing game FX setting and keep music/voices outside the eviction queue.
 var swEffects = [], swRecent = {}, swReady = false, swLastCue = 0;
-function Oe(clip, loop, kind) {
+function Oe(clip, loop, kind, volume) {
   if (!clip || o.default.isClosePlayEffect) return -1;
   var audio = cc.audioEngine, now = Date.now(), name = clip.name || clip.nativeUrl;
   if (!swReady) {
@@ -9,6 +9,21 @@ function Oe(clip, loop, kind) {
       audio.setMaxAudioInstance(32);
   }
   if (!loop && name && now - swRecent[name] < 45) return -1;
+  var path = clip.nativeUrl || "";
+  var start = path.indexOf("res/raw-assets/");
+  if (!loop && start >= 0 && (kind || (clip.duration > 0 && clip.duration <= 1.5)) &&
+      typeof jsb !== "undefined" && jsb.reflection) {
+    try {
+      var stream = jsb.reflection.callStaticMethod("com/oversea/spinarena/ShortEffects",
+        "play", "(Ljava/lang/String;I)I", path.slice(start),
+        typeof volume === "number" ? Math.round(volume * 100) : 100);
+      if (stream > 0 || stream === -1) {
+        swRecent[name] = now;
+        if (kind) console.log("[SFX] Android",kind,name,stream);
+        return -1; // SoundPool streams are not Cocos audio IDs.
+      }
+    } catch (err) { console.warn("[SFX] Android unavailable",err); }
+  }
   swEffects = swEffects.filter(function(id) {
     if (!audio.getState) return true;
     var state = audio.getState(id);
