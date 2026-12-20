@@ -4,6 +4,21 @@ const {createDefaultPlayerState,serializePlayerState,deserializePlayerState} = r
 const progression = require("../server/progression");
 const levels = require("../server/data/LevelOpen.json").Items;
 
+test("competition gold is independent of wallet balance and resets at UTC midnight", () => {
+  const state = createDefaultPlayerState(10002);
+  state.level = 2;
+  state.gold = 20000;
+  const gold = {ID:1227894833,Num:500};
+  const xp = {ID:1227894837,Num:15};
+  for (const row of levels) assert.ok(progression.raceGold({...state,level:row.Id}).limit > 0);
+  assert.deepEqual(progression.raceGold(state,0),{day:0,limit:20000,earned:0});
+  progression.raceRewards(state,[{...gold,Num:19900}],0);
+  const restored = deserializePlayerState(serializePlayerState(state));
+  assert.deepEqual(progression.raceRewards(restored,[gold,xp],1),[{...gold,Num:100},xp]);
+  assert.deepEqual(progression.raceRewards(restored,[gold,xp],86399999),[xp]);
+  assert.deepEqual(progression.raceRewards(restored,[gold,xp],86400000),[gold,xp]);
+});
+
 test("public level thresholds 1–40 grant each reward once across saves", () => {
   let state = createDefaultPlayerState(10002);
   const awards = [];

@@ -23,6 +23,37 @@ const unlimited = process.env.UNLIMITED_CURRENCY !== "0";
 const grantAll = process.env.GRANT_ALL_ITEMS !== "0";
 const maxEquipment = process.env.MAX_EQUIPMENT !== "0";
 const OWNER_ID = 10001;
+const GOLD = 1227894833;
+
+function raceGold(s, now = Date.now()) {
+  const day = Math.floor(now / 86400000);
+  const limit = s.id === OWNER_ID && unlimited ? 99999999 :
+    levels.get(s.level)?.ObtainLimitedItems?.find(item => item.ID === GOLD)?.Num;
+  const earned = s.profile?.raceGoldDay === day ? s.profile.raceGold || 0 : 0;
+  return {day, limit, earned};
+}
+
+function raceRewards(s, rewards, now = Date.now()) {
+  const {day,limit,earned} = raceGold(s,now);
+  let total = earned;
+  const result = [];
+  for (const item of rewards) {
+    if (item.ID !== GOLD) {
+      result.push(item);
+      continue;
+    }
+    const amount = Math.min(item.Num,limit-total);
+    // Never pass a zero quantity to the reward helper, which defaults to one.
+    if (amount > 0) {
+      total += amount;
+      result.push({...item,Num:amount});
+    }
+  }
+  s.profile ??= {};
+  s.profile.raceGoldDay = day;
+  s.profile.raceGold = total;
+  return result;
+}
 
 function starter(s) {
   if (s.id === OWNER_ID) return s;
@@ -211,4 +242,4 @@ function taskLists(s) {
   }
   return [...groups].map(([idx, Tasks]) => ({ idx, val: { Tasks } }));
 }
-module.exports = { OWNER_ID, starter, login, inventory, refill, progress, updateLevel, taskLists, partCap, partCost };
+module.exports = { OWNER_ID, starter, login, inventory, refill, progress, updateLevel, taskLists, partCap, partCost, raceGold, raceRewards };

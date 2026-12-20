@@ -20,7 +20,7 @@ test("PostgreSQL migration, concurrent saves and Adventure restart", {skip:!url,
   target.pathname = "/"+name;
   const dir = fs.mkdtempSync(path.join(require("node:os").tmpdir(),"sw-db-"));
   const store = openStore(target.href);
-  let child,ws,player;
+  let child,ws,player,playerInfo;
   async function stop(){
     ws?.close();
     if (child && child.exitCode===null && !child.signalCode) {
@@ -92,6 +92,7 @@ test("PostgreSQL migration, concurrent saves and Adventure restart", {skip:!url,
       ws.onmessage=e=>{
         const b=Buffer.from(e.data), id=b.readUInt16BE(4);
         if(id===1)player=PlayerDbDataProto.PlayerDataProto.decode(b.subarray(6));
+        if(id===2)playerInfo=PlayerDbDataProto.PlayerInfoProto.decode(b.subarray(6));
         replies.push(id);
         if(id===5){
           const info=PlayerDbDataProto.RogueLikeInfoProto.decode(b.subarray(6));
@@ -247,6 +248,8 @@ test("PostgreSQL migration, concurrent saves and Adventure restart", {skip:!url,
   await stop();
   await connect(true);
   assert.equal(player.BaseInfo.Exp,5);
+  assert.equal(playerInfo.ObtainItemLimitedNum.find(x=>x.idx===1227894833).val,20000);
+  assert.equal(player.Daily.ObtainItemNum.find(x=>x.idx===1227894833).val,0);
   assert.equal(player.BaseInfo.Gold,20000);
   assert.equal(player.BaseInfo.Level,2);
   const api = async (path,key,extra={}) => {

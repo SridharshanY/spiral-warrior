@@ -800,6 +800,7 @@ function encodeCurrentPlayerData() {
       LoginDays: playerState.profile?.loginDays || 1,
       ContinueLoginDays: playerState.profile?.loginStreak || 1,
       PlayGameTimes: playerState.profile?.dailyGames || 0,
+      ObtainItemNum: [{idx:1227894833,val:progression.raceGold(playerState).earned}],
       ExchangeKeyByADTimes: playerState.exchangeKeyByADTimes || 0,
       ShopPageRefreshTimes: Array.from(playerState.shopPageRefreshTimes.entries()).map(([idx, val]) => ({ idx, val })),
     },
@@ -1110,6 +1111,7 @@ function encodeRogueLikeInfo() {
 function buildStarterPlayerInfo() {
   const ds = playerState.dailyShop || generateDailyShop();
   return PlayerDbDataProto.PlayerInfoProto.encode({
+    ObtainItemLimitedNum: [{idx:1227894833,val:progression.raceGold(playerState).limit}],
     SysInfo: {
       ServerTime: Math.floor(Date.now() / 1000) - 1514736000,
       ServerName: "Spiral Local",
@@ -1153,6 +1155,10 @@ function encodeWsFrame(dataBuf, opcode = 0x02) {
 }
 
 function sendGameMsg(socket, protoId, payloadUint8) {
+  if (protoId === 1 && socket.goldLevel !== undefined && socket.goldLevel !== playerState.level) {
+    sendGameMsg(socket, 2, buildStarterPlayerInfo());
+  }
+  if (protoId === 2) socket.goldLevel = playerState.level;
   const framed = frameMessage(protoId, payloadUint8);
   const frame = encodeWsFrame(framed, 0x02);
   if (batch) batch.replies.push([socket,frame]);
@@ -1880,7 +1886,7 @@ function handleGamePacket(socket, packet) {
         : [{ ID: 1227894833, Num: 500 }];
       if (rt === 5) rewardRows.push({ ID: 1279481168, Num: 1 }); // Championship cup
       if (playerState.id !== progression.OWNER_ID) rewardRows.push({ID:1227894837, Num:won ? 15 : 5});
-      const { directInfos, boxList } = grantRewardsList(rewardRows);
+      const { directInfos, boxList } = grantRewardsList(progression.raceRewards(playerState,rewardRows));
       const rh = playerState.raceHistory.get(rt) || { Win: 0, Lose: 0, Tied: 0, StreakWinning: 0, MaxStreakWinning: 0, RaceScore: 1000, BigWin: 0, MaxScore: 1000, LeagueIndex: 1 };
       if (run?.remaining === 3) rh.FinalRace = (rh.FinalRace || 0) + 1;
       if (won) {
