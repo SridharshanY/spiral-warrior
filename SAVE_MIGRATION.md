@@ -2,7 +2,7 @@
 
 ## Live accounts - 20 December 2026
 
-Render uses Neon. The 2.1.0 public client generates a local key and sends it over HTTPS at login. Its digest binds an account on first use. Do not log headers, share the private owner APK, clear application data or assume a nickname can restore access. Device transfer and self-service recovery are pending.
+Render uses Neon. The 2.1.0 public client generates a local key and sends it over HTTPS at login. Its digest binds an account on first use. Do not log headers, share the private owner APK, clear application data or assume a nickname can restore access. See [public transfer instructions](README.md#move-a-public-save). Render f91213b stores a digest of the active recovery code. Redemption changes the device binding, removes the digest and advances the login version. Preserve the latest deviceHash and loginVersion and discard recoveryHash during manual rollback. Restoring stale authentication fields can reauthorize a revoked phone.
 
 Only player ID 10001 receives the owner inventory and refills. The private key must match the deployed digest. The one-time reset appended starter revisions for IDs 10002 through 10009. It kept the account index and excluded Shogun. Do not rerun the reset on deployment. Existing revision history rotates after 20 saves per player.
 

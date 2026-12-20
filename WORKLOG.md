@@ -20,3 +20,7 @@ Add a dated entry for each work session and update it as changes are tested, dep
 - Baseline 2.1.0, Render 366fd04. Six tests passed including PostgreSQL. The private update reached Home on the connected phone. Public training still needs a full device walkthrough.
 - Started 2.2. Public accounts use installation keys. Losing app data currently prevents login. First goal is a single-use recovery code with server-side revocation of the old login. Keep the owner excluded.
 - Added public recovery controls and server-side transfer. Local PostgreSQL checks covered code replacement, replay, device access and owner isolation. Added tests for all XP boundaries and multiple level rewards in a single save.
+
+- Deployed f91213b to Render and confirmed PostgreSQL health. QA 10002 moved between two test keys. The server denied replay, login and authentication on the old key. The new key received a session. No gameplay progress was reset.
+- Eight tests passed with PostgreSQL, including all 39 transitions from level 1 to 40, the level cap, one-time rewards and revocation of open and cached sessions. Public RC1 code 160 passed signing and alignment. The connected phone remained on the private build.
+- Next check the two Android dialogs on a public phone, finish training and move that save. Review account registration, recovery without a code and level pacing before general release.

@@ -1,0 +1,65 @@
+{
+  "versionName": "2.2.0-rc1",
+  "versionCode": 160,
+  "package": "com.oversea.spinarena",
+  "gameVersion": "1.1.0.96",
+  "targetSdk": 30,
+  "serverCommit": "f91213b",
+  "endpoint": "https://spiral-warrior.onrender.com",
+  "mobile": "spiral_warrior_public_2.2.0_rc1.apk",
+  "base": "spiral_warrior_16k_mobile.apk",
+  "files": {
+    "spiral_warrior_16k_mobile.apk": {
+      "bytes": 380019075,
+      "sha256": "35bce0d92fedfdb5d8806fd1a88790a4564fc91b555507aebb72ab110774aa8d"
+    },
+    "tools/mobile_v2.py": {
+      "bytes": 11635,
+      "sha256": "2306ffa8cfbf57152aa22c4c4abd30c43843c5fcd17833e3807cce55ee4c6673"
+    },
+    "tools/adventure_layout.js": {
+      "bytes": 2913,
+      "sha256": "e470b9c311e44fc5d4ad65fc327fdf75321c4e06ec07d00b3f964358cdd09698"
+    },
+    "tools/check_adventure_layout.py": {
+      "bytes": 2238,
+      "sha256": "384217e4bcd69e12036242e36f70eb729ea419247e72c28222f5d59a8fdcefd7"
+    },
+    "tools/patch_reconnect.py": {
+      "bytes": 1437,
+      "sha256": "ef1d80b5129208b800d10eb086c160bd6b6438d3fa1afd81287871a93bd178af"
+    },
+    "scratch/build_apk_96.py": {
+      "bytes": 16046,
+      "sha256": "8cb8a115a16f36622752116b5373bd71595157c5aa4e30fada6f899131d91790"
+    },
+    "scratch/js_96/project.js": {
+      "bytes": 8522318,
+      "sha256": "af2d6d10a4162919b299f54a8364143e7f2af009367534a42652f17ae5bb02ea"
+    },
+    "spiral_warrior_public_2.2.0_rc1.apk": {
+      "bytes": 380034312,
+      "sha256": "5baf1863d62ca41af2432456b68919497f3fb3d606cffd57bdb5aad2420469ea"
+    },
+    "tools/audio_effects.js": {
+      "bytes": 2570,
+      "sha256": "d8d04c4823798e842116724f4fe8b04ac267479e6b76dc9be79cac08a57ca0b1"
+    },
+    "test/audio.test.js": {
+      "bytes": 2715,
+      "sha256": "c485fc5ed05540fb905d82e5fa9d1a7aa5b48305a664e9260c849238729040ab"
+    },
+    "tools/ShortEffects.java": {
+      "bytes": 4460,
+      "sha256": "8f79837f2b6de77aa1e61e247c8ab2ea38edbd8decc01d7fd11ffa671431f2c7"
+    },
+    "tools/SaveTransfer.java": {
+      "bytes": 4998,
+      "sha256": "1ffc68d8cf8ef401b94e17cbd32c081bfa445ea31b41582e801ce17db880503a"
+    },
+    "test/levels.test.js": {
+      "bytes": 1458,
+      "sha256": "33f8de2cfa0691c84df388178c8a70f7022d8ca99579280c898356e8aa0beb0c"
+    }
+  }
+}

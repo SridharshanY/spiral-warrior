@@ -1,5 +1,10 @@
 # Restoration change log
 
+## Mobile 2.2.0 RC1 - 20 December 2026
+
+- Added single-use public recovery codes, device transfer and prior session revocation. Shogun stays on the private build.
+- Award all level rewards when XP crosses several thresholds at once. See [verification history](WORKLOG.md).
+
 ## Mobile 2.1.0 - 20 December 2026
 
 - Public code 158 starts at level one with training, limited equipment and earned currency. The private code 159 update preserves Shogun and enables owner-only grants.

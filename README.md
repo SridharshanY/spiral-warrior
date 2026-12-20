@@ -2,13 +2,26 @@
 
 Use the [restoration workflow](RESTORATION.md) for current goals, verification steps and release criteria. The earlier roadmap below is historical.
 
+## Android 2.2.0 RC1 testing
+
+The [work log](WORKLOG.md) tracks every release target and test session. The public recovery build is [spiral_warrior_public_2.2.0_rc1.apk](spiral_warrior_public_2.2.0_rc1.apk). Check its [release manifest](releases/mobile-2.2.0-rc1.json) before installing. Use it only on a public account device. It shares the owner app package name.
+
+### Move a public save
+
+1. Sign in at least once. On the original phone, reopen the login screen and select **Create code / Restore save**, then **Create code**. Enter the login name, which may differ from the nickname.
+2. Keep the single-use code private and separate from your phone. Creating another code invalidates the previous one. Anyone with this code can take control of the account.
+3. On another installation open **Create code / Restore save**, select **Restore**, and enter the entire code including the dash. The game displays the account name to use for login. The previous installation loses access.
+4. Check your level and inventory, then create a replacement code. Without a valid code or the original installation, recovery needs administrator assistance.
+
+The server transfer passed a live QA check. The public Android controls still require physical-device verification. This flow excludes Shogun.
+
 ## Android 2.1.0 public preview
 
-Share only [spiral_warrior_public_2.1.0.apk](spiral_warrior_public_2.1.0.apk) from the local workspace. Its [release manifest](releases/mobile-2.1.0.json) records the SHA-256 digest. The private owner update contains a sign-in credential. Keep that file and the owner key private. Older clients cannot sign in to the live server.
+The previous public build is [spiral_warrior_public_2.1.0.apk](spiral_warrior_public_2.1.0.apk) from the local workspace. Its [release manifest](releases/mobile-2.1.0.json) records the SHA-256 digest. The private owner update contains a sign-in credential. Keep that file and the owner key private. Older clients cannot sign in to the live server.
 
 ### First game
 
-1. Install the public APK and choose a unique account name. Keep the installation and its app data. The first login links the name to a key on this device. A reinstall or a new phone currently requires administrator help.
+1. Install the public APK and choose a unique account name. Keep the installation and its app data. The first login links the name to a key on this device. Update to 2.2.0 RC1 and create a recovery code before changing devices.
 2. Read the introduction, follow the launch prompts and complete the training battle. A starter has three level-one tops, a launcher, 100 energy, five Adventure keys and three Secret Area keys. Gold, diamonds and special coins start at zero.
 3. The training win grants 5 XP and three pieces for the first top. Level two awards 20,000 gold. Earn XP through matches and first clears, or complete the displayed level tasks. Part upgrades currently cost 1,000 gold.
 4. In Adventure, select a reward after battle and return to the map. In Survival, choose a different top each round. The field goes from 81 to 27, 9 and 3 as you advance through stages.
@@ -83,7 +96,7 @@ Remove-Item Env:SW_OWNER, Env:SW_AUDIO_QA -ErrorAction SilentlyContinue
 npm.cmd run check
 npm.cmd test
 python tools/mobile_v2.py
-Get-FileHash spiral_warrior_public_2.1.0.apk -Algorithm SHA256
+Get-FileHash spiral_warrior_public_2.2.0_rc1.apk -Algorithm SHA256
 ```
 
 Set TEST_POSTGRES_URL to a disposable local PostgreSQL instance for the integration test. Keep production credentials out of tests. Local JSON mode is for isolated development only.

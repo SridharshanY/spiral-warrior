@@ -6,6 +6,10 @@ Target the global Android client 1.1.0.96, version code 153. The release goal is
 
 ## Current position - 20 December 2026
 
+Render f91213b supports public single-use save transfers and multiple XP rewards per save. The [2.2 RC1 walkthrough](README.md#move-a-public-save) needs device verification.
+
+### 2.1 baseline
+
 Android 2.1.0 uses the 1.1.0.96 protocol. Render deployed 366fd04 with Neon saves. The [public walkthrough](README.md#first-game) and [save policy](SAVE_MIGRATION.md) supersede the historical instructions below. Use only a connected physical phone for device testing.
 
 - Verified private code 159 updated RC4 in place. Shogun reached Home, retained level 5 and had all 37 upper parts at level 15.
@@ -43,7 +47,7 @@ node tools/check-deployment.js 204c621b4d5f5ed7820906fcc8393f083525b53a
 
 1. Use a separate authorized physical phone with the public APK. Check the introduction, tutorial launch, reward display, upgrade, rename, second battle and return after restart. Preserve the owner's private installation.
 2. Compare level, wallet, equipment, quest progress and chapter rewards across a reconnect. Verify an upgraded part survives and duplicate rewards do not issue twice.
-3. Test account recovery before wider release. Add server validation for reported results and economy operations. Survival opponents are still simulated.
+3. Test recovery on physical public devices before wider release. Add server validation for reported results and economy operations. Survival opponents are still simulated.
 4. Verify collision sounds during several full battles and after backgrounding. Record physical device and Android version.
 
 ## Milestones and exit tests
