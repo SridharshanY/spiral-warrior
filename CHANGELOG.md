@@ -1,5 +1,11 @@
 # Restoration change log
 
+## Android 2.2.0 - 20 December 2026
+
+- Built public 166 and private owner 167 from the RC3 gameplay baseline.
+- Stream large assets during packaging and verification. Keep temporary owner APKs outside the project.
+- See the [public release manifest](releases/mobile-2.2.0.json) for checksums.
+
 ## Public 2.2.0 RC3 - 20 December 2026
 
 - Count each defeated opponent once and keep the challenge button hidden after reconnecting.

@@ -1,8 +1,9 @@
-"""Build the mobile v2 release candidate from the verified 16 KB mobile APK."""
+"""Build the mobile v2 release from the verified 16 KB mobile APK."""
 from pathlib import Path
 import hashlib
 import os
 import runpy
+import shutil
 import struct
 import subprocess
 from tempfile import TemporaryDirectory
@@ -12,11 +13,11 @@ from check_android_pages import check
 
 SOURCE = Path("spiral_warrior_16k_mobile.apk")
 OWNER = os.environ.get("SW_OWNER") == "1"
-OUTPUT = (Path.home() / ".spiral-warrior/owner-2.2.0-rc3.apk" if OWNER else
-          Path("spiral_warrior_public_2.2.0_rc3.apk"))
+OUTPUT = (Path.home() / ".spiral-warrior/owner-2.2.0.apk" if OWNER else
+          Path("spiral_warrior_public_2.2.0.apk"))
 BASE_SHA256 = "35bce0d92fedfdb5d8806fd1a88790a4564fc91b555507aebb72ab110774aa8d"
-NAME = "2.2.0-owner-rc3" if OWNER else "2.2.0-rc3"
-CODE = 165 if OWNER else 164
+NAME = "2.2.0-owner" if OWNER else "2.2.0"
+CODE = 167 if OWNER else 166
 ENDPOINT = "https://spiral-warrior.onrender.com"
 if os.environ.get("SW_AUDIO_QA") == "1":
     if OWNER:
@@ -204,7 +205,7 @@ def main():
     keys = [Path("scratch") / name for name in ("debug_key.xml", "debug_cert.der", "debug_pub.der")]
     if not all(key.is_file() for key in keys):
         raise FileNotFoundError("Existing Android signing files are required for updates")
-    with TemporaryDirectory(dir="scratch", prefix="mobile-v2-") as directory:
+    with TemporaryDirectory(dir=OUTPUT.parent if OWNER else "scratch", prefix="mobile-v2-") as directory:
         build(Path(directory), keys)
 
 
@@ -240,12 +241,14 @@ def build(directory, keys):
     candidate = directory / "signed.apk"
     with zipfile.ZipFile(SOURCE) as src, zipfile.ZipFile(temp, "w") as dst:
         for entry in src.infolist():
-            payload = src.read(entry)
             if entry.filename == "AndroidManifest.xml":
-                payload = version_manifest(payload)
+                dst.writestr(entry, version_manifest(src.read(entry)))
             elif entry.filename == project:
-                payload = script
-            dst.writestr(entry, payload)
+                dst.writestr(entry, script)
+            else:
+                # Stream untouched game assets to bound peak memory.
+                with src.open(entry) as reader, dst.open(entry, "w") as writer:
+                    shutil.copyfileobj(reader, writer, 1024 * 1024)
         dst.writestr("classes6.dex", effects)
     align = builder["ZIPALIGN"]
     subprocess.run([align, "-f", "-P", "16", "4", temp, candidate], check=True)
@@ -257,11 +260,19 @@ def build(directory, keys):
         if src.namelist() + ["classes6.dex"] != dst.namelist() or dst.read("classes6.dex") != effects:
             raise ValueError("Archive verification failed")
         for name in src.namelist():
-            expected = src.read(name)
             if name == "AndroidManifest.xml":
-                expected = version_manifest(expected)
+                expected = version_manifest(src.read(name))
             elif name == project:
                 expected = script
+            else:
+                with src.open(name) as left, dst.open(name) as right:
+                    while True:
+                        chunk = left.read(1024 * 1024)
+                        if chunk != right.read(1024 * 1024):
+                            raise ValueError(f"Unexpected change to {name}")
+                        if not chunk:
+                            break
+                continue
             if expected != dst.read(name):
                 raise ValueError(f"Unexpected change to {name}")
     candidate.replace(OUTPUT)

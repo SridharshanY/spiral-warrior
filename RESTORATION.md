@@ -236,3 +236,7 @@ Mark a goal verified only after every applicable exit test passes on its target 
 ### RC3 emulator follow-up
 
 The RC2 win and both new rematch costs survived a restart. Investigate the Android 17 emulator ARM translation crash after consecutive battles. Verify a timed chest after a live win and confirm its timer survives relaunch. Promotion and chest deadlines have automated coverage.
+
+### 2.2.0 closeout
+
+Public 166 and owner 167 were packaged and checked on 20 December 2026. Only public RC3 was exercised in the emulator. Both final APKs still need device smoke tests. Retain the RC3 follow-up above. Use the matching edition for updates and keep the private owner APK off shared storage.
