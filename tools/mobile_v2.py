@@ -11,10 +11,11 @@ import zipfile
 
 from check_android_pages import check
 
-SOURCE = Path("spiral_warrior_16k_mobile.apk")
+BUILDS = Path.home() / "Spiral Warrior Builds"
+SOURCE = BUILDS / "Bases/spiral_warrior_16k_mobile.apk"
 OWNER = os.environ.get("SW_OWNER") == "1"
 OUTPUT = (Path.home() / ".spiral-warrior/owner-2.2.0.apk" if OWNER else
-          Path("spiral_warrior_public_2.2.0.apk"))
+          BUILDS / "Public/spiral_warrior_public_2.2.0.apk")
 BASE_SHA256 = "35bce0d92fedfdb5d8806fd1a88790a4564fc91b555507aebb72ab110774aa8d"
 NAME = "2.2.0-owner" if OWNER else "2.2.0"
 CODE = 167 if OWNER else 166
@@ -22,7 +23,7 @@ ENDPOINT = "https://spiral-warrior.onrender.com"
 if os.environ.get("SW_AUDIO_QA") == "1":
     if OWNER:
         raise ValueError("Owner credentials require the production HTTPS endpoint")
-    SOURCE = Path("spiral_warrior_16k_local.apk")
+    SOURCE = BUILDS / "Bases/spiral_warrior_16k_local.apk"
     OUTPUT = Path("scratch/public-local.apk")
     BASE_SHA256 = "a0642762fc968568d1d5ebe633e4e6aba01d016314e75f8631a2fedb1dab4bde"
     ENDPOINT = "http://127.0.0.1:20000"
@@ -205,6 +206,7 @@ def main():
     keys = [Path("scratch") / name for name in ("debug_key.xml", "debug_cert.der", "debug_pub.der")]
     if not all(key.is_file() for key in keys):
         raise FileNotFoundError("Existing Android signing files are required for updates")
+    OUTPUT.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=OUTPUT.parent if OWNER else "scratch", prefix="mobile-v2-") as directory:
         build(Path(directory), keys)
 

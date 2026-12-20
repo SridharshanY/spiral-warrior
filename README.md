@@ -4,7 +4,7 @@ Use the [restoration workflow](RESTORATION.md) for current goals, verification s
 
 ## Android 2.2.0 builds
 
-The [work log](WORKLOG.md) tracks every release target and test session. The public recovery build is [spiral_warrior_public_2.2.0.apk](spiral_warrior_public_2.2.0.apk). Check its [release manifest](releases/mobile-2.2.0.json) before installing. Use it only on a public account device. It shares the owner app package name. Install only the matching edition over an existing save. Both are ARM64 builds with v2 signatures requiring Android 7 or newer.
+The [work log](WORKLOG.md) tracks every release target and test session. The public recovery build is `$HOME/Spiral Warrior Builds/Public/spiral_warrior_public_2.2.0.apk`. Check its [release manifest](releases/mobile-2.2.0.json) before installing. Use it only on a public account device. It shares the owner app package name. Install only the matching edition over an existing save. Both are ARM64 builds with v2 signatures requiring Android 7 or newer.
 
 Championship standings use simulated rivals. The tutorial chest opens immediately. For later chests, select a chest on the home screen to start its timer. Only one timer can run at a time.
 
@@ -98,7 +98,7 @@ Remove-Item Env:SW_OWNER, Env:SW_AUDIO_QA -ErrorAction SilentlyContinue
 npm.cmd run check
 npm.cmd test
 python tools/mobile_v2.py
-Get-FileHash spiral_warrior_public_2.2.0.apk -Algorithm SHA256
+Get-FileHash "$HOME/Spiral Warrior Builds/Public/spiral_warrior_public_2.2.0.apk" -Algorithm SHA256
 ```
 
 Set TEST_POSTGRES_URL to a disposable local PostgreSQL instance for the integration test. Keep production credentials out of tests. Local JSON mode is for isolated development only.

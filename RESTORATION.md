@@ -153,12 +153,13 @@ foreach ($flavor in 'local', 'mobile') {
     $env:SW_OUT_APK = "scratch/arm64-before-$flavor.apk"
     python scratch/build_apk_96.py
     if ($LASTEXITCODE) { throw 'Base build failed' }
-    $apk = "spiral_warrior_16k_$flavor.apk"
+    New-Item -ItemType Directory -Force "$HOME/Spiral Warrior Builds/Bases" | Out-Null
+    $apk = "$HOME/Spiral Warrior Builds/Bases/spiral_warrior_16k_$flavor.apk"
     python tools/android_compat.py $env:SW_OUT_APK $apk
     if ($LASTEXITCODE) { throw 'Native packaging failed' }
     & "$env:LOCALAPPDATA\Android\Sdk\build-tools\36.0.0\zipalign.exe" -c -P 16 4 $apk
     python tools/check_android_pages.py $apk
-    python scratch/verify_voice_build.py $apk "spiral_warrior_voice_$flavor.apk"
+    python scratch/verify_voice_build.py $apk "$HOME/Spiral Warrior Builds/Archive/spiral_warrior_voice_$flavor.apk"
 }
 ```
 
@@ -240,3 +241,5 @@ The RC2 win and both new rematch costs survived a restart. Investigate the Andro
 ### 2.2.0 closeout
 
 Public 166 and owner 167 were packaged and checked on 20 December 2026. Only public RC3 was exercised in the emulator. Both final APKs still need device smoke tests. Retain the RC3 follow-up above. Use the matching edition for updates and keep the private owner APK off shared storage.
+
+Shogun 2.2.0 (167) installed over owner 2.1.0 and launched on the phone. Public 166 is stored separately under `$HOME/Spiral Warrior Builds/Public`. The editions share an Android package ID. Keep the public build on separate devices.
