@@ -12,7 +12,9 @@ On public RC2, enter Super Championship, tap Battle, and spend a ticket to chall
 
 The daily competition gold counter excludes the wallet balance and level bonuses. It resets at UTC midnight. Bronze I paid 50 gold for a win. The first chest gave 50 more and four part entries. The resulting level-up added 20,000 gold. Test duplicate claims and entry retries with the PostgreSQL suite.
 
-Opponents are simulated. Chests are immediately available in this build. Timed unlocks, opponent validation, full season settlement and promotion still need work. The first run hit a missing chest before the fix. Repeat on a fresh public profile to verify uninterrupted training.
+Public 2.2.0 RC3 keeps the first two robot divisions on the client and uses the server standings protocol from division three. Opponents are simulated. Results settle when the Championship screen opens after reaching the direct win target or after midnight UTC+8. The game data sets the win target and ranking thresholds for each division. The first training chest opens immediately. Later chests require a countdown or an explicit speed-up. Only one countdown runs at a time.
+
+The first run hit a missing chest before the fix. Repeat on a fresh public profile to verify uninterrupted training. Global player rankings, long-season rewards and paid chest queues are still pending.
 
 Render df79c03 uses the part upgrade tables. On SpiralQA371, QA 10002 restored a save, reached level two, upgraded Behemoth, installed public RC2 over RC1, created a recovery code and resumed at Championship registration. Use the [walkthrough](README.md#move-a-public-save).
 
@@ -230,3 +232,7 @@ Mark a goal verified only after every applicable exit test passes on its target 
 - [ ] Verify a staged release, deploy with authorization, check the running version, then repeat login, battle, save and reconnect tests. Roll back if a critical check fails.
 
 **Full restoration** requires evidence for the entire agreed playable scope. If essential original behavior remains unavailable, label the build a partial restoration and list the gaps explicitly.
+
+### RC3 emulator follow-up
+
+The RC2 win and both new rematch costs survived a restart. Investigate the Android 17 emulator ARM translation crash after consecutive battles. Verify a timed chest after a live win and confirm its timer survives relaunch. Promotion and chest deadlines have automated coverage.

@@ -2,9 +2,11 @@
 
 Use the [restoration workflow](RESTORATION.md) for current goals, verification steps and release criteria. The earlier roadmap below is historical.
 
-## Android 2.2.0 RC2 testing
+## Android 2.2.0 RC3 testing
 
-The [work log](WORKLOG.md) tracks every release target and test session. The public recovery build is [spiral_warrior_public_2.2.0_rc2.apk](spiral_warrior_public_2.2.0_rc2.apk). Check its [release manifest](releases/mobile-2.2.0-rc2.json) before installing. Use it only on a public account device. It shares the owner app package name.
+The [work log](WORKLOG.md) tracks every release target and test session. The public recovery build is [spiral_warrior_public_2.2.0_rc3.apk](spiral_warrior_public_2.2.0_rc3.apk). Check its [release manifest](releases/mobile-2.2.0-rc3.json) before installing. Use it only on a public account device. It shares the owner app package name.
+
+Championship standings use simulated rivals. The tutorial chest opens immediately. For later chests, select a chest on the home screen to start its timer. Only one timer can run at a time.
 
 ### Move a public save
 
@@ -21,7 +23,7 @@ The previous public build is [spiral_warrior_public_2.1.0.apk](spiral_warrior_pu
 
 ### First game
 
-1. Install the public APK and choose a unique account name. Keep the installation and its app data. The first login links the name to a key on this device. Update to 2.2.0 RC2 and create a recovery code before changing devices.
+1. Install the public APK and choose a unique account name. Keep the installation and its app data. The first login links the name to a key on this device. Update to 2.2.0 RC3 and create a recovery code before changing devices.
 2. Read the introduction, follow the launch prompts and complete the training battle. A starter has three level-one tops, a launcher, 100 energy, five Adventure keys and three Secret Area keys. Gold, diamonds and special coins start at zero.
 3. The training win grants 5 XP and three pieces for the first top. Level two awards 20,000 gold. Earn XP through matches and first clears, or complete the displayed level tasks. Part upgrades consume the displayed gold and pieces. The first Behemoth upgrade costs 20 gold and two pieces.
 4. In Adventure, select a reward after battle and return to the map. In Survival, choose a different top each round. The field goes from 81 to 27, 9 and 3 as you advance through stages.
@@ -96,7 +98,7 @@ Remove-Item Env:SW_OWNER, Env:SW_AUDIO_QA -ErrorAction SilentlyContinue
 npm.cmd run check
 npm.cmd test
 python tools/mobile_v2.py
-Get-FileHash spiral_warrior_public_2.2.0_rc2.apk -Algorithm SHA256
+Get-FileHash spiral_warrior_public_2.2.0_rc3.apk -Algorithm SHA256
 ```
 
 Set TEST_POSTGRES_URL to a disposable local PostgreSQL instance for the integration test. Keep production credentials out of tests. Local JSON mode is for isolated development only.

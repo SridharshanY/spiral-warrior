@@ -1,5 +1,12 @@
 # Restoration change log
 
+## Public 2.2.0 RC3 - 20 December 2026
+
+- Count each defeated opponent once and keep the challenge button hidden after reconnecting.
+- Settle direct promotions and daily simulated divisions with the game's rank and reward tables.
+- Start timed chest unlocks after the tutorial. Validate remaining time and diamond balance on the server.
+- Route higher divisions through the game server. See the [RC3 release manifest](releases/mobile-2.2.0-rc3.json).
+
 ## Championship server updates - 20 December 2026
 
 - Send the competition gold cap and daily progress to the public client.
