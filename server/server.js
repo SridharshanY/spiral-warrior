@@ -99,7 +99,10 @@ const luckyCards = loadTable("LuckyCard");
 // Both pools use static data. Build them once instead of scanning every match.
 const robots = loadTable("Robot").filter(robot => robot.toytop1?.partArray?.length === 3);
 const survivalRewards = new Map();
+const championshipRewards = [];
+const championshipBoxes = loadTable("BoxGetProcess");
 for (const row of loadTable("RaceReward")) {
+  if (row.RaceType === Logic.E_RaceType.CHAMPION_RACE) championshipRewards.push(row);
   if (row.RaceType !== Logic.E_RaceType.MPO_RACE) continue;
   if (!survivalRewards.has(row.RewardLevel)) survivalRewards.set(row.RewardLevel, []);
   survivalRewards.get(row.RewardLevel).push(row);
@@ -354,7 +357,7 @@ function deserializePlayerState(raw) {
       const ch = m.get(5) || { Win: 0, Lose: 0, Tied: 0, StreakWinning: 0, MaxStreakWinning: 0, RaceScore: 1, BigWin: 0, MaxScore: 1, LeagueIndex: 1 };
       if (!ch.RaceScore || ch.RaceScore > 31) ch.RaceScore = 1;
       if (!ch.JoinIndex) ch.JoinIndex = 1;
-      if (!ch.Vouchers) ch.Vouchers = 10;
+      ch.Vouchers ??= 10;
       m.set(5, ch);
       return m;
     })(),
@@ -761,13 +764,17 @@ function encodeAllStaticShop() {
   }).finish();
 }
 
-function encodeCurrentPlayerData() {
+function encodeCurrentPlayerData(removedBox) {
   recoverEnergyAndKeys();
   progression.refill(playerState);
   syncWallet(playerState);
   const now = Math.floor(Date.now() / 1000);
   return PlayerDbDataProto.PlayerDataProto.encode({
     BaseInfo: {
+      SaveBoxList: [
+        ...(playerState.profile?.championBoxes || []),
+        ...(removedBox === undefined ? [] : [{idx:removedBox}]),
+      ],
       Id: playerState.id,
       NickName: playerState.nickName,
       Level: playerState.level,
@@ -1479,6 +1486,72 @@ function sendBout(socket, boutOpr, fields = {}) {
     Logic.SC_BoutOpr.encode({ boutOpr, ...fields }).finish());
 }
 
+function championshipBout(socket, req) {
+  const op = Logic.E_BoutOpr;
+  const profile = playerState.profile;
+  const history = playerState.raceHistory.get(Logic.E_RaceType.CHAMPION_RACE);
+  const opponent = String(req.RaceID);
+  const entry = {opponent, slot:req.param1, league:req.param3};
+  const matches = match => match && match.opponent === opponent &&
+    match.slot === entry.slot && match.league === entry.league;
+  if (req.boutOpr === op.E_RACE_CHAMPION_ENTER) {
+    if (matches(profile.championPending)) return sendBout(socket,req.boutOpr);
+    if (!history || opponent === "0" || opponent === String(playerState.id))
+      return sendBout(socket,op.E_RACE_CHAMPION_INVALID_ENEMY);
+    if (entry.league !== history.LeagueIndex) return sendBout(socket,op.E_RACE_CHAMPION_INDEX_ERROR);
+    if (profile.championWins?.includes(opponent)) return sendBout(socket,op.E_RACE_CHAMPION_HAS_WIN);
+    const cost = 1 + (history.LoseTimes?.find(x=>String(x.idx)===opponent)?.val || 0);
+    if (history.Vouchers < cost) return sendBout(socket,op.E_RACE_CHAMPION_VOUCHERS_ERROR);
+    history.Vouchers -= cost;
+    profile.championPending = entry;
+    progression.progress(playerState,39,1,req.raceType);
+    savePlayerState();
+    sendGameMsg(socket,1,encodeCurrentPlayerData());
+    return sendBout(socket,req.boutOpr);
+  }
+  if (!matches(profile.championPending)) {
+    if (matches(profile.championResult))
+      return sendBout(socket,req.boutOpr,{WinChair:profile.championResult.won ? 0 : 1});
+    return sendBout(socket,op.E_RACE_CHAMPION_INVALID_ENEMY);
+  }
+  const won = req.param2 === 1;
+  delete profile.championPending;
+  profile.championResult = {...entry,won};
+  const tier = championshipRewards.find(row=>row.minParam <= history.RaceScore &&
+    history.RaceScore <= row.maxParam);
+  const rewards = [...((won ? tier?.WinReward : tier?.LoseReward) || [])];
+  if (playerState.id !== progression.OWNER_ID) rewards.push({ID:1227894837,Num:won ? 15 : 5});
+  if (won) {
+    (profile.championWins ??= []).push(opponent);
+    history.Win++;
+    history.StreakWinning++;
+    history.MaxStreakWinning = Math.max(history.MaxStreakWinning,history.StreakWinning);
+    const boxes = profile.championBoxes ??= [];
+    if (boxes.length < 4) {
+      const index = profile.championBoxIndex || 0;
+      const id = championshipBoxes[index % championshipBoxes.length].RacePorcessGetBoxIDOrder;
+      if (chanceByBox.has(id)) {
+        profile.championBoxIndex = index+1;
+        boxes.push({idx:index+1,val:{ItemID:id,CanOpenTime:1,ReadyCountDownTime:0,Pile:1}});
+      }
+    }
+  } else {
+    history.Lose++;
+    history.StreakWinning = 0;
+    const losses = history.LoseTimes ??= [];
+    const record = losses.find(x=>String(x.idx)===opponent);
+    if (record) record.val++;
+    else losses.push({idx:opponent,val:1});
+  }
+  profile.dailyGames = (profile.dailyGames || 0)+1;
+  progression.progress(playerState,0,1,req.raceType);
+  const {directInfos,boxList} = grantRewardsList(progression.raceRewards(playerState,rewards));
+  savePlayerState();
+  sendGameMsg(socket,1,encodeCurrentPlayerData());
+  sendBout(socket,req.boutOpr,{WinChair:won ? 0 : 1,
+    RaceReward:{GetItemFrom:2,Items:{ItemInfos:directInfos},BoxList:boxList}});
+}
+
 function syncSurvivalRace(socket, race) {
   const bytes = PlayerDbDataProto.RaceProto.encode(race).finish();
   socket.survival.race = Buffer.from(bytes).toString("base64");
@@ -1619,6 +1692,41 @@ function handleGamePacket(socket, packet) {
   if (protoId === Logic.ERequestTypes.ECS_ItemOpr) {
     const req = Logic.CS_ItemOpr.decode(body);
     console.log("[WS] ItemOpr:", JSON.stringify(req));
+    if (req.itemOpr === Logic.E_ItemOpr.E_ITEM_USE_ITEM && itemById.get(req.itemKey)?.itemType === 6) {
+      const boxes = playerState.profile.championBoxes || [];
+      const at = boxes.findIndex(box=>box.idx === req.param1 && box.val.ItemID === req.itemKey);
+      if (at < 0) {
+        sendGameMsg(socket,Logic.ERequestTypes.ESC_ItemOpr,Logic.SC_ItemOpr.encode({
+          itemOprRet:Logic.E_ItemOprRet.E_ITEMRET_INVALIDITEM,itemKey:req.itemKey
+        }).finish());
+        return;
+      }
+      const groups = new Map();
+      for (const row of chanceByBox.get(req.itemKey)) {
+        if (!groups.has(row.RandomIndex)) groups.set(row.RandomIndex,[]);
+        groups.get(row.RandomIndex).push(row);
+      }
+      const items = [];
+      for (const rows of groups.values()) {
+        const row = pickWeightedRow(rows);
+        const id = row.reward.ID;
+        const count = row.NumRank1 || row.reward.Num || 1;
+        if (chanceByBox.has(id)) {
+          for (let i=0;i<count;i++) items.push(...openBoxLeaves(id));
+        } else items.push({ID:id,Num:count});
+      }
+      for (const item of items) grantItem(item.ID,item.Num);
+      boxes.splice(at,1);
+      savePlayerState();
+      sendGameMsg(socket,1,encodeCurrentPlayerData(req.param1));
+      sendGameMsg(socket,Logic.ERequestTypes.ESC_GetItems,Logic.SC_GetItems.encode({
+        GetItemFrom:Logic.GetItemFrom.GIF_OPENBOX,KeyParam:req.itemKey,Items:{ItemInfos:items}
+      }).finish());
+      sendGameMsg(socket,Logic.ERequestTypes.ESC_ItemOpr,Logic.SC_ItemOpr.encode({
+        itemOprRet:Logic.E_ItemOprRet.E_ITEMRET_USE_OK,itemKey:req.itemKey
+      }).finish());
+      return;
+    }
     if (req.itemOpr === 6) {
       const part = getPartMapForId(req.itemKey)?.get(req.itemKey);
       const index = req.param1;
@@ -1747,6 +1855,9 @@ function handleGamePacket(socket, packet) {
     const rt = req.raceType || 1;
     const op = Logic.E_BoutOpr;
     const mpo = rt === Logic.E_RaceType.MPO_RACE;
+    if (rt === Logic.E_RaceType.CHAMPION_RACE &&
+        [op.E_RACE_CHAMPION_ENTER,op.E_RACE_CHAMPION_WIN].includes(req.boutOpr))
+      return championshipBout(socket,req);
     if (req.boutOpr === op.E_RACE_GUIDE_WIN && playerState.id !== progression.OWNER_ID) {
       const items = [];
       if (!playerState.profile.guideWin && !playerState.raceHistory.get(1)?.Win) {
