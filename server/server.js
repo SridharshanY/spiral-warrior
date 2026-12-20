@@ -1635,17 +1635,27 @@ function handleGamePacket(socket, packet) {
         }).finish());
         return;
       }
-      if (part && playerState.gold < 1000) {
+      const cost = part && progression.partCost(req.itemKey,part.Level);
+      const gold = cost?.item?.find(item=>item.id === 1227894833)?.num;
+      if (!Number.isInteger(gold) || gold < 0 || !Number.isInteger(cost.piece) ||
+          cost.piece < 0 || (part.Piece || 0) < cost.piece) {
+        sendGameMsg(socket, Logic.ERequestTypes.ESC_ItemOpr, Logic.SC_ItemOpr.encode({
+          itemOprRet: Logic.E_ItemOprRet.E_ITEMRET_COST_NOT_ENOUGH, itemKey: req.itemKey
+        }).finish());
+        return;
+      }
+      if (playerState.gold < gold) {
         sendGameMsg(socket, Logic.ERequestTypes.ESC_ItemOpr, Logic.SC_ItemOpr.encode({
           itemOprRet: Logic.E_ItemOprRet.E_ITEMRET_MONEY_NOT_ENOUGH, itemKey: req.itemKey
         }).finish());
         return;
       }
-      if (part) {
-        part.Level += 1;
-        playerState.gold -= 1000;
-        savePlayerState();
-      }
+      part.Level += 1;
+      part.Piece = (part.Piece || 0) - cost.piece;
+      playerState.gold -= gold;
+      progression.progress(playerState,20,gold);
+      for (const item of cost.item) if (item.num < 0) grantItem(item.id,-item.num);
+      savePlayerState();
       sendGameMsg(socket, 1, encodeCurrentPlayerData());
       sendGameMsg(socket, Logic.ERequestTypes.ESC_ItemOpr, Logic.SC_ItemOpr.encode({ itemOprRet: 11, itemKey: req.itemKey }).finish());
       return;

@@ -12,11 +12,11 @@ from check_android_pages import check
 
 SOURCE = Path("spiral_warrior_16k_mobile.apk")
 OWNER = os.environ.get("SW_OWNER") == "1"
-OUTPUT = (Path.home() / ".spiral-warrior/owner-2.2.0-rc1.apk" if OWNER else
-          Path("spiral_warrior_public_2.2.0_rc1.apk"))
+OUTPUT = (Path.home() / ".spiral-warrior/owner-2.2.0-rc2.apk" if OWNER else
+          Path("spiral_warrior_public_2.2.0_rc2.apk"))
 BASE_SHA256 = "35bce0d92fedfdb5d8806fd1a88790a4564fc91b555507aebb72ab110774aa8d"
-NAME = "2.2.0-owner-rc1" if OWNER else "2.2.0-rc1"
-CODE = 161 if OWNER else 160
+NAME = "2.2.0-owner-rc2" if OWNER else "2.2.0-rc2"
+CODE = 163 if OWNER else 162
 ENDPOINT = "https://spiral-warrior.onrender.com"
 if os.environ.get("SW_AUDIO_QA") == "1":
     if OWNER:
@@ -29,6 +29,11 @@ if os.environ.get("SW_AUDIO_QA") == "1":
 
 def patch_login(js):
     if not OWNER and ENDPOINT.startswith("https:"):
+        saved = "void 0 != e && (this.userName.string = e);"
+        if js.count(saved) != 1:
+            raise ValueError("Saved login field changed")
+        js = js.replace(saved, saved + """
+if (/^shogun$/i.test(this.userName.string.trim())) this.userName.string = "";""")
         anchor = "this.showLoginID();\nthis.showLoginSign();"
         if js.count(anchor) != 1:
             raise ValueError("Login controls changed")

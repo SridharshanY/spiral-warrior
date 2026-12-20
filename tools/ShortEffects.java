@@ -8,6 +8,7 @@ import android.util.Log;
 import java.util.LinkedHashMap;
 
 public final class ShortEffects {
+    private static boolean introPending;
     static Activity activity() throws Exception {
         return (Activity) Class.forName("org.cocos2dx.lib.Cocos2dxHelper")
             .getMethod("getActivity").invoke(null);
@@ -29,16 +30,29 @@ public final class ShortEffects {
             key = hex.toString();
             if (!prefs.edit().putString("key", key).commit()) throw new IllegalStateException();
         }
-        if (tutorial && !prefs.getBoolean("intro", false)) activity.runOnUiThread(() -> {
-            if (activity.isFinishing() || activity.isDestroyed()) return;
-            new android.app.AlertDialog.Builder(activity)
+        // Login and session authentication both request the key before the
+        // first dialog can be dismissed. Reserve the prompt on the GL thread.
+        if (tutorial && !introPending && !prefs.getBoolean("intro", false)) {
+            introPending = true;
+            activity.runOnUiThread(() -> {
+                if (activity.isFinishing() || activity.isDestroyed()) {
+                    clearIntro();
+                    return;
+                }
+                new android.app.AlertDialog.Builder(activity)
                 .setTitle("Your first battle")
                 .setMessage("Start with three tops at level 1. Follow the launch guide and keep your top spinning longer than your opponent.\n\nEarn XP from battles, collect parts and spend gold on upgrades. In Survival, pick a different top each round.\n\nYour login is linked to this installation. Keep your app data when updating.")
                 .setPositiveButton("Start training", (dialog, which) ->
                     prefs.edit().putBoolean("intro", true).apply())
+                .setOnDismissListener(dialog -> clearIntro())
                 .setCancelable(false).show();
-        });
+            });
+        }
         return key;
+    }
+
+    private static synchronized void clearIntro() {
+        introPending = false;
     }
 
     private static SoundPool pool;

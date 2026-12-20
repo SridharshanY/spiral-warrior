@@ -287,5 +287,15 @@ test("PostgreSQL migration, concurrent saves and Adventure restart", {skip:!url,
   assert.equal(player.BaseInfo.Level,2);
   assert.equal(player.BaseInfo.Gold,20000);
   assert.equal((await store.load(10002)).state.profile.recoveryHash,undefined);
+  const upgrade={itemOpr:1,itemKey:2001};
+  await request("ItemOpr",upgrade);
+  const upgraded=await store.load(10002);
+  assert.equal(upgraded.state.gold,19980);
+  const part=new Map(upgraded.state.topParts).get(2001);
+  assert.equal(part.Level,2);
+  assert.equal(part.Piece,1);
+  assert.equal(new Map(upgraded.state.defaultItems).get(1413565524),10);
+  await request("ItemOpr",upgrade);
+  assert.deepEqual(await store.load(10002),upgraded);
   assert.deepEqual(await store.load(10001),owner);
 });

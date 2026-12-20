@@ -4,7 +4,7 @@ const catalog = require("./data/Item.json").Items.filter((i) => !i.Delete);
 const levels = new Map(require("./data/LevelOpen.json").Items.map((l) => [l.Id, l]));
 const tasks = new Map(require("./data/TaskData.json").Items.map((t) => [t.TaskID, t]));
 const parts = new Map(require("./data/TopPartData.json").Items.map((p) => [p.Id, p]));
-const upgrades = new Map(require("./data/ItemUpgrade.json").Items.map((u) => [u.UpgradeKey, u.maxLevel]));
+const upgrades = new Map(require("./data/ItemUpgrade.json").Items.map((u) => [u.UpgradeKey, u]));
 // From the supplied client's EmitterUpgrade, KernData and RangeData (type 5) tables.
 const caps = require("./data/EquipmentCaps.json");
 const slots = ["topParts", "midParts", "botParts"];
@@ -39,7 +39,10 @@ function starter(s) {
   return s;
 }
 function partCap(id) {
-  return upgrades.get(byId.get(id)?.upgradekey);
+  return upgrades.get(byId.get(id)?.upgradekey)?.maxLevel;
+}
+function partCost(id, level) {
+  return upgrades.get(byId.get(id)?.upgradekey)?.["Level"+level];
 }
 
 function maximizeEquipment(s) {
@@ -208,4 +211,4 @@ function taskLists(s) {
   }
   return [...groups].map(([idx, Tasks]) => ({ idx, val: { Tasks } }));
 }
-module.exports = { OWNER_ID, starter, login, inventory, refill, progress, updateLevel, taskLists, partCap };
+module.exports = { OWNER_ID, starter, login, inventory, refill, progress, updateLevel, taskLists, partCap, partCost };
