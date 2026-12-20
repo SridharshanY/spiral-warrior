@@ -2,11 +2,18 @@
 
 Target the global Android client 1.1.0.96, version code 153. The release goal is a repeatable installation, a complete playable progression path, durable accounts and verified multiplayer for supported builds. This document tracks work through release. No release date or completion percentage has been established.
 
-## Current position · 19 December 2026
+## Current position - 20 December 2026
 
-Mobile 2.0.0-rc1 uses Android version code 154. Its game content and protocol remain at 1.1.0.96. The [release record](CHANGELOG.md) distinguishes the deployed server changes from the mobile APK.
+Android 2.1.0 uses the 1.1.0.96 protocol. Render deployed 366fd04 with Neon saves. The [public walkthrough](README.md#first-game) and [save policy](SAVE_MIGRATION.md) supersede the historical instructions below. Use only a connected physical phone for device testing.
 
-### Deployment record
+- Verified private code 159 updated RC4 in place. Shogun reached Home, retained level 5 and had all 37 upper parts at level 15.
+- Verified eight other saves reset at level 1 and Shogun stayed at revision 247 during the reset. No account mappings were deleted.
+- Public code 158 passed signing and alignment checks. Six automated tests passed with PostgreSQL, including training, level two, repeat rewards, login isolation and restart.
+- Survival displayed 27/81 on the physical phone after advancing. The earlier QA protocol run confirmed 9 and 3. Audio remains subject to listening checks during extended battles.
+
+## Historical deployment record
+
+
 
 | Component | Status | Evidence |
 | --- | --- | --- |
@@ -32,13 +39,10 @@ node tools/check-deployment.js 204c621b4d5f5ed7820906fcc8393f083525b53a
 
 ## Next work session
 
-First verify a backup and restore on staging before any further production replacement. Cloud reconnects passed within one running instance. The durability of existing saves across an instance replacement is unknown. Then compare the Forestia pre-boss checkpoint with the four expected drops, check the repair station on a fresh node and confirm Siderium opens after restart. Forestia Normal was cleared locally on 18 December 2026.
-
-1. Run the checks below and capture the revision. Keep local APK commits separate from server releases. Check branch status and preserve uncommitted work.
-2. Run the updated server with a disposable save. Confirm the emulator uses that server. Record the chapter, difficulty, seed, version, current node, HP, keys, rewards and completed nodes before battle.
-3. Win a normal encounter, choose a reward, return to the map, finish a second encounter, then reconnect and restart the server. Compare each checkpoint. A normal win must preserve the map and charge no extra entry key. Only the selected reward should persist once.
-4. Repeat with a loss, revive, explicit abandonment, expired map and final boss. Capture the reason for each exit. Check whether the client sent GiveUpMap, a new EnterMap or a stale version. Preserve intentional exits.
-5. If any checkpoint fails, save a minimal redacted fixture, reproduce with a failing test, fix and rerun. If all pass, record local evidence and prepare the server patch for staging.
+1. Use a separate authorized physical phone with the public APK. Check the introduction, tutorial launch, reward display, upgrade, rename, second battle and return after restart. Preserve the owner's private installation.
+2. Compare level, wallet, equipment, quest progress and chapter rewards across a reconnect. Verify an upgraded part survives and duplicate rewards do not issue twice.
+3. Test account recovery before wider release. Add server validation for reported results and economy operations. Survival opponents are still simulated.
+4. Verify collision sounds during several full battles and after backgrounding. Record physical device and Android version.
 
 ## Milestones and exit tests
 
@@ -84,7 +88,7 @@ try { node --test test/survival.test.js } finally { Remove-Item Env:TEST_SURVIVA
 
 The audit scans literal protoId comparisons in server/server.js against server/proto.js. Review alternate dispatch paths manually. For each request, list operation values and map them to a screen, state change, response and test. Recheck the scanner after router changes. The Adventure test starts its own server on ports 20014 and 20015 and uses a temporary save. Keep those ports free. Put new automated tests under test/ with a .test.js suffix.
 
-For manual testing, use emulator-5554 and a dedicated SAVE_FILE. Use a fresh save and a copy of an existing save. Test normal progression with UNLIMITED_CURRENCY=0 and ENABLE_GUIDE=1 on the fresh account. Keep developer shortcuts in a separate run. Never use production saves for destructive test cases.
+For Android checks, target the authorized physical phone by serial. Use separate disposable accounts and staging data for destructive tests. Keep the owner build on Shogun's phone. Older device references below are historical evidence.
 
 ### Evidence record
 
@@ -186,6 +190,11 @@ Survival still uses a simulated bracket. The provisional timers allow 60 seconds
 Mark a goal verified only after every applicable exit test passes on its target environment. Reopen it on regression. Prioritize lost saves, crashes and blocked progression before balance and presentation issues.
 
 ## Release checklist
+
+- [x] 2.1.0 signed public and owner builds, split privileges, reset and PostgreSQL progression tests.
+- [ ] Complete a fresh public installation walkthrough on hardware and verify recovery.
+
+### Earlier releases
 
 - [x] Publish the mobile RC tag and deploy the server revision. Verify live health, routing, login, Survival reconnect and result persistence across login on a QA account.
 - [x] 19 Dec 2026. Local PostgreSQL passed transactional import, rollback, concurrent registration, stale-write rejection, Siderium battle and restart with inventory intact. Neon production schema dry run rolled back successfully. See [save migration](SAVE_MIGRATION.md).

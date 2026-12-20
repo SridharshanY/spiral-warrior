@@ -1,5 +1,16 @@
 # Restoration change log
 
+## Mobile 2.1.0 - 20 December 2026
+
+- Public code 158 starts at level one with training, limited equipment and earned currency. The private code 159 update preserves Shogun and enables owner-only grants.
+- Production now verifies device credentials and signed sessions. Older clients require an update. Eight non-owner saves received fresh revisions.
+- Survival repeats the count while Exploring. The phone displayed 27/81 after the first stage.
+
+## Mobile 2.0.0-rc4 - 20 December 2026
+
+Short effects use Android SoundPool with engine fallback. The [RC4 manifest](releases/mobile-2.0.0-rc4.json) records the installed predecessor.
+
+
 ## Mobile 2.0.0-rc3 · 19 December 2026
 
 - Limit concurrent short sound effects to 12. Repeated loops released by the same source stop before replacement. If Android refuses a sound, retry once after releasing the oldest tracked short effect. Music and character voice clips remain outside the queue.

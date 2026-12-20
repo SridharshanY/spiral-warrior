@@ -2,14 +2,18 @@
 
 Use the [restoration workflow](RESTORATION.md) for current goals, verification steps and release criteria. The earlier roadmap below is historical.
 
-The current mobile release candidate is **spiral_warrior_mobile_v2_rc3.apk** (Android version 2.0.0-rc3, code 156). See the [change log](CHANGELOG.md) and [release manifest](releases/mobile-2.0.0-rc3.json). The APK remains in the local workspace.
+## Android 2.1.0 public preview
 
-This workspace contains a local private server, full asset recovery pipeline, and patched Android APK for **Spiral Warrior** (`com.oversea.spinarena`, version **1.1.0.96**, `versionCode 153`, Cocos Creator 2.1.3).
+Share only [spiral_warrior_public_2.1.0.apk](spiral_warrior_public_2.1.0.apk) from the local workspace. Its [release manifest](releases/mobile-2.1.0.json) records the SHA-256 digest. The private owner update contains a sign-in credential. Keep that file and the owner key private. Older clients cannot sign in to the live server.
 
-> **Important Device Safety Rule**
-> Always target the Android emulator (`emulator-5554`, AVD `SpiralWarrior`) for `adb` installs, uninstalls, and tests. Do **not** modify or uninstall `com.oversea.spinarena` on any USB-connected physical device (e.g., `71e8bc7b`).
+### First game
 
----
+1. Install the public APK and choose a unique account name. Keep the installation and its app data. The first login links the name to a key on this device. A reinstall or a new phone currently requires administrator help.
+2. Read the introduction, follow the launch prompts and complete the training battle. A starter has three level-one tops, a launcher, 100 energy, five Adventure keys and three Secret Area keys. Gold, diamonds and special coins start at zero.
+3. The training win grants 5 XP and three pieces for the first top. Level two awards 20,000 gold. Earn XP through matches and first clears, or complete the displayed level tasks. Part upgrades currently cost 1,000 gold.
+4. In Adventure, select a reward after battle and return to the map. In Survival, choose a different top each round. The field goes from 81 to 27, 9 and 3 as you advance through stages.
+
+See [save handling](SAVE_MIGRATION.md), [test status](RESTORATION.md) and [changes](CHANGELOG.md). The notes below describe older builds unless marked current.
 
 ## Local verification on 2026-12-17
 
@@ -62,7 +66,7 @@ The local `scratch/test_ws_smoke.js` script targets WebSocket port 20011 by defa
   - `ECS_Lottery` (`227`): Spiral Mart Mystery Box gacha (`1x` and `10x` pulls) with currency deduction (Tickets `5000` or Gold `1227894833`), weighted & recursive `Chance.json` unboxing, pity/allowance tracking (`Allowances`, `LotteryInfo`), `PlayerDataProto` sync, and `ESC_Lottery` (`228`, `SC_GetItems` `BoxList`).
   - `ECS_ShopOpr` (`137`): Static shop purchases (`ShopItem.json`), discount calculation, Diamond/Gold/Special-currency deduction, `LimitEvents` purchase counters, recursive box opening, `PlayerDataProto` sync, `ESC_GetItems` (`143`, `GIF_SHOP`), and `ESC_ShopOpr` (`138`, `E_SHOPRET_SHOPPING_OK = 6`).
 
-### Live Verified Flows (on `emulator-5554`)
+### Historical verification on the original test build
 - Boot -> Notice popup -> Login screen (`VER: 1.1.0.96`) -> Home (`MainScene`).
 - `Upgrade` tab (`Parts collected 30/118`), `Combo` tab (`Team A`, part previews), and `ChangePartUI` (clean EN layout, live part swapping & stat diffs).
 - **Practice Battle (`Combo` -> `Try out`)**: Loads full 1v1 stadium, swipe-to-launch works, spinning tops clash with bursts/skills/effects vs `Rival Bot`.
@@ -70,30 +74,21 @@ The local `scratch/test_ws_smoke.js` script targets WebSocket port 20011 by defa
 
 ---
 
-## 3. How to Run & Test Locally
+## 3. Current build and verification
 
-1. **Start the local server** (PowerShell):
-   ```powershell
-   node server\server.js
-   ```
-2. **Start the emulator & forward ports**:
-   ```powershell
-   & "$env:LOCALAPPDATA\Android\Sdk\emulator\emulator.exe" -avd SpiralWarrior -no-snapshot-load
-   & "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe" -s emulator-5554 wait-for-device
-   & "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe" -s emulator-5554 reverse tcp:20000 tcp:20000
-   & "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe" -s emulator-5554 reverse tcp:20001 tcp:20001
-   ```
-3. **Install (if needed) & launch**:
-   ```powershell
-   & "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe" -s emulator-5554 install spiral_warrior_local.apk
-   & "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe" -s emulator-5554 shell monkey -p com.oversea.spinarena -c android.intent.category.LAUNCHER 1
-   ```
-4. **Rebuild APK after patching `scratch/js_96/project.js` or scripts**:
-   ```powershell
-   python scratch\build_apk_96.py
-   ```
+Run from the project root with the existing base APK, local signing files, JDK, Android SDK platform 34 and build tools 36.0.0. Set JAVA_HOME and ANDROID_HOME. The public build is the default.
 
----
+```powershell
+Remove-Item Env:SW_OWNER, Env:SW_AUDIO_QA -ErrorAction SilentlyContinue
+npm.cmd run check
+npm.cmd test
+python tools/mobile_v2.py
+Get-FileHash spiral_warrior_public_2.1.0.apk -Algorithm SHA256
+```
+
+Set TEST_POSTGRES_URL to a disposable local PostgreSQL instance for the integration test. Keep production credentials out of tests. Local JSON mode is for isolated development only.
+
+Use only the connected physical phone for Android checks. Verify its serial and edition before updating. Keep the private build on Shogun's phone. The owner build requires SW_OWNER=1 and the matching private key in the user's .spiral-warrior directory. Never clear app data to work around install failures.
 
 ## 4. Technical Reference (Crypto & Framing)
 
