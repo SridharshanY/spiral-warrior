@@ -2967,13 +2967,21 @@ function handleGamePacket(socket, packet) {
   if (protoId === Logic.ERequestTypes.ECS_QueryDisPlayInfo) {
     const req = Logic.CS_QueryDisPlayInfo.decode(body);
     const reqIds = (req.ids && req.ids.length ? req.ids : [30000, 30001, 30002, 30003, 30004]).map((v) => Number(v));
-    const DisplayInfos = reqIds.map((id, idx) => ({
-      Id: id,
-      NickName: id === playerState.id ? playerState.nickName : `Challenger ${idx + 1}`,
-      Exp: 1000 + (9 - idx) * 100,
-      HeadIcon: "",
-      HeadFrame: 0,
-    }));
+    const DisplayInfos = reqIds.map((id, idx) => {
+      if (id !== playerState.id) return {
+        Id:id, NickName:`Challenger ${idx + 1}`, Exp:1000 + (9 - idx)*100, HeadIcon:"", HeadFrame:0
+      };
+      // Championship computes all three displayed levels from these flat parts.
+      const team = buildPlayerRaceEntry(playerState,0).val;
+      return {
+        Id:id, NickName:playerState.nickName, Exp:playerState.exp,
+        HeadIcon:playerState.profile.HeadIcon || "", HeadFrame:playerState.profile.HeadFrame || 0,
+        MainTop:team.MainTop, Emitter:team.Emitter, CurEmitterStar:team.EmitterStar,
+        ToytopPartNum:team.ToyTopList.length,
+        ToytopPart:team.ToyTopList.map(({idx,val})=>({idx,...val,
+          CurSkin:getPartMapForId(idx)?.get(idx)?.CurSkin || 0}))
+      };
+    });
     sendGameMsg(
       socket,
       Logic.ERequestTypes.ESC_QueryDisPlayInfo,

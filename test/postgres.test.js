@@ -91,6 +91,10 @@ test("PostgreSQL migration, concurrent saves and Adventure restart", {skip:!url,
       ws.onclose=()=>reject(Error("Disconnected"));
       ws.onmessage=e=>{
         const b=Buffer.from(e.data), id=b.readUInt16BE(4);
+        if(id===Logic.ERequestTypes.ESC_QueryDisPlayInfo){
+          resolve(Logic.SC_QueryDisPlayInfo.decode(b.subarray(6)).DisplayInfos);
+          return;
+        }
         if(id===1)player=PlayerDbDataProto.PlayerDataProto.decode(b.subarray(6));
         if(id===2)playerInfo=PlayerDbDataProto.PlayerInfoProto.decode(b.subarray(6));
         replies.push(id);
@@ -297,6 +301,9 @@ test("PostgreSQL migration, concurrent saves and Adventure restart", {skip:!url,
   const part=new Map(upgraded.state.topParts).get(2001);
   assert.equal(part.Level,2);
   assert.equal(part.Piece,1);
+  const [display]=await request("QueryDisPlayInfo",{QueryType:6,ids:[10002]});
+  assert.equal(display.ToytopPart.find(p=>p.idx===2001).Level,2);
+  for (const slot of [1,2,3]) assert.equal(display.ToytopPart.filter(p=>p.PartAs===slot).length,3);
   assert.equal(new Map(upgraded.state.defaultItems).get(1413565524),10);
   await request("ItemOpr",upgrade);
   assert.deepEqual(await store.load(10002),upgraded);
