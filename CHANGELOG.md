@@ -1,5 +1,10 @@
 # Restoration change log
 
+## Mobile 2.2.0 RC2 - 20 December 2026
+
+- Guard against two simultaneous training prompts and clear the reserved owner suggestion on public login.
+- Render df79c03 now uses table prices and consumes upgrade pieces. See [RC2 manifest](releases/mobile-2.2.0-rc2.json).
+
 ## Mobile 2.2.0 RC1 - 20 December 2026
 
 - Added single-use public recovery codes, device transfer and prior session revocation. Shogun stays on the private build.

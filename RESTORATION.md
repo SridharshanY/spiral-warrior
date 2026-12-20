@@ -6,11 +6,11 @@ Target the global Android client 1.1.0.96, version code 153. The release goal is
 
 ## Current position - 20 December 2026
 
-Render f91213b supports public single-use save transfers and multiple XP rewards per save. The [2.2 RC1 walkthrough](README.md#move-a-public-save) needs device verification.
+Render df79c03 uses the part upgrade tables. On SpiralQA371, QA 10002 restored a save, reached level two, upgraded Behemoth, installed public RC2 over RC1, created a recovery code and resumed at Championship registration. Use the [walkthrough](README.md#move-a-public-save).
 
 ### 2.1 baseline
 
-Android 2.1.0 uses the 1.1.0.96 protocol. Render deployed 366fd04 with Neon saves. The [public walkthrough](README.md#first-game) and [save policy](SAVE_MIGRATION.md) supersede the historical instructions below. Use only a connected physical phone for device testing.
+Android 2.1.0 uses the 1.1.0.96 protocol. Render deployed 366fd04 with Neon saves. The [public walkthrough](README.md#first-game) and [save policy](SAVE_MIGRATION.md) supersede the historical instructions below. Use the emulator for public builds and preserve the private phone installation.
 
 - Verified private code 159 updated RC4 in place. Shogun reached Home, retained level 5 and had all 37 upper parts at level 15.
 - Verified eight other saves reset at level 1 and Shogun stayed at revision 247 during the reset. No account mappings were deleted.
@@ -45,10 +45,10 @@ node tools/check-deployment.js 204c621b4d5f5ed7820906fcc8393f083525b53a
 
 ## Next work session
 
-1. Use a separate authorized physical phone with the public APK. Check the introduction, tutorial launch, reward display, upgrade, rename, second battle and return after restart. Preserve the owner's private installation.
+1. Continue public QA on the SpiralQA371 emulator. Check the introduction, tutorial launch, reward display, upgrade, rename, second battle and return after restart. Preserve the owner's private installation.
 2. Compare level, wallet, equipment, quest progress and chapter rewards across a reconnect. Verify an upgraded part survives and duplicate rewards do not issue twice.
 3. Test recovery on physical public devices before wider release. Add server validation for reported results and economy operations. Survival opponents are still simulated.
-4. Verify collision sounds during several full battles and after backgrounding. Record physical device and Android version.
+4. Verify collision sounds during several full battles and after backgrounding. Record the device and Android version.
 
 ## Milestones and exit tests
 
@@ -94,7 +94,7 @@ try { node --test test/survival.test.js } finally { Remove-Item Env:TEST_SURVIVA
 
 The audit scans literal protoId comparisons in server/server.js against server/proto.js. Review alternate dispatch paths manually. For each request, list operation values and map them to a screen, state change, response and test. Recheck the scanner after router changes. The Adventure test starts its own server on ports 20014 and 20015 and uses a temporary save. Keep those ports free. Put new automated tests under test/ with a .test.js suffix.
 
-For Android checks, target the authorized physical phone by serial. Use separate disposable accounts and staging data for destructive tests. Keep the owner build on Shogun's phone. Older device references below are historical evidence.
+For public Android checks, target the SpiralQA371 emulator by serial. Use separate disposable accounts and staging data for destructive tests. Keep the owner build on Shogun's phone. Older device references below are historical evidence.
 
 ### Evidence record
 
