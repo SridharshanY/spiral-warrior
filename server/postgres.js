@@ -55,7 +55,13 @@ function openStore(connectionString) {
       return rows[0].revision;
     });
   }
-  return {load,register,checkpoint,transaction,close:()=>pool.end()};
+  async function account(name, id) {
+    const {rows} = await pool.query(name == null
+      ? "SELECT * FROM spiral_warrior.accounts WHERE player_id=$1 ORDER BY account_name LIMIT 1"
+      : "SELECT * FROM spiral_warrior.accounts WHERE account_name=$1", [name ?? id]);
+    return rows[0];
+  }
+  return {load,register,account,checkpoint,transaction,close:()=>pool.end()};
 }
 
 async function insertPlayer(db, state) {

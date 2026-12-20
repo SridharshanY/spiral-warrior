@@ -1,5 +1,7 @@
 # Spiral Warrior restoration workflow
 
+Follow the [running work log](WORKLOG.md) for session updates, version targets and verification status.
+
 Target the global Android client 1.1.0.96, version code 153. The release goal is a repeatable installation, a complete playable progression path, durable accounts and verified multiplayer for supported builds. This document tracks work through release. No release date or completion percentage has been established.
 
 ## Current position - 20 December 2026

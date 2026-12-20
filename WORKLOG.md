@@ -1,0 +1,22 @@
+# Restoration work log
+
+Add a dated entry for each work session and update it as changes are tested, deployed or blocked. Record the build, evidence and next check. Keep credentials, recovery codes and raw player data out of this file.
+
+## Roadmap
+
+| Target | Scope | Status |
+| --- | --- | --- |
+| 2.1 | Starter accounts, owner isolation, training and earning XP | Deployed. Public phone walkthrough pending |
+| 2.2 | Account recovery, device changes, registration, onboarding, levels 1–40 | In progress |
+| 2.3 | Adventure chapters, bosses, difficulty, Survival and end rewards | Partial |
+| 2.4 | Economy, upgrades, boxes, shop, daily and progression rewards | Partial |
+| 2.5 | Championship, leagues, events and remaining modes | Partial |
+| 2.6 | Multiplayer synchronization, matchmaking, friends, chat and clubs | Partial |
+| 2.7 | Battle accuracy, audio, Android compatibility, stability and performance | Partial |
+| 3.0 | Backup drills, result validation, concurrent load, distribution and release checks | Pending |
+
+## 2026-12-20
+
+- Baseline 2.1.0, Render 366fd04. Six tests passed including PostgreSQL. The private update reached Home on the connected phone. Public training still needs a full device walkthrough.
+- Started 2.2. Public accounts use installation keys. Losing app data currently prevents login. First goal is a single-use recovery code with server-side revocation of the old login. Keep the owner excluded.
+- Added public recovery controls and server-side transfer. Local PostgreSQL checks covered code replacement, replay, device access and owner isolation. Added tests for all XP boundaries and multiple level rewards in a single save.

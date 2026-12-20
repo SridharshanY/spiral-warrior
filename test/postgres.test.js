@@ -249,5 +249,43 @@ test("PostgreSQL migration, concurrent saves and Adventure restart", {skip:!url,
   assert.equal(player.BaseInfo.Exp,5);
   assert.equal(player.BaseInfo.Gold,20000);
   assert.equal(player.BaseInfo.Level,2);
+  const api = async (path,key,extra={}) => {
+    const response = await fetch("http://127.0.0.1:20019/"+path,{
+      method:path.startsWith("account/")?"POST":"GET",
+      headers:{"X-Spiral-Key":key.repeat(64),...extra}});
+    assert.equal(response.headers.get("cache-control"),"no-store");
+    return response.text();
+  };
+  const backup = async (key,name="newbie") =>
+    JSON.parse(await api("account/backup",key,{"X-Spiral-Account":name}));
+  const transfer = async (key,code) =>
+    JSON.parse(await api("account/restore",key,{"X-Spiral-Recovery":code}));
+  const auth = key => api("auth/es?account=10002",key);
+  assert.equal((await backup("a","Shogun")).code,"account_unavailable");
+  assert.equal((await backup("b")).code,"account_unavailable");
+  const firstCode = (await backup("a")).recovery;
+  const secondCode = (await backup("a")).recovery;
+  assert.match(secondCode,/^10002-[a-f0-9]{32}$/);
+  assert.equal((await transfer("b",firstCode)).code,"account_unavailable");
+  assert.equal((await transfer("a",secondCode)).code,"account_unavailable");
+  await stop();
+  await connect(true);
+  const oldToken = await auth("a");
+  const results = await Promise.all([transfer("b",secondCode),transfer("b",secondCode)]);
+  assert.equal(results.filter(r=>r.account==="newbie").length,1);
+  assert.equal((await transfer("c",secondCode)).code,"account_unavailable");
+  assert.equal(JSON.parse(await auth("a")).code,"account_unavailable");
+  await assert.rejects(request("BoutOpr",guide),/Disconnected/);
+  for (const logicToken of [oldToken,await auth("b")]) {
+    ws=new WebSocket("ws://127.0.0.1:20019/");
+    ws.binaryType="arraybuffer";
+    await once(ws,"open");
+    const login=request("LoginNode",{logicToken});
+    if (logicToken===oldToken) await assert.rejects(login,/Disconnected/);
+    else await login;
+  }
+  assert.equal(player.BaseInfo.Level,2);
+  assert.equal(player.BaseInfo.Gold,20000);
+  assert.equal((await store.load(10002)).state.profile.recoveryHash,undefined);
   assert.deepEqual(await store.load(10001),owner);
 });

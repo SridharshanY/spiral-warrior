@@ -8,12 +8,16 @@ import android.util.Log;
 import java.util.LinkedHashMap;
 
 public final class ShortEffects {
-    private static Activity activity() throws Exception {
+    static Activity activity() throws Exception {
         return (Activity) Class.forName("org.cocos2dx.lib.Cocos2dxHelper")
             .getMethod("getActivity").invoke(null);
     }
 
     public static synchronized String installKey() throws Exception {
+        return deviceKey(true);
+    }
+
+    static synchronized String deviceKey(boolean tutorial) throws Exception {
         Activity activity = activity();
         android.content.SharedPreferences prefs = activity.getSharedPreferences("player", 0);
         String key = prefs.getString("key", null);
@@ -25,7 +29,7 @@ public final class ShortEffects {
             key = hex.toString();
             if (!prefs.edit().putString("key", key).commit()) throw new IllegalStateException();
         }
-        if (!prefs.getBoolean("intro", false)) activity.runOnUiThread(() -> {
+        if (tutorial && !prefs.getBoolean("intro", false)) activity.runOnUiThread(() -> {
             if (activity.isFinishing() || activity.isDestroyed()) return;
             new android.app.AlertDialog.Builder(activity)
                 .setTitle("Your first battle")

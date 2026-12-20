@@ -149,7 +149,7 @@ function makeJwt(payloadObj) {
   return `${header}.${payload}.${sig}`;
 }
 
-function parseJwtPlayerId(token) {
+function parseJwtPlayerId(token, socket) {
   try {
     const parts = String(token || "").split(".");
     if (parts.length !== 3) return secureLogin ? null : 10001;
@@ -157,6 +157,7 @@ function parseJwtPlayerId(token) {
     const signature = Buffer.from(parts[2],"base64url");
     if (signature.length !== expected.length || !crypto.timingSafeEqual(signature,expected)) return null;
     const json = JSON.parse(Buffer.from(parts[1].replace(/-/g, "+").replace(/_/g, "/"), "base64").toString("utf8"));
+    if (socket) socket.loginVersion = json.loginVersion ?? 0;
     return json.exp > Date.now()/1000 && Number.isSafeInteger(json.playerid) ? json.playerid : null;
   } catch {
     return secureLogin ? null : 10001;
@@ -523,11 +524,13 @@ function dispatchPacket(socket, packet) {
     if (packet.length < 6) return;
     let id = socketToPlayerId.get(socket);
     if (packet.readUInt16BE(4) === Logic.ERequestTypes.ECS_LoginNode) {
-      id = parseJwtPlayerId(Logic.CS_LoginNode.decode(packet.subarray(6)).logicToken);
+      id = parseJwtPlayerId(Logic.CS_LoginNode.decode(packet.subarray(6)).logicToken, socket);
       if (!id) throw Error("Invalid login");
       await loadCheckpoint(id);
     }
     if (!playersById.has(id)) throw Error("Login required");
+    if (secureLogin && socket.loginVersion !== (playersById.get(id).profile?.loginVersion ?? 0))
+      throw Error("Device changed");
     await withCheckpoint(id,()=>handleGamePacket(socket,packet));
   }).catch(err => {
     console.error("[DB] Packet rejected",err.code || err.name);
@@ -1158,6 +1161,57 @@ function sendGameMsg(socket, protoId, payloadUint8) {
 
 // --- HTTP Area / Login / Auth Server ---
 let lastUnhandledProto = null;
+function publicAccount(name, hash) {
+  return !name || /^(player1|spiralplayer)$/i.test(name) ? "Player-" + hash.slice(0,12) : name;
+}
+
+async function recoverAccount(req, res, restore) {
+  const hash = deviceHash(req);
+  if (!secureLogin || req.method !== "POST" || !hash || hash === ownerHash) return deny(res);
+  try {
+    const name = decodeURIComponent(req.headers["x-spiral-account"] || "").trim();
+    const code = req.headers["x-spiral-recovery"] || "";
+    if (restore && !/^\d{1,10}-[0-9a-f]{32}$/.test(code)) return deny(res);
+    if (!restore && (!name || name.length > 48)) return deny(res);
+    const row = restore ? await store.account(null, Number(code.split("-")[0]))
+      : await store.account(publicAccount(name,hash).toLowerCase());
+    if (!row || row.player_id === progression.OWNER_ID) return deny(res);
+    const id = row.player_id;
+    const result = await enqueue(async () => {
+      const {state,revision} = await store.load(id);
+      const profile = state.profile;
+      if (!profile?.deviceHash) return;
+      const digest = value => crypto.createHash("sha256").update(value).digest("hex");
+      let reply;
+      if (restore) {
+        if (!profile.recoveryHash || digest(code) !== profile.recoveryHash || hash === profile.deviceHash) return;
+        profile.deviceHash = hash;
+        profile.loginVersion = (profile.loginVersion || 0) + 1;
+        delete profile.recoveryHash;
+        reply = {account:row.account_name};
+      } else {
+        if (profile.deviceHash !== hash) return;
+        const recovery = id + "-" + crypto.randomBytes(16).toString("hex");
+        profile.recoveryHash = digest(recovery);
+        reply = {recovery};
+      }
+      const next = await store.checkpoint(state,revision);
+      // Keep active Survival timers attached to the live object.
+      const cached = playersById.get(id);
+      if (cached && revisions.get(id) === revision) {
+        cached.profile = profile;
+        revisions.set(id,next);
+      } else await loadCheckpoint(id);
+      return reply;
+    });
+    if (!result) return deny(res);
+    res.writeHead(200, {"Content-Type":"application/json","Cache-Control":"no-store"});
+    res.end(JSON.stringify({code:"ok",...result}));
+  } catch {
+    deny(res);
+  }
+}
+
 const httpServer = http.createServer(async (req, res) => {
   const url = new URL(req.url, `http://${req.headers.host || "127.0.0.1:" + HTTP_PORT}`);
   const hostHeader = req.headers.host || `127.0.0.1:${HTTP_PORT}`;
@@ -1195,14 +1249,17 @@ const httpServer = http.createServer(async (req, res) => {
     return;
   }
 
+  if (url.pathname === "/account/backup" || url.pathname === "/account/restore")
+    return recoverAccount(req,res,url.pathname === "/account/restore");
+
   if (url.pathname === "/login") {
     let account = (url.searchParams.get("account") || "player1").trim();
     const hash = deviceHash(req);
     if (secureLogin) {
       if (!hash) return deny(res);
       if (hash === ownerHash) account = "Shogun";
-      else if (!account || /^(player1|spiralplayer)$/i.test(account)) account = "Player-" + hash.slice(0,12);
-      else if (account.length > 48 || account.toLowerCase() === "shogun") return deny(res);
+      else account = publicAccount(account,hash);
+      if (hash !== ownerHash && (account.length > 48 || account.toLowerCase() === "shogun")) return deny(res);
     }
     let pid;
     try {
@@ -1256,12 +1313,15 @@ const httpServer = http.createServer(async (req, res) => {
   }
 
   if (url.pathname.startsWith("/auth/es")) {
+    let loginVersion = 0;
     const pid = Number(url.searchParams.get("account")) || (secureLogin ? null : 10001);
     if (secureLogin) {
       const hash = deviceHash(req);
       if (!hash || !Number.isSafeInteger(pid)) return deny(res);
       try {
-        const expected = pid === progression.OWNER_ID ? ownerHash : (await store.load(pid)).state.profile?.deviceHash;
+        const profile = pid === progression.OWNER_ID ? null : (await store.load(pid)).state.profile;
+        const expected = pid === progression.OWNER_ID ? ownerHash : profile?.deviceHash;
+        loginVersion = profile?.loginVersion ?? 0;
         if (hash !== expected) return deny(res);
       } catch { return deny(res); }
     }
@@ -1275,6 +1335,7 @@ const httpServer = http.createServer(async (req, res) => {
     const jwt = makeJwt({
       code: 1, // E_Code.E_OK
       playerid: pid,
+      loginVersion,
       exp: Math.floor(Date.now()/1000)+86400,
       entry: wsUrl,
     });

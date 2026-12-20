@@ -177,13 +177,17 @@ function updateLevel(s, grant) {
     } else if (task.condition === 45) count = s.pveProcess;
     if (count != null) s.taskProgress.set(task.TaskID, Math.min(count, task.maxProcess));
   }
-  const row = levels.get(s.level);
+  let row = levels.get(s.level);
   const done = current.filter((t) => s.taskProgress.get(t.TaskID) >= t.maxProcess);
-  const earnedXP = s.id !== OWNER_ID && row?.maxExp > 0 && s.exp >= row.maxExp;
-  if ((earnedXP || (row?.lvUp_TaskNum && done.length >= row.lvUp_TaskNum)) && levels.has(s.level + 1)) {
+  let taskLevel = row?.lvUp_TaskNum && done.length >= row.lvUp_TaskNum;
+  while (row && levels.has(s.level + 1) &&
+         (taskLevel || (s.id !== OWNER_ID && row.maxExp > 0 && s.exp >= row.maxExp))) {
     s.level++;
     s.exp = Math.max(s.exp, row.maxExp);
     for (const item of row.ObtainLimitedItems || []) grant(item.ID, item.Num);
+    // A large XP grant may cross multiple thresholds. Tasks only apply to their own level.
+    taskLevel = false;
+    row = levels.get(s.level);
   }
 }
 

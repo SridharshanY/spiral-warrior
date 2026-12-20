@@ -12,11 +12,11 @@ from check_android_pages import check
 
 SOURCE = Path("spiral_warrior_16k_mobile.apk")
 OWNER = os.environ.get("SW_OWNER") == "1"
-OUTPUT = (Path.home() / ".spiral-warrior/owner-2.1.0.apk" if OWNER else
-          Path("spiral_warrior_public_2.1.0.apk"))
+OUTPUT = (Path.home() / ".spiral-warrior/owner-2.2.0-rc1.apk" if OWNER else
+          Path("spiral_warrior_public_2.2.0_rc1.apk"))
 BASE_SHA256 = "35bce0d92fedfdb5d8806fd1a88790a4564fc91b555507aebb72ab110774aa8d"
-NAME = "2.1.0-owner" if OWNER else "2.1.0"
-CODE = 159 if OWNER else 158
+NAME = "2.2.0-owner-rc1" if OWNER else "2.2.0-rc1"
+CODE = 161 if OWNER else 160
 ENDPOINT = "https://spiral-warrior.onrender.com"
 if os.environ.get("SW_AUDIO_QA") == "1":
     if OWNER:
@@ -28,6 +28,30 @@ if os.environ.get("SW_AUDIO_QA") == "1":
 
 
 def patch_login(js):
+    if not OWNER and ENDPOINT.startswith("https:"):
+        anchor = "this.showLoginID();\nthis.showLoginSign();"
+        if js.count(anchor) != 1:
+            raise ValueError("Login controls changed")
+        js = js.replace(anchor, anchor + """
+var swTransfer = new cc.Node("SaveTransfer");
+this.loginNode.addChild(swTransfer);
+var swLabel = swTransfer.addComponent(cc.Label);
+swLabel.string = "Create code  /  Restore save";
+swLabel.fontSize = 26;
+swLabel.lineHeight = 52;
+swTransfer.color = cc.color(255,230,160);
+var swOutline = swTransfer.addComponent(cc.LabelOutline);
+swOutline.color = cc.color(27,16,55);
+swOutline.width = 3;
+swTransfer.on(cc.Node.EventType.TOUCH_END, function() {
+  jsb.reflection.callStaticMethod("com/oversea/spinarena/SaveTransfer","show",
+    "(Ljava/lang/String;)V",this.userName.string || "");
+},this);
+this.scheduleOnce(function() {
+  var size = cc.view.getVisibleSize(), origin = cc.view.getVisibleOrigin();
+  swTransfer.setPosition(this.loginNode.convertToNodeSpaceAR(
+    cc.v2(origin.x + size.width / 2, origin.y + size.height * 0.125)));
+},0);""")
     key = 'jsb.reflection.callStaticMethod("com/oversea/spinarena/ShortEffects","installKey","()Ljava/lang/String;")'
     if OWNER:
         token = (Path.home() / ".spiral-warrior/owner.key").read_text().strip()
@@ -178,8 +202,11 @@ def effects_dex(directory):
     android = sdk / "platforms/android-34/android.jar"
     javac = Path(os.environ["JAVA_HOME"]) / "bin/javac.exe"
     d8 = sdk / "build-tools/36.0.0/d8.bat"
-    subprocess.run([javac, "--release", "8", "-classpath", android, "-d", directory,
-                    "tools/ShortEffects.java"], check=True)
+    sources = ["tools/ShortEffects.java"]
+    if not OWNER and ENDPOINT.startswith("https:"):
+        sources.append("tools/SaveTransfer.java")
+    subprocess.run([javac, "--release", "8", "-encoding", "UTF-8", "-classpath",
+                    android, "-d", directory, *sources], check=True)
     subprocess.run([d8, "--min-api", "21", "--lib", android, "--output", directory,
                     *directory.rglob("*.class")], check=True)
     return (directory / "classes.dex").read_bytes()
