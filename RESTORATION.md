@@ -6,6 +6,14 @@ Target the global Android client 1.1.0.96, version code 153. The release goal is
 
 ## Current position - 20 December 2026
 
+### Championship testing
+
+On public RC2, enter Super Championship, tap Battle, and spend a ticket to challenge a listed player. Win two rounds with different tops. Check the payout on the result screen, then return Home to open the chest. The public QA save reached level 3 and retained the Adventure tutorial completion flag.
+
+The daily competition gold counter excludes the wallet balance and level bonuses. It resets at UTC midnight. Bronze I paid 50 gold for a win. The first chest gave 50 more and four part entries. The resulting level-up added 20,000 gold. Test duplicate claims and entry retries with the PostgreSQL suite.
+
+Opponents are simulated. Chests are immediately available in this build. Timed unlocks, opponent validation, full season settlement and promotion still need work. The first run hit a missing chest before the fix. Repeat on a fresh public profile to verify uninterrupted training.
+
 Render df79c03 uses the part upgrade tables. On SpiralQA371, QA 10002 restored a save, reached level two, upgraded Behemoth, installed public RC2 over RC1, created a recovery code and resumed at Championship registration. Use the [walkthrough](README.md#move-a-public-save).
 
 ### 2.1 baseline

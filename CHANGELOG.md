@@ -1,5 +1,11 @@
 # Restoration change log
 
+## Championship server updates - 20 December 2026
+
+- Send the competition gold cap and daily progress to the public client.
+- Save Championship results, spend tickets and grant a claimable chest on a win when space is available. Ignore repeated claims.
+- Include equipped parts in the player's display data for the standings screen. See [emulator evidence](WORKLOG.md).
+
 ## Mobile 2.2.0 RC2 - 20 December 2026
 
 - Guard against two simultaneous training prompts and clear the reserved owner suggestion on public login.
