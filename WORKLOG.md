@@ -8,7 +8,7 @@ Add a dated entry for each work session and update it as changes are tested, dep
 | --- | --- | --- |
 | 2.1 | Starter accounts, owner isolation, training and earning XP | Deployed. Public phone walkthrough pending |
 | 2.2 | Account recovery, device changes, registration, onboarding, levels 1–40 | In progress |
-| 2.3 | Adventure chapters, bosses, difficulty, Survival and end rewards | Partial |
+| 2.3 | Adventure chapters, bosses, difficulty, Survival and end rewards | RC5 QA. Forestia cleared, Siderium in progress |
 | 2.4 | Economy, upgrades, boxes, shop, daily and progression rewards | Partial |
 | 2.5 | Championship, leagues, events and remaining modes | Partial |
 | 2.6 | Multiplayer synchronization, matchmaking, friends, chat and clubs | Partial |
@@ -55,3 +55,8 @@ Add a dated entry for each work session and update it as changes are tested, dep
 - RC3 reached the boss after relaunch with the same HP. Venus defeated all three tops and prompted for a revive. No diamonds spent. Neon still had the original boss checkpoint at 749/2773/4560. Testing RC4 with a minimum one level above the boss to compensate for prior damage.
 - RC4 (174) installed on emulator user 10 only. The app correctly retained the defeat prompt, so the QA account declined revival and used one key for a fresh run. Starting power 8505/6946/6860 with HP 4530/5959/6674. Won the elite battle 1-0. Reconnect label stuck past 873/18 after a long idle session. Restart recovered the same map, rewards and HP. At 8860 power with an Adventure bonus, Behemoth defeated Venus 1-0. Forestia cleared 8/24, two wins. Chapter 2 opened in the chapter list. No premium currency or owner account changes.
 - RC4 signature, alignment, layout loader and all 18 automated tests passed. Restart verified Chapter 2 unlocked with 63,980 gold and two keys. One key started Siderium Normal with full HP 6633/8724/9773, power 19047/15595/15476 before Umbra. Defeated Punk 1-0 and returned directly to the map. Neon revision 139 had node 20005 cleared, one key and 64,280 gold. Owner and live server unchanged.
+
+### 21 December 2026 - RC5 closeout
+- The reconnect display kept counting past its limit. Added a one-time expiry at 18 seconds and reused the game retry dialog. The simulated socket check covered stalled and already dismissed panels. All 18 Node tests passed with local PostgreSQL. Server syntax and the Adventure loader check passed.
+- Built and verified public 176 and private 177, including v2 signing and 16 KB alignment. Installed only public RC5 over RC4. Confirmed the two archives differ only in manifest, project script and classes6.dex. The private checksum remains beside the private APK.
+- Temporarily disabled emulator networking, observed the retry dialog, restored Wi-Fi and mobile data and tapped OK. Siderium recovered at 40001 with seven saved nodes, one key and 64,480 gold. No server deployment, migration, player reset or phone update. Next check the Chapter 2 boss and persistent Chapter 3 unlock.

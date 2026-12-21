@@ -1,5 +1,9 @@
 # PostgreSQL player saves
 
+## RC5 compatibility - 21 December 2026
+
+The 2.3.0 candidates use the existing Neon schema. No database migration or save reset is needed. Public Adventure scaling is calculated on the device. Current HP can reflect temporary levels. Preserve the run, node choices and HP during restores. A reconnect timeout by itself does not justify a database rollback.
+
 ## Live accounts - 20 December 2026
 
 Render uses Neon. The 2.1.0 public client generates a local key and sends it over HTTPS at login. Its digest binds an account on first use. Do not log headers, share the private owner APK, clear application data or assume a nickname can restore access. See [public transfer instructions](README.md#move-a-public-save). Render f91213b stores a digest of the active recovery code. Redemption changes the device binding, removes the digest and advances the login version. Preserve the latest deviceHash and loginVersion and discard recoveryHash during manual rollback. Restoring stale authentication fields can reauthorize a revoked phone.

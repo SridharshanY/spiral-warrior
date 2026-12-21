@@ -1,5 +1,12 @@
 # Restoration change log
 
+## Android 2.3.0 RC5 - 21 December 2026
+
+- Restored missing Adventure branches, rejected disconnected layouts and removed a stale login listener.
+- Added temporary public campaign levels based on the chapter boss. The starter lineup cleared Forestia Normal in RC4.
+- Added an 18-second reconnect timeout with a retry or return-to-login prompt. RC5 recovered a Siderium save after a network outage.
+- Built public 176 and private owner 177. See the [public manifest](releases/mobile-2.3.0-rc5.json). Stable 2.2.0 stays available while campaign and emulator testing continues.
+
 ## Android 2.2.0 - 20 December 2026
 
 - Built public 166 and private owner 167 from the RC3 gameplay baseline.

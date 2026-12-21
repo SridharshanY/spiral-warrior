@@ -48,3 +48,39 @@ client._reconnectMgr.reconnect();
 assert.equal(retries,1);
 """
 subprocess.run(["node"], input=script.encode(), check=True)
+
+# Run the client's actual countdown and retry dialog code with a stalled socket.
+start = source.index("t.prototype.refreshCountLabel = function() {")
+label = source[start:source.index("t.prototype.onDestroy", start)]
+start = source.index("t.expireReconnectPanel = function() {")
+prompt = source[start:source.index("t.replaceTagInSkillDesc", start)]
+test = """
+const assert = require("node:assert/strict");
+function t() {this._count=0;this.node={valid:true};this.reconnectCountLabel={};}
+const cc={isValid:n=>n.valid},r={x3:{RECONNECT_TIME:6}},s={default:{}};
+const o={ui:t},h={default:{instance:{getSceneMgr:()=>({isLoginScene:()=>false})}}};
+const I={x3:{LayerType:{TickLoadingPanel:1}}},P={default:{}},Te=()=> "retry";
+let resets=0,closes=0,retries=0,dialogs=0,returns=0,remove=0,again,cancel;
+const mgr={reset(){resets++},isReconnecting:()=>!resets,reconnect(){retries++}};
+const f={default:{instance:{client:{getReconnectMgr:()=>mgr,closeSocket(){closes++},resetSocket(){}}}}};
+t.getText=()=>({format:(i,n)=>i+"/"+n});
+t.removeLoadingPanel=()=>remove++;
+t.returnToLoginScene=()=>returns++;
+t.createHintUI_SureCancel=(msg,yes,_,no)=>{dialogs++;again=yes;cancel=no};
+""" + label + prompt + """
+const panel=new t();
+for(let i=0;i<18;i++)panel.refreshCountLabel();
+assert.equal(panel.reconnectCountLabel.string,"17/18");
+assert.equal(dialogs,0);
+const done=new t();
+done.node.valid=false;
+done._count=18;
+done.refreshCountLabel();
+assert.equal(closes,0);
+for(let i=0;i<900;i++)panel.refreshCountLabel();
+assert.deepEqual([closes,dialogs,remove],[1,1,1]);
+again(); assert.equal(retries,1);
+cancel(); assert.equal(returns,1);
+console.log("Reconnect timeout, dismissal and recovery passed");
+"""
+subprocess.run(["node"],input=test.encode(),check=True)

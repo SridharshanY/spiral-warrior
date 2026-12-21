@@ -2,6 +2,17 @@
 
 Use the [restoration workflow](RESTORATION.md) for current goals, verification steps and release criteria. The earlier roadmap below is historical.
 
+## Android builds - 21 December 2026
+
+The stable public APK remains 2.2.0. [Public 2.3.0 RC5](releases/mobile-2.3.0-rc5.json) is the current emulator candidate (176). The private owner candidate (177) stays outside the project. Keep each edition on its own device.
+
+### Adventure and reconnect walkthrough
+
+1. Finish First Class, then spend one key to enter Forestia. In public RC5, each equipped part temporarily uses at least the chapter boss level plus one. Stronger parts keep their level. Upgrades outside Adventure still use pieces and gold.
+2. After a win, tap Back, collect the reward and make any required choice. Check that the enemy is cleared and the same route remains visible. Repair damaged tops before the boss.
+3. Defeat Venus and finish the story. Confirm Siderium unlocks. After reopening the game, enter Adventure to resume your active run.
+4. If the connection stalls, the reconnect panel should offer recovery after 18 seconds. Restore connectivity and tap OK to retry. Cancel returns to login. An interrupted battle may restart from team selection.
+
 ## Android 2.2.0 builds
 
 The [work log](WORKLOG.md) tracks every release target and test session. The public recovery build is `$HOME/Spiral Warrior Builds/Public/spiral_warrior_public_2.2.0.apk`. Check its [release manifest](releases/mobile-2.2.0.json) before installing. Use it only on a public account device. It shares the owner app package name. Install only the matching edition over an existing save. Both are ARM64 builds with v2 signatures requiring Android 7 or newer.
@@ -19,7 +30,7 @@ The server transfer passed a live QA check. The public restore and code creation
 
 ## Android 2.1.0 public preview
 
-The previous public build is [spiral_warrior_public_2.1.0.apk](spiral_warrior_public_2.1.0.apk) from the local workspace. Its [release manifest](releases/mobile-2.1.0.json) records the SHA-256 digest. The private owner update contains a sign-in credential. Keep that file and the owner key private. Older clients cannot sign in to the live server.
+The previous public build is stored under `$HOME/Spiral Warrior Builds/Archive`. Its [release manifest](releases/mobile-2.1.0.json) records the SHA-256 digest. The private owner update contains a sign-in credential. Keep that file and the owner key private. Older clients cannot sign in to the live server.
 
 ### First game
 
@@ -97,11 +108,13 @@ Run from the project root with the existing base APK, local signing files, JDK, 
 Remove-Item Env:SW_OWNER, Env:SW_AUDIO_QA -ErrorAction SilentlyContinue
 npm.cmd run check
 npm.cmd test
+python tools/check_adventure_layout.py
+python tools/check_reconnect.py
 python tools/mobile_v2.py
-Get-FileHash "$HOME/Spiral Warrior Builds/QA/spiral_warrior_public_2.3.0_rc4.apk" -Algorithm SHA256
+Get-FileHash "$HOME/Spiral Warrior Builds/QA/spiral_warrior_public_2.3.0_rc5.apk" -Algorithm SHA256
 ```
 
-The current builder produces 2.3.0 RC4 for QA. Keep the public 2.2.0 release separate until the Chapter 1 playthrough passes.
+The current builder produces 2.3.0 RC5 for QA. Keep 2.2.0 available during Chapter 2 and stability testing.
 
 Set TEST_POSTGRES_URL to a disposable local PostgreSQL instance for the integration test. Keep production credentials out of tests. Local JSON mode is for isolated development only.
 

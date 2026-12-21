@@ -4,7 +4,20 @@ Follow the [running work log](WORKLOG.md) for session updates, version targets a
 
 Target the global Android client 1.1.0.96, version code 153. The release goal is a repeatable installation, a complete playable progression path, durable accounts and verified multiplayer for supported builds. This document tracks work through release. No release date or completion percentage has been established.
 
-## Current position - 20 December 2026
+## Current position - 21 December 2026
+
+Public RC5 (176) runs on SpiralQA371 user 10. Private RC5 (177) was built and signed. The phone remains on owner 2.2.0. Render runs 1905dec with Neon. No migration is required.
+
+| Check | Evidence |
+| --- | --- |
+| Starter and Chapter 1 | Training, first upgrade, Championship reward, Forestia elite and boss cleared across QA builds |
+| Chapter 2 | Siderium unlocked after restart. RC5 recovered the active encounter after a forced network outage. |
+| Reconnect | The old 873/18 stall led to a timeout fix. The UI now prompts after 18 seconds. Retry worked after networking returned. |
+| Next session | Resume Siderium at node 40001, compare the boss with the level 9 minimum and verify Chapter 3 unlock. Check timed chests and repeat long sessions. |
+
+The Android 17 emulator can still abort in the ARM translation library. RC5 has no physical-phone validation yet. Chapters 3 through 10 and higher difficulties have formula tests only.
+
+## Earlier milestones - 20 December 2026
 
 ### Championship testing
 
@@ -264,4 +277,4 @@ Only the public campaign applies temporary minimum part levels to the chosen tea
 
 RC3 passed the normal and elite fights but lost at Venus with a damaged lineup. RC4 supersedes the midpoint rule. Its temporary floor is the chapter boss part level plus one (Normal Forestia 5, Chapter 2 level 9). Only the battle and map lineup use this PvE level. No permanent upgrades, currencies or account levels are granted.
 
-RC4 cleared Forestia Normal on the emulator with the starter team, including a 1-0 win over Venus. Chapter 2 remained unlocked on restart and the first Siderium win returned to the correct map. Compare the Chapter 2 boss with the opening power gap before final release. Chapters 3–10 and harder difficulties have formula coverage only. The Android 17 translation crash remains open. The long-idle reconnect panel counted seconds past 18 without recovery. Investigate a timeout and return-to-login action.
+RC4 cleared Forestia Normal on the emulator with the starter team, including a 1-0 win over Venus. Chapter 2 remained unlocked on restart and the first Siderium win returned to the correct map. Compare the Chapter 2 boss with the opening power gap before final release. Chapters 3â€“10 and harder difficulties have formula coverage only. The Android 17 translation crash remains open. The long-idle reconnect panel counted seconds past 18 without recovery. Investigate a timeout and return-to-login action.

@@ -31,4 +31,25 @@ e.prototype.onSocketClose""")
 this.socket = void 0;
 closingSocket.close();
 this._connectTimeOutScheduler.stop();""")
+    # A socket can open without a login reply. The connect timer has already
+    # stopped at that point, so bound the entire wait shown on screen.
+    label = "this.reconnectCountLabel.string = o.ui.getText(s.default.TXT_LOADINGPANEL_RECONNECT).format(this._count++, 3 * r.x3.RECONNECT_TIME);"
+    replace_once(label, """var limit = 3 * r.x3.RECONNECT_TIME;
+if (this._count >= limit) {
+if (!this._expired && cc.isValid(this.node, !0)) {
+this._expired = !0;
+o.ui.expireReconnectPanel();
+}
+return;
+}
+""" + label)
+    prompt = "t.loginReTip = function() {"
+    replace_once(prompt, """t.expireReconnectPanel = function() {
+var client = f.default.instance.client;
+client.getReconnectMgr().reset();
+client.closeSocket();
+client.resetSocket();
+t.loginReTip();
+};
+""" + prompt)
     return source

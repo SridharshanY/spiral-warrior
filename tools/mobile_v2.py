@@ -14,11 +14,11 @@ from check_android_pages import check
 BUILDS = Path.home() / "Spiral Warrior Builds"
 SOURCE = BUILDS / "Bases/spiral_warrior_16k_mobile.apk"
 OWNER = os.environ.get("SW_OWNER") == "1"
-OUTPUT = (Path.home() / ".spiral-warrior/owner-2.3.0-rc4.apk" if OWNER else
-          BUILDS / "QA/spiral_warrior_public_2.3.0_rc4.apk")
+OUTPUT = (Path.home() / ".spiral-warrior/owner-2.3.0-rc5.apk" if OWNER else
+          BUILDS / "QA/spiral_warrior_public_2.3.0_rc5.apk")
 BASE_SHA256 = "35bce0d92fedfdb5d8806fd1a88790a4564fc91b555507aebb72ab110774aa8d"
-NAME = "2.3.0-owner-rc4" if OWNER else "2.3.0-rc4"
-CODE = 175 if OWNER else 174
+NAME = "2.3.0-owner-rc5" if OWNER else "2.3.0-rc5"
+CODE = 177 if OWNER else 176
 ENDPOINT = "https://spiral-warrior.onrender.com"
 if os.environ.get("SW_AUDIO_QA") == "1":
     if OWNER:
