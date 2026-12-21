@@ -255,3 +255,13 @@ Next play through First Class and Chapter 1, checking map position after each ba
 RC1 recovered First Class on update, returned to the correct map after a victory and saved both repairs. Route tests cover an intact Chapter 1 layout, a missing branch and a disconnected boss. The builder now checks that the start can reach every cached node before applying events. A damaged cache triggers regeneration from the server seed. These checks do not establish the cause of the reported chapter list return. RC2 also unregisters the login callback on scene destruction. Android 17 emulator translation failures remain open.
 
 Public RC2 cleared First Class (three wins), entered Forestia, recovered the pending opponent after a crash and returned directly to the map after a 1-0 win. A full app restart kept the cleared node and four keys. The reported forced replay did not reproduce in this emulator check. Next verify a Forestia elite battle with reward selection and the chapter boss. The personal phone remains on 2.2.0. See [RC2 checksums](releases/mobile-2.3.0-rc2.json).
+
+### Public Adventure balance - [2.3.0 RC3](releases/mobile-2.3.0-rc3.json)
+
+Only the public campaign applies temporary minimum part levels to the chosen team. Each minimum is the rounded-down midpoint of the elite and boss levels for that chapter and difficulty. Stronger parts keep their levels. Normal chapters 1 and 2 use 3 and 7. Training, special maps, permanent inventory, PvP and the owner build are unchanged. Existing saves retain current HP. Starting a new run uses boosted max HP. All 30 chapter and difficulty rows passed the formula tests. Live gameplay verification is separate.
+
+### Public Adventure balance - [2.3.0 RC4](releases/mobile-2.3.0-rc4.json)
+
+RC3 passed the normal and elite fights but lost at Venus with a damaged lineup. RC4 supersedes the midpoint rule. Its temporary floor is the chapter boss part level plus one (Normal Forestia 5, Chapter 2 level 9). Only the battle and map lineup use this PvE level. No permanent upgrades, currencies or account levels are granted.
+
+RC4 cleared Forestia Normal on the emulator with the starter team, including a 1-0 win over Venus. Chapter 2 remained unlocked on restart and the first Siderium win returned to the correct map. Compare the Chapter 2 boss with the opening power gap before final release. Chapters 3–10 and harder difficulties have formula coverage only. The Android 17 translation crash remains open. The long-idle reconnect panel counted seconds past 18 without recovery. Investigate a timeout and return-to-login action.

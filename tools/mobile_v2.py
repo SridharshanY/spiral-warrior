@@ -14,11 +14,11 @@ from check_android_pages import check
 BUILDS = Path.home() / "Spiral Warrior Builds"
 SOURCE = BUILDS / "Bases/spiral_warrior_16k_mobile.apk"
 OWNER = os.environ.get("SW_OWNER") == "1"
-OUTPUT = (Path.home() / ".spiral-warrior/owner-2.3.0-rc2.apk" if OWNER else
-          BUILDS / "QA/spiral_warrior_public_2.3.0_rc2.apk")
+OUTPUT = (Path.home() / ".spiral-warrior/owner-2.3.0-rc4.apk" if OWNER else
+          BUILDS / "QA/spiral_warrior_public_2.3.0_rc4.apk")
 BASE_SHA256 = "35bce0d92fedfdb5d8806fd1a88790a4564fc91b555507aebb72ab110774aa8d"
-NAME = "2.3.0-owner-rc2" if OWNER else "2.3.0-rc2"
-CODE = 171 if OWNER else 170
+NAME = "2.3.0-owner-rc4" if OWNER else "2.3.0-rc4"
+CODE = 175 if OWNER else 174
 ENDPOINT = "https://spiral-warrior.onrender.com"
 if os.environ.get("SW_AUDIO_QA") == "1":
     if OWNER:
@@ -149,6 +149,15 @@ def patch_adventure(js):
         "if (void 0 == o) {\nl.default.instance.JavaSvrSender.RogueLike_Giveup(this.chapterId);\nreturn !1;\n}":
             'if (void 0 == o) { console.warn("[Adventure] unknown node",n); continue; }',
     }
+    if not OWNER:
+        power = Path("tools/adventure_power.js").read_text(encoding="utf8")
+        part = "c.setLevelPart(+l, d.Level, d.CurSkin, f, u.SyncDataManager.getID());"
+        entry = "this._hpArray = this.getToyTopMaxHp();\nthis.currentGrid = this._startGrid;"
+        hp = "e.prototype.getToyTopMaxHp = function() {\nvar e = this.lineup;"
+        edits[part] = part.replace("d.Level", "Math.max(d.Level || 1, adventureFloor(this))")
+        edits[entry] = entry.replace("getToyTopMaxHp()", "getToyTopMaxHp(!0)")
+        edits[hp] = power + "\ne.prototype.getToyTopMaxHp = function(starting) {\n" + (
+            "var e = starting ? adventureStartingTeam(this,l.default.instance.player.mainLineup) : this.lineup;")
     for old, new in edits.items():
         if js.count(old) != 1:
             raise ValueError("Adventure patch mismatch: " + old)

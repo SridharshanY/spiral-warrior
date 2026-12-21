@@ -98,10 +98,10 @@ Remove-Item Env:SW_OWNER, Env:SW_AUDIO_QA -ErrorAction SilentlyContinue
 npm.cmd run check
 npm.cmd test
 python tools/mobile_v2.py
-Get-FileHash "$HOME/Spiral Warrior Builds/QA/spiral_warrior_public_2.3.0_rc2.apk" -Algorithm SHA256
+Get-FileHash "$HOME/Spiral Warrior Builds/QA/spiral_warrior_public_2.3.0_rc4.apk" -Algorithm SHA256
 ```
 
-The current builder produces 2.3.0 RC2 for QA. Keep the public 2.2.0 release separate until the Chapter 1 playthrough passes.
+The current builder produces 2.3.0 RC4 for QA. Keep the public 2.2.0 release separate until the Chapter 1 playthrough passes.
 
 Set TEST_POSTGRES_URL to a disposable local PostgreSQL instance for the integration test. Keep production credentials out of tests. Local JSON mode is for isolated development only.
 
