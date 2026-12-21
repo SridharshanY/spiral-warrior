@@ -20,7 +20,13 @@ const saved={ChapterId:1,ChapterLevel:1,RandomSeed:116755029,Version:282966356,
 const u={SyncDataManager:{getID:()=>10001,getRogueLikeInfo:()=>({RogueLikeMap:saved}),hasRoguelikeChapterOver:()=>false}};
 const c={default:{instance:{rogueLikeManager:{getItem:()=>null}}}},r={RogueLikeEvent:{create:()=>({})}};
 const b={createId:(x,y)=>x+10000*y,create:(x,y,pathType)=>({x,y,id:x+y*10000,pathType,nextList:[],fromList:[]}),
- createMap(){const m=new Dict();for(const g of [b.create(3,0,4),b.create(2,2,1),b.create(3,8,5)])m.add(g.id,g);return m}};
+ createMap(){
+   const m=new Dict(),start=b.create(3,0,4),mid=b.create(2,2,0),boss=b.create(3,8,5);
+   for(const g of [start,mid,boss])m.add(g.id,g);
+   start.nextList.push(mid);mid.fromList.push(start);
+   mid.nextList.push(boss);boss.fromList.push(mid);
+   return m;
+ }};
 function e(){this.status={Location:20001,ToyTops:[{HP:20930}]};this.setStartGrid=()=>{}}
 Object.defineProperty(e.prototype,"map",{get(){return this._map}});
 """ + loader + """
@@ -33,6 +39,7 @@ for(const phase of ["missing","restart","corrupt"]) {
  assert(mgr.loadMap());assert.equal(mgr.currentGrid.id,20001);
  assert.equal(mgr.currentGrid.event.EventId,100141);
  assert.equal(mgr.currentGrid.fromList[0].id,20002);
+ assert.equal(mgr.map.at(3).nextList[0].nextList[0].id,80003);
  assert.equal(saved.Nodes[20001].Status,3);assert.deepEqual(mgr._hpArray,[20930]);
 }
 console.log("Forestia branch recovery passed");

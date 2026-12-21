@@ -13,6 +13,20 @@ function rememberAdventure(mgr, seed, map) {
   try { cc.sys.localStorage.setItem(adventureLayoutKey(mgr), JSON.stringify(snapshot)); }
   catch (err) { console.warn("[Adventure] layout storage unavailable"); }
 }
+function connectedAdventure(map, count) {
+  var grids = map.values(), starts = grids.filter(function(g){return g.pathType===i.Start;});
+  if (grids.length !== count || starts.length !== 1) return false;
+  var seen = Object.create(null), pending = starts, reached = 0, bosses = 0;
+  while (pending.length) {
+    var g = pending.pop();
+    if (seen[g.id]) continue;
+    seen[g.id] = true;
+    reached++;
+    if (g.pathType === i.Boss) bosses++;
+    g.nextList.forEach(function(child){pending.push(child);});
+  }
+  return bosses === 1 && reached === count;
+}
 function resumeAdventure(mgr, saved) {
   var seed = saved.RandomSeed, map, key = adventureLayoutKey(mgr);
   if (mgr.chapterId <= 0) return b.createMap(seed);
@@ -25,10 +39,6 @@ function resumeAdventure(mgr, saved) {
         var g = b.create(row[0],row[1],row[2]);
         g.eventType = row[3];
         g.MainRange = row[4];
-        if (row[5] && !saved.Nodes[g.id]) {
-          var events = c.default.instance.rogueLikeManager, data = events.getItem(row[5]);
-          if (data) events.setEvent(g,data);
-        }
         map.add(g.id,g);
       });
       cache.rows.forEach(function(row) {
@@ -39,8 +49,15 @@ function resumeAdventure(mgr, saved) {
           g.nextList.push(child);
         });
       });
-      if (!map.values().some(function(g){return g.pathType===i.Start;}) ||
-          !map.values().some(function(g){return g.pathType===i.Boss;})) map = null;
+      // setEvent changes the pool of available encounters. Validate the route first.
+      if (!connectedAdventure(map, cache.rows.length)) map = null;
+      else cache.rows.forEach(function(row) {
+        var g = map.at(b.createId(row[0],row[1]));
+        if (row[5] && !saved.Nodes[g.id]) {
+          var events = c.default.instance.rogueLikeManager, data = events.getItem(row[5]);
+          if (data) events.setEvent(g,data);
+        }
+      });
     }
   } catch (err) { map = null; }
   if (!map) map = b.createMap(seed);

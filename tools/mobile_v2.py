@@ -14,11 +14,11 @@ from check_android_pages import check
 BUILDS = Path.home() / "Spiral Warrior Builds"
 SOURCE = BUILDS / "Bases/spiral_warrior_16k_mobile.apk"
 OWNER = os.environ.get("SW_OWNER") == "1"
-OUTPUT = (Path.home() / ".spiral-warrior/owner-2.2.0.apk" if OWNER else
-          BUILDS / "Public/spiral_warrior_public_2.2.0.apk")
+OUTPUT = (Path.home() / ".spiral-warrior/owner-2.3.0-rc2.apk" if OWNER else
+          BUILDS / "QA/spiral_warrior_public_2.3.0_rc2.apk")
 BASE_SHA256 = "35bce0d92fedfdb5d8806fd1a88790a4564fc91b555507aebb72ab110774aa8d"
-NAME = "2.2.0-owner" if OWNER else "2.2.0"
-CODE = 167 if OWNER else 166
+NAME = "2.3.0-owner-rc2" if OWNER else "2.3.0-rc2"
+CODE = 171 if OWNER else 170
 ENDPOINT = "https://spiral-warrior.onrender.com"
 if os.environ.get("SW_AUDIO_QA") == "1":
     if OWNER:
@@ -30,6 +30,15 @@ if os.environ.get("SW_AUDIO_QA") == "1":
 
 
 def patch_login(js):
+    # The director persists after the login scene. Remove the same callback
+    # on teardown so later table loads cannot access destroyed UI nodes.
+    event = "h.GameEvent.GameTableDataLoadFullCompleted"
+    subscribe = f"cc.director.on({event}, this.checkShowLoginBtn.bind(this), this);"
+    cleanup = "u.x3.emitter.off(h.UpdateUIEvent.RequestServerEnd, void 0, this);"
+    if js.count(subscribe) != 1 or js.count(cleanup) != 1:
+        raise ValueError("Login scene listener changed")
+    js = js.replace(subscribe, f"cc.director.on({event}, this.checkShowLoginBtn, this);")
+    js = js.replace(cleanup, f"cc.director.off({event}, this.checkShowLoginBtn, this);\n" + cleanup)
     # Keep the first two local training divisions. For higher divisions use
     # the game's ChampLoad protocol instead of the retired ranking service.
     legacy = "e.prototype.oldVersion = function(e) {\nreturn !0;\n};"

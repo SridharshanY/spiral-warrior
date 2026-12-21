@@ -249,3 +249,9 @@ Shogun 2.2.0 (167) installed over owner 2.1.0 and launched on the phone. Public 
 Public 166 on SpiralQA371 user 10 passed starter setup, first victory, Behemoth upgrade, registration, interrupted match retry and the first chest claim. After a translation crash the guide advanced to Adventure. Manual re-entry against the same opponent restarted the match without spending a second ticket. Round progress did not resume. Neon saved level 3, 35 XP, 40,080 gold and ten parts. The original First Class map reopened.
 
 Next play through First Class and Chapter 1, checking map position after each battle and restart. The Android 17 translation crash, uninterrupted tutorial path and live timed chest remain open.
+
+### 21 December 2026 - 2.3.0 RC2 testing
+
+RC1 recovered First Class on update, returned to the correct map after a victory and saved both repairs. Route tests cover an intact Chapter 1 layout, a missing branch and a disconnected boss. The builder now checks that the start can reach every cached node before applying events. A damaged cache triggers regeneration from the server seed. These checks do not establish the cause of the reported chapter list return. RC2 also unregisters the login callback on scene destruction. Android 17 emulator translation failures remain open.
+
+Public RC2 cleared First Class (three wins), entered Forestia, recovered the pending opponent after a crash and returned directly to the map after a 1-0 win. A full app restart kept the cleared node and four keys. The reported forced replay did not reproduce in this emulator check. Next verify a Forestia elite battle with reward selection and the chapter boss. The personal phone remains on 2.2.0. See [RC2 checksums](releases/mobile-2.3.0-rc2.json).
