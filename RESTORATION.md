@@ -6,7 +6,7 @@ Target the global Android client 1.1.0.96, version code 153. The release goal is
 
 ## Current position - 21 December 2026
 
-Public RC5 (176) runs on SpiralQA371 user 10. Private RC5 (177) was built and signed. The phone remains on owner 2.2.0. Render runs 1905dec with Neon. No migration is required.
+Public RC5 (176) runs on SpiralQA371 user 10. Private RC5 (177) was installed over owner 2.2.0 on the phone and reached the login screen. Render runs 1905dec with Neon. No migration is required.
 
 | Check | Evidence |
 | --- | --- |
@@ -15,7 +15,7 @@ Public RC5 (176) runs on SpiralQA371 user 10. Private RC5 (177) was built and si
 | Reconnect | The old 873/18 stall led to a timeout fix. The UI now prompts after 18 seconds. Retry worked after networking returned. |
 | Next session | Resume Siderium at node 40001, compare the boss with the level 9 minimum and verify Chapter 3 unlock. Check timed chests and repeat long sessions. |
 
-The Android 17 emulator can still abort in the ARM translation library. RC5 has no physical-phone validation yet. Chapters 3 through 10 and higher difficulties have formula tests only.
+The Android 17 emulator can still abort in the ARM translation library. Owner RC5 gameplay on the phone remains unverified. Chapters 3 through 10 and higher difficulties have formula tests only.
 
 ## Earlier milestones - 20 December 2026
 
@@ -267,7 +267,7 @@ Next play through First Class and Chapter 1, checking map position after each ba
 
 RC1 recovered First Class on update, returned to the correct map after a victory and saved both repairs. Route tests cover an intact Chapter 1 layout, a missing branch and a disconnected boss. The builder now checks that the start can reach every cached node before applying events. A damaged cache triggers regeneration from the server seed. These checks do not establish the cause of the reported chapter list return. RC2 also unregisters the login callback on scene destruction. Android 17 emulator translation failures remain open.
 
-Public RC2 cleared First Class (three wins), entered Forestia, recovered the pending opponent after a crash and returned directly to the map after a 1-0 win. A full app restart kept the cleared node and four keys. The reported forced replay did not reproduce in this emulator check. Next verify a Forestia elite battle with reward selection and the chapter boss. The personal phone remains on 2.2.0. See [RC2 checksums](releases/mobile-2.3.0-rc2.json).
+Public RC2 cleared First Class (three wins), entered Forestia, recovered the pending opponent after a crash and returned directly to the map after a 1-0 win. A full app restart kept the cleared node and four keys. The reported forced replay did not reproduce in this emulator check. Next verify a Forestia elite battle with reward selection and the chapter boss. At the time of the RC2 test, the phone ran owner 2.2.0. See [RC2 checksums](releases/mobile-2.3.0-rc2.json).
 
 ### Public Adventure balance - [2.3.0 RC3](releases/mobile-2.3.0-rc3.json)
 
