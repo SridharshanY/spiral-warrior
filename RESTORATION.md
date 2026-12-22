@@ -6,7 +6,7 @@ Target the global Android client 1.1.0.96, version code 153. The release goal is
 
 ## Current position - 22 December 2026
 
-Public RC7 (180) runs on SpiralQA371 user 10. Private RC5 (177) was installed over owner 2.2.0 on the phone and reached the login screen. Render runs 06969fa with Neon. No migration is required.
+Public RC7 (180) runs on SpiralQA371 user 10. Private RC5 (177) was installed over owner 2.2.0 on the phone and reached the login screen. Render runs 74ef9bb with Neon. No migration is required.
 
 | Check | Evidence |
 | --- | --- |
@@ -15,7 +15,7 @@ Public RC7 (180) runs on SpiralQA371 user 10. Private RC5 (177) was installed ov
 | Chapter 3 | Public RC7 at GP 25, all resource options off. Defeated two elites and Hanzo. Neon recorded Normal 3 and four keys remaining. |
 | Reconnect | The old 873/18 stall led to a timeout fix. The UI now prompts after 18 seconds. Retry worked after networking returned. |
 | Public resources | Settings > Gameplay controls currency, energy and owned part fragments independently. Keep all off for normal progression checks. |
-| RC8 economy | Shop checkout, wrapped gifts and starter lottery covered by 24 passing tests. RC7 remains the client. Verify purchase and claim screens on public QA. |
+| RC8 economy | Shop checkout, wrapped gifts and starter lottery covered by 24 passing tests. RC7 remains the client. Public QA verified all three free gifts and sold-out markers after reopening. Paid currency purchases and lottery still need UI checks. |
 | Next session | Continue economy work on merchant refresh, achievements and equipment. Story paused at GP 25. Investigate Android 17 translation crashes and verify the post-boss dialogue and result screen on a second run. Check timed chests and repeat long sessions. |
 
 The Android 17 emulator can still abort in the ARM translation library. Owner RC5 gameplay on the phone remains unverified. Chapters 4 through 10 and higher difficulties have formula tests only.
