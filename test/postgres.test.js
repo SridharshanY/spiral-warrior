@@ -91,6 +91,14 @@ test("PostgreSQL migration, concurrent saves and Adventure restart", {skip:!url,
       ws.onclose=()=>reject(Error("Disconnected"));
       ws.onmessage=e=>{
         const b=Buffer.from(e.data), id=b.readUInt16BE(4);
+        if(id===Logic.ERequestTypes.ESC_LightRank){
+          resolve(Logic.SC_LightRank.decode(b.subarray(6)).rank);
+          return;
+        }
+        if(id===Logic.ERequestTypes.ESC_InformationOpr && type==="InformationOpr"){
+          resolve(Logic.SC_InformationOpr.decode(b.subarray(6)).ItemID);
+          return;
+        }
         if(id===Logic.ERequestTypes.ESC_QueryDisPlayInfo){
           resolve(Logic.SC_QueryDisPlayInfo.decode(b.subarray(6)).DisplayInfos);
           return;
@@ -371,5 +379,40 @@ test("PostgreSQL migration, concurrent saves and Adventure restart", {skip:!url,
   await request("ItemOpr",{...locked,itemOpr:4});
   await request("ItemOpr",{itemOpr:4,itemKey:1228025907,param1:3});
   assert.deepEqual(await store.load(10002),started);
+  const options = value => request("InformationOpr",value === undefined ?
+    {OprType:90} : {OprType:91,iParam:value});
+  assert.equal(await options(),100);
+  assert.equal(await options(8),100);
+  const before=started.state;
+  const piece=s=>new Map(s.topParts).get(2001);
+  for(let bits=0;bits<8;bits++){
+    assert.equal(await options(bits),100+bits);
+    assert.equal(player.BaseInfo.Gold,bits&1 ? 99999999 : before.gold);
+    assert.equal(player.BaseInfo.Diamond,bits&1 ? 9999999 : before.diamond);
+    assert.equal(player.RogueLikeItem.KeyNum,bits&2 ? 999 : before.rogueKeyNum);
+    assert.equal(player.BaseInfo.Mobility,bits&2 ? 999 : before.mobility);
+    assert.equal(player.BaseInfo.TopPartList.find(x=>x.idx===2001).val.Piece,
+      bits&4 ? 99999 : piece(before).Piece);
+  }
+  const disconnected=once(ws,"close");
+  ws.close();
+  await disconnected;
+  ws=new WebSocket("ws://127.0.0.1:20019/");
+  ws.binaryType="arraybuffer";
+  await once(ws,"open");
+  await request("LoginNode",{logicToken:await auth("b")});
+  assert.equal(await options(),107);
+  assert.equal(await request("LightRank",{rankType:1,isGlobal:1}),0);
+  await request("ItemOpr",upgrade);
+  const after=(await store.load(10002)).state;
+  assert.equal(piece(after).Level,piece(before).Level+1);
+  assert.equal(piece(after).Piece,piece(before).Piece);
+  assert.equal(after.gold,before.gold);
+  assert.equal(after.diamond,before.diamond);
+  assert.equal(after.rogueKeyNum,before.rogueKeyNum);
+  assert.equal(after.mobility,before.mobility);
+  assert.equal(await options(0),100);
+  assert.equal(player.BaseInfo.Gold,before.gold);
+  assert.equal(player.BaseInfo.TopPartList.find(x=>x.idx===2001).val.Piece,piece(before).Piece);
   assert.deepEqual(await store.load(10001),owner);
 });

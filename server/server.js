@@ -5,6 +5,7 @@
  * JSON saves for local play, PostgreSQL when DATABASE_URL is configured.
  */
 const progression = require("./progression");
+const resources = require("./resources");
 const championship = require("./championship");
 const http = require("http");
 const fs = require("fs");
@@ -770,6 +771,7 @@ function encodeCurrentPlayerData(removedBox) {
   progression.refill(playerState);
   syncWallet(playerState);
   const now = Math.floor(Date.now() / 1000);
+  const view = resources.display(playerState);
   return PlayerDbDataProto.PlayerDataProto.encode({
     BaseInfo: {
       SaveBoxList: [
@@ -779,16 +781,16 @@ function encodeCurrentPlayerData(removedBox) {
       Id: playerState.id,
       NickName: playerState.nickName,
       Level: playerState.level,
-      Diamond: playerState.diamond,
-      Gold: playerState.gold,
-      Mobility: playerState.mobility,
+      Diamond: view.diamond,
+      Gold: view.gold,
+      Mobility: view.mobility,
       Exp: playerState.exp,
       MainToytop: playerState.mainToytop,
-      TopPartList: Array.from(playerState.topParts.entries()).map(([idx, val]) => ({ idx, val })),
-      MidPartList: Array.from(playerState.midParts.entries()).map(([idx, val]) => ({ idx, val })),
-      BotPartList: Array.from(playerState.botParts.entries()).map(([idx, val]) => ({ idx, val })),
+      TopPartList: view.parts(playerState.topParts),
+      MidPartList: view.parts(playerState.midParts),
+      BotPartList: view.parts(playerState.botParts),
       ...progression.inventory(playerState),
-      Currency: Array.from(playerState.currency.entries()).map(([idx, val]) => ({ idx, val })),
+      Currency: view.currency,
       HeadIcon: playerState.profile?.HeadIcon,
       HeadFrame: playerState.profile?.HeadFrame,
       BubbleFrame: playerState.profile?.BubbleFrame,
@@ -813,7 +815,7 @@ function encodeCurrentPlayerData(removedBox) {
       ShopPageRefreshTimes: Array.from(playerState.shopPageRefreshTimes.entries()).map(([idx, val]) => ({ idx, val })),
     },
     RogueLikeItem: {
-      KeyNum: playerState.rogueKeyNum ?? 5,
+      KeyNum: view.keys,
       // Saves count from 2018-01-01 UTC. The client's getRealTime starts at UTC+8.
       ForgeTime: playerState.rogueForgeTime ? playerState.rogueForgeTime + 8 * 3600 : 0,
       DailyHasBuyTimes: playerState.rogueDailyBuyKeyTimes ?? 0,
@@ -1733,6 +1735,18 @@ function handleGamePacket(socket, packet) {
     return;
   }
 
+  const mask = resources.flags(playerState);
+  const freeMoney = mask & resources.CURRENCY;
+  const freeEnergy = mask & resources.ENERGY;
+  const freeParts = mask & resources.MATERIALS;
+  // Assisted accounts have no shared rank. Championship standings are local bots.
+  if (mask && protoId === Logic.ERequestTypes.ECS_LightRank) {
+    const {rankType} = Logic.CS_LightRank.decode(body);
+    sendGameMsg(socket, Logic.ERequestTypes.ESC_LightRank, Logic.SC_LightRank.encode({
+      code:Logic.E_LightSysCode.LightRankSuc, rank:0, rankType
+    }).finish());
+    return;
+  }
   if (protoId === Logic.ERequestTypes.ECS_ItemOpr) {
     const req = Logic.CS_ItemOpr.decode(body);
     console.log("[WS] ItemOpr:", JSON.stringify(req));
@@ -1759,8 +1773,8 @@ function handleGamePacket(socket, packet) {
       if (action.status === "speed") {
         const remaining = Math.min(delay,action.remaining);
         const cost = remaining<600 ? 0 : Math.ceil(remaining/1200);
-        if (playerState.diamond < cost) return ack(ret.E_ITEMRET_MONEY_NOT_ENOUGH);
-        playerState.diamond -= cost;
+        if (!freeMoney && playerState.diamond < cost) return ack(ret.E_ITEMRET_MONEY_NOT_ENOUGH);
+        if (!freeMoney) playerState.diamond -= cost;
       }
       const items = openCompetitionBox(req.itemKey);
       boxes.splice(at,1);
@@ -1799,21 +1813,21 @@ function handleGamePacket(socket, packet) {
       const cost = part && progression.partCost(req.itemKey,part.Level);
       const gold = cost?.item?.find(item=>item.id === 1227894833)?.num;
       if (!Number.isInteger(gold) || gold < 0 || !Number.isInteger(cost.piece) ||
-          cost.piece < 0 || (part.Piece || 0) < cost.piece) {
+          cost.piece < 0 || (!freeParts && (part.Piece || 0) < cost.piece)) {
         sendGameMsg(socket, Logic.ERequestTypes.ESC_ItemOpr, Logic.SC_ItemOpr.encode({
           itemOprRet: Logic.E_ItemOprRet.E_ITEMRET_COST_NOT_ENOUGH, itemKey: req.itemKey
         }).finish());
         return;
       }
-      if (playerState.gold < gold) {
+      if (!freeMoney && playerState.gold < gold) {
         sendGameMsg(socket, Logic.ERequestTypes.ESC_ItemOpr, Logic.SC_ItemOpr.encode({
           itemOprRet: Logic.E_ItemOprRet.E_ITEMRET_MONEY_NOT_ENOUGH, itemKey: req.itemKey
         }).finish());
         return;
       }
       part.Level += 1;
-      part.Piece = (part.Piece || 0) - cost.piece;
-      playerState.gold -= gold;
+      if (!freeParts) part.Piece = (part.Piece || 0) - cost.piece;
+      if (!freeMoney) playerState.gold -= gold;
       progression.progress(playerState,20,gold);
       for (const item of cost.item) if (item.num < 0) grantItem(item.id,-item.num);
       savePlayerState();
@@ -1827,6 +1841,17 @@ function handleGamePacket(socket, packet) {
 
   if (protoId === Logic.ERequestTypes.ECS_InformationOpr) {
     const req = Logic.CS_InformationOpr.decode(body);
+    // RC7 uses 90 to read and 91 to replace the three gameplay flags.
+    if (req.OprType === 90 || req.OprType === 91) {
+      if (req.OprType === 91 && Object.hasOwn(req,"iParam") && resources.setFlags(playerState,req.iParam)) {
+        savePlayerState();
+        sendGameMsg(socket, 1, encodeCurrentPlayerData());
+      }
+      sendGameMsg(socket, Logic.ERequestTypes.ESC_InformationOpr, Logic.SC_InformationOpr.encode({
+        OprType:req.OprType, code:1, ItemID:100 + resources.flags(playerState)
+      }).finish());
+      return;
+    }
     console.log("[WS] InformationOpr:", req.OprType, "iParam=", req.iParam, "str=", req.strParam);
     let dirty = false;
     if (req.OprType === 4 && req.strParam &&
@@ -2110,17 +2135,17 @@ function handleGamePacket(socket, packet) {
     const totalCost = Math.ceil((1 - discPct / 100) * unitBase) * num;
 
     if (req.costType === 0) {
-      if (playerState.diamond < totalCost) {
+      if (!freeMoney && playerState.diamond < totalCost) {
         sendGameMsg(socket, Logic.ERequestTypes.ESC_ShopOpr, Logic.SC_ShopOpr.encode({ shopOprRet: 3, param1: 0 }).finish());
         return;
       }
-      playerState.diamond -= totalCost;
+      if (!freeMoney) playerState.diamond -= totalCost;
     } else if (req.costType === 1) {
-      if (playerState.gold < totalCost) {
+      if (!freeMoney && playerState.gold < totalCost) {
         sendGameMsg(socket, Logic.ERequestTypes.ESC_ShopOpr, Logic.SC_ShopOpr.encode({ shopOprRet: 3, param1: 1 }).finish());
         return;
       }
-      playerState.gold -= totalCost;
+      if (!freeMoney) playerState.gold -= totalCost;
       progression.progress(playerState,20,totalCost);
     } else if (req.costType === 3 && item.Worth) {
       const wId = item.Worth.ID;
@@ -2183,11 +2208,11 @@ function handleGamePacket(socket, packet) {
     const totalCost = (pool.Cost?.Num || 1) * times;
 
     if (costId === 1227894833) {
-      if (playerState.gold < totalCost) {
+      if (!freeMoney && playerState.gold < totalCost) {
         sendGameMsg(socket, Logic.ERequestTypes.ESC_Lottery, Logic.SC_Lottery.encode({ code: 5 }).finish());
         return;
       }
-      playerState.gold -= totalCost;
+      if (!freeMoney) playerState.gold -= totalCost;
     } else {
       const have = playerState.defaultItems.get(costId) || playerState.currency.get(costId) || 0;
       if (have < totalCost) {
@@ -2299,7 +2324,7 @@ function handleGamePacket(socket, packet) {
     if (req.ChapterOpr === 3) {
       // ChapterBeginRace: consume 5 Mobility if available
       recoverEnergyAndKeys();
-      if ((playerState.mobility || 0) >= 5) {
+      if (!freeEnergy && (playerState.mobility || 0) >= 5) {
         playerState.mobility -= 5;
         savePlayerState();
         sendGameMsg(socket, 1, encodeCurrentPlayerData());
@@ -2571,7 +2596,7 @@ function handleGamePacket(socket, packet) {
       return;
     }
     const chMeta = rogueChapters.find((c) => c.ChapterId === chId && c.ChapterLevel === chLv);
-    const costKey = em.costKey ?? chMeta?.CostKeyNum ?? 1;
+    const costKey = freeEnergy ? 0 : em.costKey ?? chMeta?.CostKeyNum ?? 1;
     if ((playerState.rogueKeyNum || 0) < costKey) {
       sendGameMsg(socket, Logic.ERequestTypes.ESC_RogueLikeRet, Logic.SC_RogueLikeRet.encode({ code: 18, chapterId: chId }).finish());
       return;
@@ -2642,11 +2667,11 @@ function handleGamePacket(socket, packet) {
       // RL_MiscOpr_ExchangeKey
       const bought = playerState.rogueDailyBuyKeyTimes || 0;
       const cost = Math.pow(2, Math.floor(bought / 4)) * 50;
-      if (playerState.diamond < cost) {
+      if (!freeMoney && playerState.diamond < cost) {
         sendGameMsg(socket, Logic.ERequestTypes.ESC_RogueLikeRet, Logic.SC_RogueLikeRet.encode({ code: 52 }).finish());
         return;
       }
-      playerState.diamond -= cost;
+      if (!freeMoney) playerState.diamond -= cost;
       playerState.rogueKeyNum = (playerState.rogueKeyNum || 0) + 1;
       playerState.rogueDailyBuyKeyTimes = bought + 1;
       savePlayerState();
@@ -2692,11 +2717,11 @@ function handleGamePacket(socket, packet) {
       return;
     }
     if (opr === 7) {
-      if (playerState.diamond < 20) {
+      if (!freeMoney && playerState.diamond < 20) {
         sendGameMsg(socket, Logic.ERequestTypes.ESC_RogueLikeRet, Logic.SC_RogueLikeRet.encode({ code: 62, chapterId: req.chapterId }).finish());
         return;
       }
-      playerState.diamond -= 20;
+      if (!freeMoney) playerState.diamond -= 20;
       savePlayerState();
       sendGameMsg(socket, 1, encodeCurrentPlayerData());
       sendGameMsg(socket, Logic.ERequestTypes.ESC_RogueLikeRet, Logic.SC_RogueLikeRet.encode({ code: 63, chapterId: req.chapterId }).finish());
@@ -2951,7 +2976,7 @@ function handleGamePacket(socket, packet) {
     const cur = playerState.buildings.get(bId) || { Level: 1, BlessPart: 2001 };
     let ret = 1;
     if (req.opr === 2 || req.opr === 6) {
-      if (playerState.gold >= 1000) playerState.gold -= 1000;
+      if (!freeMoney && playerState.gold >= 1000) playerState.gold -= 1000;
       cur.Level = (cur.Level || 1) + 1;
       playerState.buildings.set(bId, cur);
       ret = req.opr === 6 ? 6 : 2;
