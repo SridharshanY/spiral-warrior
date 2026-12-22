@@ -1,5 +1,11 @@
 # Restoration change log
 
+## Android 2.3.0 RC6 - 22 December 2026
+
+- Capped Adventure repairs at maximum HP and applied the revival penalty separately to each top.
+- Corrected the server key countdown for the client clock. Existing refill schedules stay unchanged.
+- Verified Siderium Normal completion across a cold restart on public QA. Chapter 3 still requires GP 25.
+
 ## Android 2.3.0 RC5 - 21 December 2026
 
 - Restored missing Adventure branches, rejected disconnected layouts and removed a stale login listener.

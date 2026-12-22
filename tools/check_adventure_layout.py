@@ -45,3 +45,18 @@ for(const phase of ["missing","restart","corrupt"]) {
 console.log("Forestia branch recovery passed");
 """
 subprocess.run(["node"],input=test.encode(),check=True)
+
+start = source.index("e.prototype.dealHp = function(e, t, n) {")
+repair = source[start:source.index("e.prototype.isCompleteAll", start)]
+test = 'const assert=require("node:assert/strict"); function e(){}\n' + repair + """
+const team = new e();
+team.getToyTopMaxHp = () => [6633,8724,9773];
+team._hpArray = [0,5352,0];
+team.dealHp(.4, undefined, true);
+assert.deepEqual(team._hpArray,[1327,8724,1955]);
+team._hpArray = [0,100,0];
+team.dealHp(.4, undefined, true);
+assert.deepEqual(team._hpArray,[1327,3590,1955]);
+console.log("Adventure repair passed");
+"""
+subprocess.run(["node"],input=test.encode(),check=True)

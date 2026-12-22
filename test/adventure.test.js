@@ -223,9 +223,26 @@ test("Adventure survives battle, restart, reward choice and re-entry", {timeout:
   assert.equal(map.Version,secondVersion);
   assert.equal(keys,secondKeys);
   assert.equal(new Map(saved().rogueLevelProcess).get(1),1);
-  assert.equal(await request("RogueLikeMiscOpr",{
-    chapterId:2,RogueLikeVersion:secondVersion,MiscOpr:{OprType:2}
-  }),60);
+  // A Siderium victory must unlock the next chapter even with unexplored nodes.
+  const finalNode=node(100003,200066);
+  finalNode.Event.LocationExports=[220037];
+  const secondRun={chapterId:2,RogueLikeVersion:secondVersion};
+  assert.equal(await request("RogueLikeEnterNode",{...secondRun,EnterNode:{NewNode:finalNode}}),20);
+  const finishSecond=()=>request("RogueLikeTrigger",{...secondRun,TriggerNodeOnce:{
+    CurNode:finalNode,TriggerAllNode:0,NowToyTops:[{hp:800}]
+  }});
+  assert.equal(await finishSecond(),31);
+  assert.equal(map.Version,0);
+  assert.ok(result.Rewards.Items.ItemInfos.some(item=>item.ID===1194340665 && item.Num===2));
+  const completedSecond=saved();
+  assert.equal(new Map(completedSecond.rogueLevelProcess).get(1),2);
+  assert.equal(await finishSecond(),32);
+  assert.deepEqual(saved(),completedSecond);
+  await stop();
+  await connect();
+  assert.equal(map.Version,0);
+  assert.equal(keys,secondKeys);
+  assert.equal(new Map(saved().rogueLevelProcess).get(1),2);
   await enter(444);
   const first=map.Version;
   const abandon=RogueLikeVersion=>request("RogueLikeMiscOpr",{

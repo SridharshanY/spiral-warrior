@@ -64,3 +64,8 @@ Add a dated entry for each work session and update it as changes are tested, dep
 
 ### 22 December 2026 - Siderium and Adventure keys
 - Loaded the public QA checkpoint at 40001 with seven saved nodes. The client calculates ForgeTime from midnight UTC+8 and the saved time uses UTC. Converted the outgoing timestamp only. The regression failed before the fix and passed with finite keys, including one deduction and an unchanged timer across restart. All 18 tests passed with PostgreSQL.
+
+- Verified Render 88383ef and the public key refill to five. Extended the PostgreSQL regression to finish Siderium, restart and reject duplicate boss rewards. All 18 tests passed.
+- RC5 saved 8,842 HP after repairing Athena from 5,352 with an 8,724 maximum. RC6 caps the result and isolates each revival penalty. Tested the patched client function with mixed healthy and defeated tops. The real repair station still needs a repeat on RC6.
+- The Android 17 emulator aborted in binary translation entering Atlas. Verified signature and alignment, then upgraded public 176 to 178 in place. The save reopened at boss node 100003. Behemoth (23,771 power against 14,739 recommended) won 1-0. Adventure Clear showed 13/21 locations and five wins. Cold restart retained Normal chapter 2, map version zero, five keys and 85,680 gold.
+- Next check Championship XP and level tasks from GP 20 to GP 25, then enter Ninja Kingdom. Public stable 2.2.0 and private RC5 remain unchanged.

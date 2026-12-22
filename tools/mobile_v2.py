@@ -14,11 +14,11 @@ from check_android_pages import check
 BUILDS = Path.home() / "Spiral Warrior Builds"
 SOURCE = BUILDS / "Bases/spiral_warrior_16k_mobile.apk"
 OWNER = os.environ.get("SW_OWNER") == "1"
-OUTPUT = (Path.home() / ".spiral-warrior/owner-2.3.0-rc5.apk" if OWNER else
-          BUILDS / "QA/spiral_warrior_public_2.3.0_rc5.apk")
+OUTPUT = (Path.home() / ".spiral-warrior/owner-2.3.0-rc6.apk" if OWNER else
+          BUILDS / "QA/spiral_warrior_public_2.3.0_rc6.apk")
 BASE_SHA256 = "35bce0d92fedfdb5d8806fd1a88790a4564fc91b555507aebb72ab110774aa8d"
-NAME = "2.3.0-owner-rc5" if OWNER else "2.3.0-rc5"
-CODE = 177 if OWNER else 176
+NAME = "2.3.0-owner-rc6" if OWNER else "2.3.0-rc6"
+CODE = 179 if OWNER else 178
 ENDPOINT = "https://spiral-warrior.onrender.com"
 if os.environ.get("SW_AUDIO_QA") == "1":
     if OWNER:
@@ -143,6 +143,8 @@ this.swLoopId = -1;
 def patch_adventure(js):
     helper = Path("tools/adventure_layout.js").read_text(encoding="utf8")
     edits = {
+        "0 === (o = i._hpArray[t]) && (e *= .5);\ni._hpArray[t] = Math.ceil(i._hpArray[t] + r[t] * e);":
+            "var recovery = 0 === i._hpArray[t] ? e * .5 : e;\ni._hpArray[t] = Math.min(r[t], Math.ceil(i._hpArray[t] + r[t] * recovery));",
         "e.prototype.loadMap = function() {": helper + "\ne.prototype.loadMap = function() {",
         "this._map = b.createMap(n);": "this._map = b.createMap(n);\nrememberAdventure(this,n,this._map);",
         "this._map = b.createMap(e.RogueLikeMap.RandomSeed);": "this._map = resumeAdventure(this,e.RogueLikeMap);",
