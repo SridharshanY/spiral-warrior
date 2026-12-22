@@ -1,5 +1,10 @@
 # Restoration change log
 
+## RC8 server work - 22 December 2026
+
+- Enforced purchase limits, listing availability, prices and Time Slider costs. Fixed bundle discounts and calendar resets.
+- Shop gifts now pay their contents. Added lottery repeat checks and fixed the starter guarantee counter.
+
 ## Android 2.3.0 RC7 - 22 December 2026
 
 - Added optional Currency, Energy and Materials switches under Settings > Gameplay. All default to off on public accounts. Preferences follow the account across devices.

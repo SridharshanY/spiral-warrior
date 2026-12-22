@@ -91,6 +91,14 @@ test("PostgreSQL migration, concurrent saves and Adventure restart", {skip:!url,
       ws.onclose=()=>reject(Error("Disconnected"));
       ws.onmessage=e=>{
         const b=Buffer.from(e.data), id=b.readUInt16BE(4);
+        if(id===Logic.ERequestTypes.ESC_ShopOpr){
+          resolve(Logic.SC_ShopOpr.decode(b.subarray(6)).shopOprRet);
+          return;
+        }
+        if(id===Logic.ERequestTypes.ESC_Lottery){
+          resolve(Logic.SC_Lottery.decode(b.subarray(6)).code);
+          return;
+        }
         if(id===Logic.ERequestTypes.ESC_LightRank){
           resolve(Logic.SC_LightRank.decode(b.subarray(6)).rank);
           return;
@@ -414,5 +422,28 @@ test("PostgreSQL migration, concurrent saves and Adventure restart", {skip:!url,
   assert.equal(await options(0),100);
   assert.equal(player.BaseInfo.Gold,before.gold);
   assert.equal(player.BaseInfo.TopPartList.find(x=>x.idx===2001).val.Piece,piece(before).Piece);
+  const gift = {goodsID:10,costType:0,goodsNum:1};
+  assert.equal(await request("ShopOpr",gift),6);
+  const dailyGift=await store.load(10002);
+  assert.equal(dailyGift.state.gold,after.gold+200);
+  assert.equal(await request("ShopOpr",{...gift,goodsID:11}),6);
+  assert.equal(await request("ShopOpr",{...gift,goodsID:12}),6);
+  const claimedGift=await store.load(10002);
+  assert.equal(claimedGift.state.diamond,after.diamond+70);
+  assert.equal(await request("ShopOpr",gift),4);
+  assert.equal(await request("ShopOpr",{...gift,goodsID:1,costType:1}),2);
+  assert.deepEqual(await store.load(10002),claimedGift);
+  const draw = {lotteryId:3,times:1,hasCost:0};
+  assert.equal(await request("Lottery",draw),1);
+  const drawn=await store.load(10002);
+  assert.equal(new Map(drawn.state.costRecord).get(1227894833),2000);
+  assert.equal(await request("Lottery",draw),3);
+  assert.equal(await request("Lottery",{...draw,times:11}),4);
+  assert.deepEqual(await store.load(10002),drawn);
+  assert.equal(await options(1),101);
+  assert.equal(await request("ShopOpr",gift),4);
+  assert.equal(await request("ShopOpr",{...gift,goodsID:4}),6);
+  assert.equal((await store.load(10002)).state.diamond,drawn.state.diamond);
+  await options(0);
   assert.deepEqual(await store.load(10001),owner);
 });

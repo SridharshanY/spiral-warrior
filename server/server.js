@@ -6,6 +6,8 @@
  */
 const progression = require("./progression");
 const resources = require("./resources");
+const shop = require("./shop");
+const lottery = require("./lottery");
 const championship = require("./championship");
 const http = require("http");
 const fs = require("fs");
@@ -552,16 +554,6 @@ function getPartMapForId(id) {
   return null;
 }
 
-function getBuyCount(limitType, goodsId) {
-  return playerState.limitEvents.get(limitType)?.get(goodsId) || 0;
-}
-
-function addBuyCount(limitType, goodsId, delta) {
-  if (!playerState.limitEvents.has(limitType)) playerState.limitEvents.set(limitType, new Map());
-  const m = playerState.limitEvents.get(limitType);
-  m.set(goodsId, (m.get(goodsId) || 0) + delta);
-}
-
 function pickWeightedRow(rows) {
   const total = rows.reduce((s, r) => s + Math.max(1, r.Pvalue || 1), 0);
   let roll = Math.random() * total;
@@ -667,8 +659,11 @@ function grantRewardsList(rewards, multiplier = 1) {
   const directInfos = [];
   const boxList = [];
   for (const rw of rewards || []) {
-    const id = rw.ID || rw.itemId;
-    const num = (rw.Num || rw.num || 1) * multiplier;
+    const rewardId = rw.ID || rw.itemId;
+    const wrapper = itemById.get(rewardId);
+    const contents = wrapper?.itemType === 15 ? wrapper.WrapperItem : null;
+    const id = contents?.ID ?? rewardId;
+    const num = (rw.Num || rw.num || 1) * multiplier * (contents?.Num ?? 1);
     if (!id || num <= 0) continue;
     const meta = itemById.get(id);
     if (meta && meta.itemType === 5 && chanceByBox.has(id)) {
@@ -710,7 +705,7 @@ function generateDailyShop(refreshPageIdx = null) {
 
   const byPageSlot = new Map();
   for (const s of shopItems) {
-    if (s.shopType !== 0) continue;
+    if (s.shopType !== 0 || !s.goodsStatus) continue;
     if (refreshPageIdx != null && s.pageIdx !== refreshPageIdx) continue;
     if (!byPageSlot.has(s.pageIdx)) byPageSlot.set(s.pageIdx, new Map());
     const slotMap = byPageSlot.get(s.pageIdx);
@@ -737,7 +732,7 @@ function generateDailyShop(refreshPageIdx = null) {
   }
 
   playerState.dailyShop = {
-    nextUpdateTime: now2018 + 86400,
+    nextUpdateTime: (Math.floor(now2018 / 86400) + 1) * 86400,
     items: [...kept, ...picked],
   };
   return playerState.dailyShop;
@@ -751,7 +746,7 @@ if (!store && playerState && !playerState.dailyShop?.items?.length) {
 function encodeAllStaticShop() {
   const byPage = new Map();
   for (const s of shopItems) {
-    if (s.shopType !== 2) continue;
+    if (s.shopType !== 2 || !s.goodsStatus) continue;
     if (!byPage.has(s.pageIdx)) byPage.set(s.pageIdx, []);
     byPage.get(s.pageIdx).push({
       idx: s.idxInPage,
@@ -1679,7 +1674,7 @@ function handleGamePacket(socket, packet) {
       delete playerState.survival;
       savePlayerState();
     }
-    if (store && !playerState.dailyShop?.items?.length) {
+    if (shop.rollover(playerState,Math.floor(Date.now()/1000)) || !playerState.dailyShop?.items?.length) {
       generateDailyShop();
       savePlayerState();
     }
@@ -1735,6 +1730,13 @@ function handleGamePacket(socket, packet) {
     return;
   }
 
+  if ((protoId === Logic.ERequestTypes.ECS_ShopOpr || protoId === Logic.ERequestTypes.ECS_InformationOpr) &&
+      shop.rollover(playerState,Math.floor(Date.now()/1000))) {
+    generateDailyShop();
+    savePlayerState();
+    sendGameMsg(socket,2,buildStarterPlayerInfo());
+    sendGameMsg(socket,1,encodeCurrentPlayerData());
+  }
   const mask = resources.flags(playerState);
   const freeMoney = mask & resources.CURRENCY;
   const freeEnergy = mask & resources.ENERGY;
@@ -1828,7 +1830,7 @@ function handleGamePacket(socket, packet) {
       part.Level += 1;
       if (!freeParts) part.Piece = (part.Piece || 0) - cost.piece;
       if (!freeMoney) playerState.gold -= gold;
-      progression.progress(playerState,20,gold);
+      if (!freeMoney) progression.progress(playerState,20,gold);
       for (const item of cost.item) if (item.num < 0) grantItem(item.id,-item.num);
       savePlayerState();
       sendGameMsg(socket, 1, encodeCurrentPlayerData());
@@ -2123,60 +2125,17 @@ function handleGamePacket(socket, packet) {
     const req = Logic.CS_ShopOpr.decode(body);
     console.log("[WS] ShopOpr:", JSON.stringify(req));
     const item = shopItemById.get(req.goodsID);
-    const num = Math.max(1, req.goodsNum || 1);
-    if (!item) {
-      sendGameMsg(socket, Logic.ERequestTypes.ESC_ShopOpr, Logic.SC_ShopOpr.encode({ shopOprRet: 1 }).finish());
+    const num = Object.hasOwn(req,"goodsNum") ? req.goodsNum : 1;
+    const purchase = shop.purchase(playerState,item,req.costType,num,freeMoney);
+    if (typeof purchase === "number") {
+      sendGameMsg(socket,Logic.ERequestTypes.ESC_ShopOpr,
+        Logic.SC_ShopOpr.encode({shopOprRet:purchase,param1:req.costType}).finish());
       return;
     }
+    const totalCost = purchase.cost;
+    if (req.costType === 1 && !freeMoney) progression.progress(playerState,20,totalCost);
 
-    const bought = getBuyCount(item.LimitType || 0, item.Id);
-    const discPct = Math.min(100, (item.Discount && item.Discount[bought]) || 0);
-    const unitBase = req.costType === 0 ? item.diamond : req.costType === 1 ? item.gold : req.costType === 2 ? item.TimeSlider : item.Worth ? item.Worth.Num : 0;
-    const totalCost = Math.ceil((1 - discPct / 100) * unitBase) * num;
-
-    if (req.costType === 0) {
-      if (!freeMoney && playerState.diamond < totalCost) {
-        sendGameMsg(socket, Logic.ERequestTypes.ESC_ShopOpr, Logic.SC_ShopOpr.encode({ shopOprRet: 3, param1: 0 }).finish());
-        return;
-      }
-      if (!freeMoney) playerState.diamond -= totalCost;
-    } else if (req.costType === 1) {
-      if (!freeMoney && playerState.gold < totalCost) {
-        sendGameMsg(socket, Logic.ERequestTypes.ESC_ShopOpr, Logic.SC_ShopOpr.encode({ shopOprRet: 3, param1: 1 }).finish());
-        return;
-      }
-      if (!freeMoney) playerState.gold -= totalCost;
-      progression.progress(playerState,20,totalCost);
-    } else if (req.costType === 3 && item.Worth) {
-      const wId = item.Worth.ID;
-      const curAmt = playerState.defaultItems.get(wId) || playerState.currency.get(wId) || 0;
-      if (curAmt < totalCost) {
-        sendGameMsg(socket, Logic.ERequestTypes.ESC_ShopOpr, Logic.SC_ShopOpr.encode({ shopOprRet: 2 }).finish());
-        return;
-      }
-      if (playerState.defaultItems.has(wId)) playerState.defaultItems.set(wId, curAmt - totalCost);
-      else playerState.currency.set(wId, curAmt - totalCost);
-    }
-
-    addBuyCount(item.LimitType || 0, item.Id, num);
-
-    const directInfos = [];
-    const boxList = [];
-    for (const rw of item.ItemList || []) {
-      const meta = itemById.get(rw.ID);
-      if (meta && meta.itemType === 5 && chanceByBox.has(rw.ID)) {
-        for (let k = 0; k < (rw.Num || 1) * num; k++) {
-          const leaves = openBoxLeaves(rw.ID);
-          for (const lf of leaves) grantItem(lf.ID, lf.Num);
-          boxList.push({ BoxId: rw.ID, ItemInfos: leaves });
-        }
-      } else {
-        const qty = (rw.Num || 1) * num;
-        grantItem(rw.ID, qty);
-        directInfos.push({ ID: rw.ID, Num: qty });
-      }
-    }
-
+    const {directInfos,boxList} = grantRewardsList(item.ItemList,num);
     console.log(`[WS] ShopOpr OK: good=${item.Id} x${num} cost=${totalCost}(type=${req.costType}) -> gold=${playerState.gold} diamond=${playerState.diamond} tickets=${playerState.defaultItems.get(5000)}`);
     progression.progress(playerState,19,num);
     savePlayerState();
@@ -2203,9 +2162,17 @@ function handleGamePacket(socket, packet) {
       sendGameMsg(socket, Logic.ERequestTypes.ESC_Lottery, Logic.SC_Lottery.encode({ code: 2 }).finish());
       return;
     }
-    const times = Math.max(1, Math.min(10, req.times || 1));
+    const times = req.times;
+    const rejectDraw = code => sendGameMsg(socket, Logic.ERequestTypes.ESC_Lottery,
+      Logic.SC_Lottery.encode({code}).finish());
+    if (times < 1 || times > 10) return rejectDraw(Logic.LotteryType.LotteryParamError);
+    const prior = playerState.lotteries.get(pool.LotteryId);
+    if (pool.MaxAllowanceNum && pool.LostPoolAfterMax && prior?.Allowance >= pool.MaxAllowanceNum)
+      return rejectDraw(Logic.LotteryType.LotteryAllowanceMax);
     const costId = pool.Cost?.ID || 5000;
     const totalCost = (pool.Cost?.Num || 1) * times;
+    if (Object.hasOwn(req,"hasCost") && req.hasCost !== (playerState.costRecord.get(costId) || 0))
+      return rejectDraw(Logic.LotteryType.LotteryRepeated);
 
     if (costId === 1227894833) {
       if (!freeMoney && playerState.gold < totalCost) {
@@ -2223,7 +2190,7 @@ function handleGamePacket(socket, packet) {
       else playerState.currency.set(costId, have - totalCost);
     }
 
-    if (costId === 1227894833) progression.progress(playerState,20,totalCost);
+    if (!freeMoney && costId === 1227894833) progression.progress(playerState,20,totalCost);
     progression.progress(playerState,9,times);
     playerState.costRecord.set(costId, (playerState.costRecord.get(costId) || 0) + totalCost);
     if (!playerState.lotteries.has(pool.LotteryId)) {
@@ -2233,23 +2200,8 @@ function handleGamePacket(socket, packet) {
 
     const boxList = [];
     for (let t = 0; t < times; t++) {
-      let chosenBoxId = pool.PoolBoxId;
-      const allowances = (pool.Allowances || []).slice().sort((a, b) => b.rarity - a.rarity);
-      for (const al of allowances) {
-        const curCnt = (lst.rarityTimes.get(al.rarity) || 0) + 1;
-        lst.rarityTimes.set(al.rarity, curCnt);
-        if (curCnt >= al.max && chosenBoxId === pool.PoolBoxId) {
-          chosenBoxId = al.BoxId;
-          lst.rarityTimes.set(al.rarity, 0);
-        }
-      }
-      if (pool.MaxAllowanceNum) lst.Allowance += 1;
-      const leaves = openBoxLeaves(chosenBoxId);
-      for (const lf of leaves) {
-        grantItem(lf.ID, lf.Num);
-        const r = itemById.get(lf.ID)?.rarity || 0;
-        if (r && lst.rarityTimes.has(r)) lst.rarityTimes.set(r, 0);
-      }
+      const leaves = lottery.draw(pool,lst,openBoxLeaves,id=>itemById.get(id)?.rarity);
+      for (const lf of leaves) grantItem(lf.ID, lf.Num);
       boxList.push({ BoxId: pool.PoolBoxId, ItemInfos: leaves });
     }
 
