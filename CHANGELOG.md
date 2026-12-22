@@ -1,5 +1,10 @@
 # Restoration change log
 
+## Android 2.3.0 RC7 - 22 December 2026
+
+- Added optional Currency, Energy and Materials switches under Settings > Gameplay. All default to off on public accounts. Preferences follow the account across devices.
+- Preserved earned balances, upgrades, level progression and Adventure progress. Assisted accounts return no shared rank. Private Shogun controls are unchanged.
+
 ## Android 2.3.0 RC6 - 22 December 2026
 
 - Capped Adventure repairs at maximum HP and applied the revival penalty separately to each top.

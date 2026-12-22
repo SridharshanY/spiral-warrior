@@ -14,11 +14,11 @@ from check_android_pages import check
 BUILDS = Path.home() / "Spiral Warrior Builds"
 SOURCE = BUILDS / "Bases/spiral_warrior_16k_mobile.apk"
 OWNER = os.environ.get("SW_OWNER") == "1"
-OUTPUT = (Path.home() / ".spiral-warrior/owner-2.3.0-rc6.apk" if OWNER else
-          BUILDS / "QA/spiral_warrior_public_2.3.0_rc6.apk")
+OUTPUT = (Path.home() / ".spiral-warrior/owner-2.3.0-rc7.apk" if OWNER else
+          BUILDS / "QA/spiral_warrior_public_2.3.0_rc7.apk")
 BASE_SHA256 = "35bce0d92fedfdb5d8806fd1a88790a4564fc91b555507aebb72ab110774aa8d"
-NAME = "2.3.0-owner-rc6" if OWNER else "2.3.0-rc6"
-CODE = 179 if OWNER else 178
+NAME = "2.3.0-owner-rc7" if OWNER else "2.3.0-rc7"
+CODE = 181 if OWNER else 180
 ENDPOINT = "https://spiral-warrior.onrender.com"
 if os.environ.get("SW_AUDIO_QA") == "1":
     if OWNER:
@@ -167,6 +167,36 @@ def patch_adventure(js):
     return js
 
 
+def patch_resources(js):
+    if OWNER:
+        return js
+    ui = Path("tools/resource_settings.js").read_text(encoding="utf8")
+    edits = {
+        "this.updatePlayBgm();": ui + "\nthis.updatePlayBgm();",
+        "cc.director.off(u.UpdateUIEvent.PANEL_CONFIG_UPDATE, this._updateEventHandler, this);":
+            'cc.director.targetOff(this);',
+        "e.prototype.Info_ChangeHeadIcon = function(e, t) {": """
+e.prototype.ResourceOptions = function(value) {
+var req = a.CS_InformationOpr.create();
+req.OprType = value == null ? 90 : 91;
+if (value != null) req.iParam = value;
+this.javaSvrClient.sendProtoBuf(a.ERequestTypes.ECS_InformationOpr,a.CS_InformationOpr.encode(req).finish(),req);
+};
+e.prototype.Info_ChangeHeadIcon = function(e, t) {""",
+        "e.prototype.process_InformationOpr = function(e) {": """
+e.prototype.process_InformationOpr = function(e) {
+if (e.OprType === 90 || e.OprType === 91) {
+if (e.ItemID >= 100 && e.ItemID <= 107) cc.director.emit("sw-resource-options",e.ItemID-100);
+return;
+}""",
+    }
+    for old, new in edits.items():
+        if js.count(old) != 1:
+            raise ValueError("Resource settings patch mismatch: " + old)
+        js = js.replace(old, new)
+    return js
+
+
 def digest(path):
     with path.open("rb") as stream:
         return hashlib.file_digest(stream, "sha256").hexdigest()
@@ -254,7 +284,7 @@ def build(directory, keys):
     build_js = builder["patch_project_js"]
     encrypt = builder["xxtea_encrypt"]
     def with_layout(data, key):
-        source = patch_login(patch_audio(patch_adventure(data.decode("utf8")))).encode("utf8")
+        source = patch_login(patch_audio(patch_resources(patch_adventure(data.decode("utf8"))))).encode("utf8")
         subprocess.run(["node", "--check"], input=source, check=True)
         return encrypt(source, key)
     build_js.__globals__["xxtea_encrypt"] = with_layout

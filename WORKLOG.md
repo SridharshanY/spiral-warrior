@@ -8,7 +8,7 @@ Add a dated entry for each work session and update it as changes are tested, dep
 | --- | --- | --- |
 | 2.1 | Starter accounts, owner isolation, training and earning XP | Deployed. Public phone walkthrough pending |
 | 2.2 | Account recovery, device changes, registration, onboarding, levels 1–40 | In progress |
-| 2.3 | Adventure chapters, bosses, difficulty, Survival and end rewards | RC5 QA. Forestia cleared, Siderium in progress |
+| 2.3 | Adventure chapters, bosses, difficulty, Survival and end rewards | RC7 QA. Forestia and Siderium cleared, Ninja Kingdom needs GP 25 |
 | 2.4 | Economy, upgrades, boxes, shop, daily and progression rewards | Partial |
 | 2.5 | Championship, leagues, events and remaining modes | Partial |
 | 2.6 | Multiplayer synchronization, matchmaking, friends, chat and clubs | Partial |
@@ -73,3 +73,5 @@ Add a dated entry for each work session and update it as changes are tested, dep
 ### 22 December 2026 - Optional public resources
 - Added three independent profile flags for gold and gems, stamina and Adventure keys, and owned part fragments. Only the outgoing display uses virtual amounts. No database migration or account reset. Assisted accounts get no shared LightRank position. Private bot Championship remains playable.
 - Verified all eight combinations, invalid input, reconnect, upgrade, wallet restoration, owner isolation and unranked response in disposable PostgreSQL. All 18 tests passed.
+- Render 06969fa returned healthy with PostgreSQL. Installed signed public RC7 (180) over RC6 on the Android 17 emulator. Verified default off, all enabled, UI reopen, update and relaunch, and all off again. Neon kept the earned gold, gems, keys, stamina and sample fragment count unchanged. Final build moves Gameplay above the player ID. All 19 tests passed including the earned reward regression.
+- Copied the verified APK into Public beside stable 2.2.0. QA retains the identical candidate. No private APK or phone changes. During a long idle interruption the emulator retry timed out and a fresh launch restored the session. Retest reconnect after extended idle.

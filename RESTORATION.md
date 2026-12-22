@@ -6,13 +6,14 @@ Target the global Android client 1.1.0.96, version code 153. The release goal is
 
 ## Current position - 22 December 2026
 
-Public RC6 (178) runs on SpiralQA371 user 10. Private RC5 (177) was installed over owner 2.2.0 on the phone and reached the login screen. Render runs 88383ef with Neon. No migration is required.
+Public RC7 (180) runs on SpiralQA371 user 10. Private RC5 (177) was installed over owner 2.2.0 on the phone and reached the login screen. Render runs 06969fa with Neon. No migration is required.
 
 | Check | Evidence |
 | --- | --- |
 | Starter and Chapter 1 | Training, first upgrade, Championship reward, Forestia elite and boss cleared across QA builds |
 | Chapter 2 | RC6 resumed Atlas after an RC5 emulator crash. Siderium Normal cleared with five wins. Cold restart retained the clear and rewards. |
 | Reconnect | The old 873/18 stall led to a timeout fix. The UI now prompts after 18 seconds. Retry worked after networking returned. |
+| Public resources | Settings > Gameplay controls currency, energy and owned part fragments independently. Keep all off for normal progression checks. |
 | Next session | Earn GP 25 from GP 20 through regular play, then enter Ninja Kingdom. Verify a nearly full repair on RC6. Check timed chests and repeat long sessions. |
 
 The Android 17 emulator can still abort in the ARM translation library. Owner RC5 gameplay on the phone remains unverified. Chapters 3 through 10 and higher difficulties have formula tests only.
