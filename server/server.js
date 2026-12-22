@@ -814,7 +814,8 @@ function encodeCurrentPlayerData(removedBox) {
     },
     RogueLikeItem: {
       KeyNum: playerState.rogueKeyNum ?? 5,
-      ForgeTime: playerState.rogueForgeTime ?? 0,
+      // Saves count from 2018-01-01 UTC. The client's getRealTime starts at UTC+8.
+      ForgeTime: playerState.rogueForgeTime ? playerState.rogueForgeTime + 8 * 3600 : 0,
       DailyHasBuyTimes: playerState.rogueDailyBuyKeyTimes ?? 0,
     },
     RaceHistory: Array.from((playerState.raceHistory || new Map()).entries()).map(([idx, val]) => ({ idx, val })),

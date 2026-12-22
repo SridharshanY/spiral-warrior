@@ -9,7 +9,7 @@ const {Logic, PlayerDbDataProto} = require("../server/proto");
 test("Adventure survives battle, restart, reward choice and re-entry", {timeout:15000}, async t => {
   const dir = fs.mkdtempSync(path.join(require("node:os").tmpdir(), "sw-adventure-"));
   const save = path.join(dir,"player.json");
-  let child, ws, map, keys, wallet, result;
+  let child, ws, map, keys, forgeTime, wallet, result;
   async function stop() {
     ws?.close();
     if (child && child.exitCode === null && !child.signalCode) {
@@ -25,7 +25,7 @@ test("Adventure survives battle, restart, reward choice and re-entry", {timeout:
   });
   async function connect() {
     child = spawn(process.execPath,[require.resolve("../server/server.js")],{
-      env:{...process.env,DATABASE_URL:"",REQUIRE_DATABASE:"0",PORT:"",HTTP_PORT:"20014",WS_PORT:"20015",SINGLE_PORT:"0",SAVE_FILE:save,RESET_SAVE:"0"},
+      env:{...process.env,DATABASE_URL:"",REQUIRE_DATABASE:"0",PORT:"",HTTP_PORT:"20014",WS_PORT:"20015",SINGLE_PORT:"0",SAVE_FILE:save,RESET_SAVE:"0",UNLIMITED_CURRENCY:"0"},
       stdio:["ignore","pipe","inherit"]
     });
     for await (const line of require("node:readline").createInterface({input:child.stdout})) {
@@ -49,6 +49,7 @@ test("Adventure survives battle, restart, reward choice and re-entry", {timeout:
         if(id===1) {
           const player=PlayerDbDataProto.PlayerDataProto.decode(payload);
           keys=player.RogueLikeItem.KeyNum;
+          forgeTime=player.RogueLikeItem.ForgeTime;
           wallet=new Map(player.BaseInfo.Currency.map(({idx,val})=>[idx,val]));
         }
         if(id===Logic.ERequestTypes.ESC_Login) resolve();
@@ -67,7 +68,13 @@ test("Adventure survives battle, restart, reward choice and re-entry", {timeout:
     TriggerNodeOnce:{CurNode:{Location:n.Location,Event:{...n.Event,LocationExports:choices}},TriggerAllNode:all,NowToyTops:[{hp:1234}]}});
   const status=()=>map.Nodes.find(n=>n.idx===10003).val.Status;
   await connect();
+  const clientEpoch = Date.parse("2018-01-01T00:00:00+08:00")/1000;
+  const beforeEntry = Math.floor(Date.now()/1000);
   await enter(12345);
+  assert.ok(forgeTime+clientEpoch>=beforeEntry && forgeTime+clientEpoch<=Math.floor(Date.now()/1000),
+    "the Adventure key timer must begin at entry in the client clock");
+  const started = forgeTime;
+  assert.equal(keys,4);
   const version=map.Version, paid=keys, battle=node(10003,100001);
   await visit(battle);
   const options=[200143,200032,200027];
@@ -85,6 +92,7 @@ test("Adventure survives battle, restart, reward choice and re-entry", {timeout:
   assert.equal(map.RandomSeed,12345);
   assert.equal(map.Version,version);
   assert.equal(keys,paid);
+  assert.equal(forgeTime,started);
   assert.equal(await win(battle,options),33);
   assert.equal(status(),2);
   assert.equal(await win(battle,[200143],1),31);
