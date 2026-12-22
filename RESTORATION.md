@@ -12,11 +12,12 @@ Public RC7 (180) runs on SpiralQA371 user 10. Private RC5 (177) was installed ov
 | --- | --- |
 | Starter and Chapter 1 | Training, first upgrade, Championship reward, Forestia elite and boss cleared across QA builds |
 | Chapter 2 | RC6 resumed Atlas after an RC5 emulator crash. Siderium Normal cleared with five wins. Cold restart retained the clear and rewards. |
+| Chapter 3 | Public RC7 at GP 25, all resource options off. Defeated two elites and Hanzo. Neon recorded Normal 3 and four keys remaining. |
 | Reconnect | The old 873/18 stall led to a timeout fix. The UI now prompts after 18 seconds. Retry worked after networking returned. |
 | Public resources | Settings > Gameplay controls currency, energy and owned part fragments independently. Keep all off for normal progression checks. |
-| Next session | Earn GP 25 from GP 20 through regular play, then enter Ninja Kingdom. Verify a nearly full repair on RC6. Check timed chests and repeat long sessions. |
+| Next session | Earn GP 30 for Seabottom. Investigate Android 17 translation crashes and verify the post-boss dialogue and result screen on a second run. Check timed chests and repeat long sessions. |
 
-The Android 17 emulator can still abort in the ARM translation library. Owner RC5 gameplay on the phone remains unverified. Chapters 3 through 10 and higher difficulties have formula tests only.
+The Android 17 emulator can still abort in the ARM translation library. Owner RC5 gameplay on the phone remains unverified. Chapters 4 through 10 and higher difficulties have formula tests only.
 
 ## Earlier milestones - 20 December 2026
 

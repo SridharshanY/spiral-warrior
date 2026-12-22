@@ -8,7 +8,7 @@ Add a dated entry for each work session and update it as changes are tested, dep
 | --- | --- | --- |
 | 2.1 | Starter accounts, owner isolation, training and earning XP | Deployed. Public phone walkthrough pending |
 | 2.2 | Account recovery, device changes, registration, onboarding, levels 1–40 | In progress |
-| 2.3 | Adventure chapters, bosses, difficulty, Survival and end rewards | RC7 QA. Forestia and Siderium cleared, Ninja Kingdom needs GP 25 |
+| 2.3 | Adventure chapters, bosses, difficulty, Survival and end rewards | RC7 QA. Normal cleared through Ninja Kingdom at GP 25 |
 | 2.4 | Economy, upgrades, boxes, shop, daily and progression rewards | Partial |
 | 2.5 | Championship, leagues, events and remaining modes | Partial |
 | 2.6 | Multiplayer synchronization, matchmaking, friends, chat and clubs | Partial |
@@ -75,3 +75,11 @@ Add a dated entry for each work session and update it as changes are tested, dep
 - Verified all eight combinations, invalid input, reconnect, upgrade, wallet restoration, owner isolation and unranked response in disposable PostgreSQL. All 18 tests passed.
 - Render 06969fa returned healthy with PostgreSQL. Installed signed public RC7 (180) over RC6 on the Android 17 emulator. Verified default off, all enabled, UI reopen, update and relaunch, and all off again. Neon kept the earned gold, gems, keys, stamina and sample fragment count unchanged. Final build moves Gameplay above the player ID. All 19 tests passed including the earned reward regression.
 - Copied the verified APK into Public beside stable 2.2.0. QA retains the identical candidate. No private APK or phone changes. During a long idle interruption the emulator retry timed out and a fresh launch restored the session. Retest reconnect after extended idle.
+
+### 22 December 2026 - GP 25 on public RC7
+- With all three optional resources off and Siderium cleared, the level 5 account had 14 parts. A Championship win (2-0) and loss (1-2) completed both two-match objectives. Level 6 grants GP 25. Gold rose from 85,680 to 105,750 including 70 race gold and one 20,000 level reward.
+- Added a regression for the 14-part and two-match route with a restart after match one and another after leveling. All 20 tests passed with disposable PostgreSQL.
+- The Android 17 translator aborted entering the second match and during My Gym. The first restart kept nine tickets and a recorded victory. The crash log points to libndk_translation.so allocating translated code.
+- Cold login confirmed GP 25 and 105,750 gold. Completed the Gym walkthrough and entered Ninja Kingdom Normal with 5 keys, leaving 4. First elite Foreign swordman recommended 17,228. Kaguya (31,298) won 1-0 with 1,775 of 13,009 HP. Neon saved the victory at 20002 and the 40% repair to 6,979 at 30003 before another translation crash.
+- Relaunch resumed at 30003 with four keys and correct HP. Learned Ninjutsu from Fox and Maple. Behemoth beat Hare (20,628 recommended) with 6,991 HP. Repair correctly capped the saved HP at 8,829. Behemoth at 42,108 versus Hanzo at 36,857 won 1-0 with 4,113 HP. No balance change needed for this Normal route. The runtime aborted during the victory return. Neon already showed Normal 3, no active chapter, four keys, 365 XP and 107,250 gold.
+- Cold login verified the clear in the chapter list (12% exploration). Seabottom now shows only the GP 30 requirement. Gold, keys and XP remained unchanged across login. Screenshot in scratch/rc7-ninja-clear.png. Final dialogue and the Adventure Clear summary remain unverified after the native exit.
