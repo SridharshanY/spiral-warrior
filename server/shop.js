@@ -64,4 +64,90 @@ function purchase(s, item, type, num, freeMoney) {
   return {cost};
 }
 
-module.exports = {rollover,purchase};
+function toShopItemProto(s) {
+  return {
+    GoodsID: s.Id,
+    DescriptionID: s.descriptionID || 1,
+    RewardList: (s.ItemList || []).map((it) => ({ idx: it.ID, val: it.Num })),
+    LimitTimes: s.limitTimes || 0,
+    Diamond: s.diamond || 0,
+    Gold: s.gold || 0,
+    LimitLevel: s.limitLevel || 1,
+    TimeSlider: s.TimeSlider || 0,
+    DisCount: (s.Discount || []).map((d, i) => ({ idx: i, val: d })),
+    LimitType: s.LimitType || 0,
+    Page: s.pageIdx || 0,
+    CurrencyId: s.Worth ? s.Worth.ID : 0,
+    CurrencyNum: s.Worth ? s.Worth.Num : 0,
+  };
+}
+
+// The normal tab combines the standard part slots and the DailyPlus shelf.
+const REFRESH_COST = 200;
+const limits = new Map(require("./data/LevelOpen.json").Items.map(r=>[r.Id,r.maxDailyShopNum]));
+const slots = new Map();
+for (const row of require("./data/ShopItem.json").Items) {
+  if (row.shopType !== 0 || !row.goodsStatus || row.Probability <= 0) continue;
+  if (!slots.has(row.idxInPage)) slots.set(row.idxInPage,[]);
+  slots.get(row.idxInPage).push(row);
+}
+
+function pick(rows) {
+  let roll = Math.random()*rows.reduce((sum,row)=>sum+row.Probability,0);
+  for (const row of rows) {
+    roll -= row.Probability;
+    if (roll < 0) return row;
+  }
+  return rows.at(-1);
+}
+
+function inventory(s, existing=[], refreshPage=null) {
+  const previous = new Map(existing.map(entry=>[entry.idx,entry]));
+  const items=[];
+  const bought=s.limitEvents.get(1);
+  for (const [idx,rows] of slots) {
+    const page=rows[0].pageIdx;
+    if (page===1 && idx>(limits.get(s.level) ?? 3)) continue;
+    const old=previous.get(idx);
+    if (old && refreshPage!==(page===999 ? 1 : page)) {
+      items.push(old);
+      continue;
+    }
+    const eligible=rows.filter(row=>row.limitLevel<=s.level);
+    if (!eligible.length) continue;
+    const alternatives=eligible.filter(row=>row.Id!==old?.val.GoodsID &&
+      !(bought?.get(row.Id)>=row.limitTimes));
+    if (old && !alternatives.length) {
+      items.push(old);
+      continue;
+    }
+    const row=pick(alternatives.length ? alternatives : eligible);
+    items.push({idx,val:toShopItemProto(row)});
+  }
+  return items;
+}
+
+function generate(s,now=Math.floor(Date.now()/1000)) {
+  return s.dailyShop={
+    slotted:true,
+    nextUpdateTime:(Math.floor(now/DAY)+1)*DAY-1514764800,
+    items:inventory(s)
+  };
+}
+
+function unlock(s) {
+  if (s.dailyShop.slotted) s.dailyShop.items=inventory(s,s.dailyShop.items);
+}
+
+function refresh(s,page,freeMoney) {
+  if (![1,2,3,4,5,6].includes(page) || (!freeMoney && s.diamond<REFRESH_COST)) return false;
+  const previous=s.dailyShop.items;
+  const next=inventory(s,previous,page);
+  if (!next.some((entry,i)=>entry!==previous[i])) return false;
+  if (!freeMoney) s.diamond-=REFRESH_COST;
+  s.dailyShop.items=next;
+  s.shopPageRefreshTimes.set(page,(s.shopPageRefreshTimes.get(page)||0)+1);
+  return true;
+}
+
+module.exports = {rollover,purchase,toShopItemProto,generate,unlock,refresh};

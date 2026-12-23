@@ -66,3 +66,44 @@ test("starter lottery closes on a natural or guaranteed rarity-four reward",()=>
   lottery.draw(pool,natural,()=>[{ID:4}],id=>id);
   assert.equal(natural.Allowance,1);
 });
+
+const merchant = require("../server/shop");
+test("merchant stock unlocks slots with level and retains existing listings",()=>{
+  const s=state();
+  merchant.generate(s,Date.parse("2026-12-23T16:00Z")/1000);
+  const {items,nextUpdateTime}=s.dailyShop;
+  assert.equal(nextUpdateTime+1514764800,Date.parse("2026-12-24T00:00Z")/1000);
+  assert.equal(new Set(items.map(i=>i.idx)).size,items.length);
+  assert.equal(items.filter(i=>i.val.Page===1).length,3);
+  assert.equal(items.filter(i=>i.val.Page===999).length,6);
+  assert.ok(items.every(i=>i.val.LimitLevel<=1));
+  s.level=6;
+  merchant.unlock(s);
+  assert.equal(s.dailyShop.items.filter(i=>i.val.Page===1).length,4);
+  assert.ok(items.every(i=>s.dailyShop.items.includes(i)));
+});
+
+test("refresh is atomic, charges 200 only for changed stock and preserves limits",()=>{
+  const s=state();
+  merchant.generate(s);
+  const initial=structuredClone(s);
+  assert.equal(merchant.refresh(s,1,false),false);
+  assert.deepEqual(s,initial);
+  s.diamond=200;
+  for (const page of [0,2,3,6,999,101]) assert.equal(merchant.refresh(s,page,false),false);
+  assert.equal(s.diamond,200);
+  const old=s.dailyShop.items.find(i=>i.val.Page===1);
+  s.limitEvents.set(1,new Map([[old.val.GoodsID,1],[10,1]]));
+  assert.equal(merchant.refresh(s,1,false),true);
+  assert.equal(s.diamond,0);
+  assert.equal(s.shopPageRefreshTimes.get(1),1);
+  assert.equal(s.dailyShop.nextUpdateTime,initial.dailyShop.nextUpdateTime);
+  assert.equal(purchase(s,item(old.val.GoodsID),1,1,true),1);
+  assert.equal(purchase(s,item(10),0,1,true),4);
+  assert.deepEqual(s.dailyShop.items.filter(i=>i.val.Page===4),
+    initial.dailyShop.items.filter(i=>i.val.Page===4));
+  assert.equal(merchant.refresh(s,1,true),true);
+  assert.equal(s.diamond,0);
+  assert.equal(s.shopPageRefreshTimes.get(1),2);
+  assert.ok(!s.dailyShop.items.some(i=>i.val.GoodsID===old.val.GoodsID));
+});

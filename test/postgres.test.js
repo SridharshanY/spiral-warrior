@@ -109,7 +109,8 @@ test("PostgreSQL migration, concurrent saves and Adventure restart", {skip:!url,
           return;
         }
         if(id===Logic.ERequestTypes.ESC_InformationOpr && type==="InformationOpr"){
-          resolve(Logic.SC_InformationOpr.decode(b.subarray(6)).ItemID);
+          const reply=Logic.SC_InformationOpr.decode(b.subarray(6));
+          resolve(reply.OprType===22 ? reply.code : reply.ItemID);
           return;
         }
         if(id===Logic.ERequestTypes.ESC_QueryDisPlayInfo){
@@ -462,5 +463,19 @@ test("PostgreSQL migration, concurrent saves and Adventure restart", {skip:!url,
   assert.equal(player.Achievement.Detail.find(d=>d.idx===earnedGold).val.Level,2);
   assert.deepEqual(await achieve(earnedGold),[0,false]);
   assert.deepEqual(await store.load(10002),paid);
+  const refresh = iParam=>request("InformationOpr",{OprType:22,iParam});
+  assert.equal(await refresh(1),0);
+  assert.deepEqual(await store.load(10002),paid);
+  await options(1);
+  assert.equal(await refresh(1),1);
+  const rerolled=await store.load(10002);
+  assert.equal(rerolled.state.diamond,paid.state.diamond);
+  assert.equal(new Map(rerolled.state.shopPageRefreshTimes).get(1),1);
+  assert.notDeepEqual(rerolled.state.dailyShop.items,paid.state.dailyShop.items);
+  assert.deepEqual(rerolled.state.limitEvents,paid.state.limitEvents);
+  assert.equal(playerInfo.DailyShop.NextUpdateTime,rerolled.state.dailyShop.nextUpdateTime+28800);
+  assert.equal(await refresh(999),0);
+  assert.deepEqual(await store.load(10002),rerolled);
+  await options(0);
   assert.deepEqual(await store.load(10001),owner);
 });

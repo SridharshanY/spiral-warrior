@@ -426,7 +426,11 @@ const activePvpMatches = new Map(); // socket -> { opponentSocket, raceType, cha
 
 function savePlayerState(target = playerState) {
   progression.refill(target);
-  if (target === playerState) progression.updateLevel(target,grantItem);
+  if (target === playerState) {
+    const before = target.level;
+    progression.updateLevel(target,grantItem);
+    if (before !== target.level && target.dailyShop) shop.unlock(target);
+  }
   if (store) {
     if (!batch || batch.id !== target.id) throw Error("Unexpected player write");
     batch.dirty = true;
@@ -687,66 +691,8 @@ function grantRewardsList(rewards, multiplier = 1) {
   return { directInfos, boxList };
 }
 
-function toShopItemProto(s) {
-  return {
-    GoodsID: s.Id,
-    DescriptionID: s.descriptionID || 1,
-    RewardList: (s.ItemList || []).map((it) => ({ idx: it.ID, val: it.Num })),
-    LimitTimes: s.limitTimes || 0,
-    Diamond: s.diamond || 0,
-    Gold: s.gold || 0,
-    LimitLevel: s.limitLevel || 1,
-    TimeSlider: s.TimeSlider || 0,
-    DisCount: (s.Discount || []).map((d, i) => ({ idx: i, val: d })),
-    LimitType: s.LimitType || 0,
-    Page: s.pageIdx || 0,
-    CurrencyId: s.Worth ? s.Worth.ID : 0,
-    CurrencyNum: s.Worth ? s.Worth.Num : 0,
-  };
-}
-
-function generateDailyShop(refreshPageIdx = null) {
-  const now2018 = Math.floor(Date.now() / 1000) - 1514764800;
-  const existing = (playerState.dailyShop && playerState.dailyShop.items) || [];
-  const kept = refreshPageIdx == null ? [] : existing.filter((entry) => entry.val.Page !== refreshPageIdx);
-
-  const byPageSlot = new Map();
-  for (const s of shopItems) {
-    if (s.shopType !== 0 || !s.goodsStatus) continue;
-    if (refreshPageIdx != null && s.pageIdx !== refreshPageIdx) continue;
-    if (!byPageSlot.has(s.pageIdx)) byPageSlot.set(s.pageIdx, new Map());
-    const slotMap = byPageSlot.get(s.pageIdx);
-    const slot = s.idxInPage || 1;
-    if (!slotMap.has(slot)) slotMap.set(slot, []);
-    slotMap.get(slot).push(s);
-  }
-
-  let nextIdx = kept.reduce((m, e) => Math.max(m, e.idx), 0) + 1;
-  const picked = [];
-  for (const [page, slotMap] of byPageSlot.entries()) {
-    const slots = Array.from(slotMap.keys()).sort((a, b) => a - b);
-    for (const slot of slots) {
-      const candidates = slotMap.get(slot);
-      if (page === 1) {
-        const chosen = pickWeightedRow(candidates.map((c) => ({ ...c, Pvalue: c.Probability || 1 })));
-        picked.push({ idx: nextIdx++, val: toShopItemProto(chosen) });
-      } else {
-        for (const c of candidates) {
-          picked.push({ idx: nextIdx++, val: toShopItemProto(c) });
-        }
-      }
-    }
-  }
-
-  playerState.dailyShop = {
-    nextUpdateTime: (Math.floor(now2018 / 86400) + 1) * 86400,
-    items: [...kept, ...picked],
-  };
-  return playerState.dailyShop;
-}
-
 if (!store && playerState && !playerState.dailyShop?.items?.length) {
-  generateDailyShop();
+  shop.generate(playerState);
   savePlayerState();
 }
 
@@ -757,7 +703,7 @@ function encodeAllStaticShop() {
     if (!byPage.has(s.pageIdx)) byPage.set(s.pageIdx, []);
     byPage.get(s.pageIdx).push({
       idx: s.idxInPage,
-      val: toShopItemProto(s),
+      val: shop.toShopItemProto(s),
     });
   }
   return PlayerDbDataProto.AllStaticShopProto.encode({
@@ -1123,7 +1069,7 @@ function encodeRogueLikeInfo() {
 }
 
 function buildStarterPlayerInfo() {
-  const ds = playerState.dailyShop || generateDailyShop();
+  const ds = playerState.dailyShop || shop.generate(playerState);
   return PlayerDbDataProto.PlayerInfoProto.encode({
     ObtainItemLimitedNum: [{idx:1227894833,val:progression.raceGold(playerState).limit}],
     SysInfo: {
@@ -1131,7 +1077,7 @@ function buildStarterPlayerInfo() {
       ServerName: "Spiral Local",
     },
     DailyShop: {
-      NextUpdateTime: ds.nextUpdateTime,
+      NextUpdateTime: ds.nextUpdateTime + 8 * 3600, // client epoch is UTC+8
       ItemList: ds.items,
     },
     RankPrefix: "local",
@@ -1684,8 +1630,8 @@ function handleGamePacket(socket, packet) {
       delete playerState.survival;
       savePlayerState();
     }
-    if (shop.rollover(playerState,Math.floor(Date.now()/1000)) || !playerState.dailyShop?.items?.length) {
-      generateDailyShop();
+    if (shop.rollover(playerState,Math.floor(Date.now()/1000)) || !playerState.dailyShop?.slotted) {
+      shop.generate(playerState);
       savePlayerState();
     }
     // Preserve the previous backup when a reconnect changes no gameplay data.
@@ -1742,7 +1688,7 @@ function handleGamePacket(socket, packet) {
 
   if ((protoId === Logic.ERequestTypes.ECS_ShopOpr || protoId === Logic.ERequestTypes.ECS_InformationOpr) &&
       shop.rollover(playerState,Math.floor(Date.now()/1000))) {
-    generateDailyShop();
+    shop.generate(playerState);
     savePlayerState();
     sendGameMsg(socket,2,buildStarterPlayerInfo());
     sendGameMsg(socket,1,encodeCurrentPlayerData());
@@ -1877,11 +1823,16 @@ function handleGamePacket(socket, packet) {
       playerState.guideStep = (playerState.guideStep || 0) | (req.iParam || 0);
       dirty = true;
     } else if (req.OprType === 22) {
-      const page = req.iParam || 1;
-      generateDailyShop(page);
-      playerState.shopPageRefreshTimes.set(page, (playerState.shopPageRefreshTimes.get(page) || 0) + 1);
-      sendGameMsg(socket, 2, buildStarterPlayerInfo());
-      dirty = true;
+      const refreshed = shop.refresh(playerState,req.iParam,freeMoney);
+      if (refreshed) {
+        savePlayerState();
+        sendGameMsg(socket,1,encodeCurrentPlayerData());
+        sendGameMsg(socket,2,buildStarterPlayerInfo());
+      }
+      sendGameMsg(socket,Logic.ERequestTypes.ESC_InformationOpr,Logic.SC_InformationOpr.encode({
+        OprType:req.OprType,code:refreshed ? Logic.E_CommonCode.E_OPR_SUCCEED : Logic.E_CommonCode.E_OPR_FAILED
+      }).finish());
+      return;
     } else if ([1,2,21,24,25].includes(req.OprType)) {
       const type = itemById.get(req.iParam)?.itemType;
       const field = ({1:"HeadIcon",2:"Language",21:"Power",24:({26:"HeadFrame",37:"BubbleFrame",38:"PlayerCard"})[type],25:"CurScene"})[req.OprType];
