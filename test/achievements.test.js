@@ -44,3 +44,11 @@ test("virtual balances never qualify and earned counters survive reload",()=>{
   assert.equal(detail(reload(s),rule(9)).Value,10000);
   assert.equal(claim(createDefaultPlayerState(10003),rule(9).id),null);
 });
+
+test("client notification lookup never attempts a missing Level0 for statistics",()=>{
+  const s=createDefaultPlayerState(10002);
+  for(const {idx,val} of snapshot(s).Detail) {
+    const tiers=rules.find(r=>r.id===idx).tiers;
+    if (!val.RewardTime && val.Level<=tiers.length) assert.ok(tiers[val.Level-1]);
+  }
+});

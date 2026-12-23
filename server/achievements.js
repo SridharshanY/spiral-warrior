@@ -69,7 +69,8 @@ function snapshot(s) {
     const saved=s.profile?.achievementClaims?.[rule.id];
     const Value=Math.min(2147483647,Math.max(value(rule)||0,saved?.value||0));
     if (!Value) continue;
-    const Level=Math.min(rule.tiers.length,(saved?.count||0)+1);
+    // Statistics have MaxLevel 0. Level 1 skips the client's Level0 reward lookup.
+    const Level=Math.min(rule.tiers.length || 1,(saved?.count||0)+1);
     Detail.push({idx:rule.id,val:{Level,Value,RewardTime:saved?.time||0}});
   }
   return {Detail,TotalScore:s.earnedItems?.get(SCORE)||0};
