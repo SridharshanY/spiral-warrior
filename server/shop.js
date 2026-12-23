@@ -150,4 +150,10 @@ function refresh(s,page,freeMoney) {
   return true;
 }
 
-module.exports = {rollover,purchase,toShopItemProto,generate,unlock,refresh};
+// RC7 merges nested RewardList and DisCount maps by key. An index with no
+// value clears the entire old offer before the next entry recreates it.
+function stockPacket(items) {
+  return [...Array.from(slots.keys(),idx=>({idx})),...items];
+}
+
+module.exports = {rollover,purchase,toShopItemProto,generate,unlock,refresh,stockPacket};

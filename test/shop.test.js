@@ -68,6 +68,22 @@ test("starter lottery closes on a natural or guaranteed rarity-four reward",()=>
 });
 
 const merchant = require("../server/shop");
+test("merchant packet replaces old rewards in RC7's incremental slot cache",()=>{
+  const {PlayerDbDataProto:{PlayerInfoProto}}=require("../server/proto");
+  const cache=new Map();
+  function sync(items) {
+    const wire=PlayerInfoProto.encode({DailyShop:{ItemList:merchant.stockPacket(items)}}).finish();
+    for(const {idx,val} of PlayerInfoProto.decode(wire).DailyShop.ItemList) {
+      if (!val) { cache.delete(idx); continue; }
+      const rewards=cache.get(idx) || new Map();
+      for(const r of val.RewardList) rewards.set(r.idx,r.val);
+      cache.set(idx,rewards);
+    }
+  }
+  sync([{idx:1,val:merchant.toShopItemProto(item(100010))}]);
+  sync([{idx:1,val:merchant.toShopItemProto(item(102049))}]);
+  assert.deepEqual([...cache.get(1)],[[4003,50]]);
+});
 test("merchant stock unlocks slots with level and retains existing listings",()=>{
   const s=state();
   merchant.generate(s,Date.parse("2026-12-23T16:00Z")/1000);

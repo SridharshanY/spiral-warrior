@@ -1078,7 +1078,7 @@ function buildStarterPlayerInfo() {
     },
     DailyShop: {
       NextUpdateTime: ds.nextUpdateTime + 8 * 3600, // client epoch is UTC+8
-      ItemList: ds.items,
+      ItemList: shop.stockPacket(ds.items),
     },
     RankPrefix: "local",
   }).finish();
