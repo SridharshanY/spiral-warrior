@@ -1,5 +1,10 @@
 # Restoration change log
 
+## RC8 server work - 23 December 2026
+
+- Restored achievement progress, score and reward claims for supported conditions on existing clients.
+- One claim pays all earned tiers of that achievement. Repeated requests refresh progress without paying the same tier again.
+
 ## RC8 server work - 22 December 2026
 
 - Enforced purchase limits, listing availability, prices and Time Slider costs. Fixed bundle discounts and calendar resets.
