@@ -6,6 +6,7 @@
  */
 const progression = require("./progression");
 const resources = require("./resources");
+const achievements = require("./achievements");
 const shop = require("./shop");
 const lottery = require("./lottery");
 const championship = require("./championship");
@@ -581,6 +582,12 @@ function openBoxLeaves(boxId, depth = 0) {
   return [{ ID: rw.ID, Num: rw.Num || 1 }];
 }
 
+function recordGoldSpent(cost) {
+  if (cost <= 0) return;
+  achievements.add(playerState,"spent",cost);
+  progression.progress(playerState,20,cost);
+}
+
 function grantItem(id, num) {
   if (!id || !num) return;
   // Track actual grants independently of the free-play refill.
@@ -799,6 +806,7 @@ function encodeCurrentPlayerData(removedBox) {
       ClientType: 1,
       TaskExchangeRet: exchangeFlags(playerState.claimedExchanges),
     },
+    Achievement: achievements.snapshot(playerState),
     DBTaskLists: progression.taskLists(playerState),
     Daily: {
       LastUpdateTimestamp: now,
@@ -1539,6 +1547,7 @@ function championshipBout(socket, req) {
     const cost = 1 + (history.LoseTimes?.find(x=>String(x.idx)===opponent)?.val || 0);
     if (history.Vouchers < cost) return sendBout(socket,op.E_RACE_CHAMPION_VOUCHERS_ERROR);
     history.Vouchers -= cost;
+    achievements.add(playerState,"CHAMPION_RACE");
     profile.championPending = entry;
     progression.progress(playerState,39,1,req.raceType);
     savePlayerState();
@@ -1559,6 +1568,7 @@ function championshipBout(socket, req) {
   const rewards = [...((won ? tier?.WinReward : tier?.LoseReward) || [])];
   if (playerState.id !== progression.OWNER_ID) rewards.push({ID:1227894837,Num:won ? 15 : 5});
   if (won) {
+    achievements.add(playerState,"wins");
     (profile.championWins ??= []).push(opponent);
     history.Win |= championship.bit(entry.slot);
     profile.championResult.direct = championship.wins(history.Win) >=
@@ -1778,6 +1788,7 @@ function handleGamePacket(socket, packet) {
         if (!freeMoney && playerState.diamond < cost) return ack(ret.E_ITEMRET_MONEY_NOT_ENOUGH);
         if (!freeMoney) playerState.diamond -= cost;
       }
+      achievements.add(playerState,"chests");
       const items = openCompetitionBox(req.itemKey);
       boxes.splice(at,1);
       savePlayerState();
@@ -1829,8 +1840,10 @@ function handleGamePacket(socket, packet) {
       }
       part.Level += 1;
       if (!freeParts) part.Piece = (part.Piece || 0) - cost.piece;
-      if (!freeMoney) playerState.gold -= gold;
-      if (!freeMoney) progression.progress(playerState,20,gold);
+      if (!freeMoney) {
+        playerState.gold -= gold;
+        recordGoldSpent(gold);
+      }
       for (const item of cost.item) if (item.num < 0) grantItem(item.id,-item.num);
       savePlayerState();
       sendGameMsg(socket, 1, encodeCurrentPlayerData());
@@ -1957,6 +1970,7 @@ function handleGamePacket(socket, packet) {
     const early = mpo && req.boutOpr === op.E_MPO_EARLY_DEATH;
     if (mpo && req.boutOpr === op.E_RACE_ROBOT_GAME) {
       if (!survivalRewards.has(req.param2)) return;
+      achievements.add(playerState,"MPO_RACE");
       socket.survival = {id: ++playerState.nextRaceId, step: 1, remaining: 81, level: req.param2};
       openSurvivalStage(socket);
       sendBout(socket, req.boutOpr);
@@ -2133,7 +2147,7 @@ function handleGamePacket(socket, packet) {
       return;
     }
     const totalCost = purchase.cost;
-    if (req.costType === 1 && !freeMoney) progression.progress(playerState,20,totalCost);
+    if (req.costType === 1 && !freeMoney) recordGoldSpent(totalCost);
 
     const {directInfos,boxList} = grantRewardsList(item.ItemList,num);
     console.log(`[WS] ShopOpr OK: good=${item.Id} x${num} cost=${totalCost}(type=${req.costType}) -> gold=${playerState.gold} diamond=${playerState.diamond} tickets=${playerState.defaultItems.get(5000)}`);
@@ -2190,7 +2204,7 @@ function handleGamePacket(socket, packet) {
       else playerState.currency.set(costId, have - totalCost);
     }
 
-    if (!freeMoney && costId === 1227894833) progression.progress(playerState,20,totalCost);
+    if (!freeMoney && costId === 1227894833) recordGoldSpent(totalCost);
     progression.progress(playerState,9,times);
     playerState.costRecord.set(costId, (playerState.costRecord.get(costId) || 0) + totalCost);
     if (!playerState.lotteries.has(pool.LotteryId)) {
@@ -2474,7 +2488,19 @@ function handleGamePacket(socket, packet) {
   }
 
   if (protoId === Logic.ERequestTypes.ECS_AchievementOpr) {
-    sendGameMsg(socket, Logic.ERequestTypes.ESC_AchievementOpr, Logic.SC_AchievementOpr.encode({ code: 1 }).finish());
+    const {AchieveID} = Logic.CS_AchievementOpr.decode(body);
+    const rewards = achievements.claim(playerState,AchieveID);
+    if (rewards) {
+      const {directInfos,boxList} = grantRewardsList(rewards);
+      if (rewards.length) savePlayerState();
+      sendGameMsg(socket,1,encodeCurrentPlayerData());
+      if (rewards.length) sendGameMsg(socket,Logic.ERequestTypes.ESC_GetItems,Logic.SC_GetItems.encode({
+        GetItemFrom:Logic.GetItemFrom.GIF_TASK,KeyParam:AchieveID,
+        Items:{ItemInfos:directInfos},BoxList:boxList
+      }).finish());
+    }
+    sendGameMsg(socket,Logic.ERequestTypes.ESC_AchievementOpr,
+      Logic.SC_AchievementOpr.encode({code:rewards ? 0 : 1}).finish());
     return;
   }
 
@@ -2862,6 +2888,7 @@ function handleGamePacket(socket, packet) {
     if (clearMap && playerState.rogueMap?.ChapterId) {
       const clearedChId = playerState.rogueMap.ChapterId;
       const clearedChLv = playerState.rogueMap.ChapterLevel || 1;
+      achievements.bossWin(playerState,clearedChId,clearedChLv);
       const prevCh = playerState.rogueLevelProcess.get(clearedChLv);
       playerState.rogueLevelProcess.set(
         clearedChLv,
@@ -2928,7 +2955,10 @@ function handleGamePacket(socket, packet) {
     const cur = playerState.buildings.get(bId) || { Level: 1, BlessPart: 2001 };
     let ret = 1;
     if (req.opr === 2 || req.opr === 6) {
-      if (!freeMoney && playerState.gold >= 1000) playerState.gold -= 1000;
+      if (!freeMoney && playerState.gold >= 1000) {
+        playerState.gold -= 1000;
+        recordGoldSpent(1000);
+      }
       cur.Level = (cur.Level || 1) + 1;
       playerState.buildings.set(bId, cur);
       ret = req.opr === 6 ? 6 : 2;
@@ -2941,6 +2971,7 @@ function handleGamePacket(socket, packet) {
       savePlayerState();
       sendGameMsg(socket, 1, encodeCurrentPlayerData());
     } else if (req.opr === 4) {
+      achievements.add(playerState,"gymGold",500);
       playerState.buildingLastCalcTime = Math.floor(Date.now() / 1000);
       const { directInfos, boxList } = grantRewardsList([{ ID: 1227894833, Num: 500 }]);
       ret = 4;

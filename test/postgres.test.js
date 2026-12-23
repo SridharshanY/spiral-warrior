@@ -91,6 +91,11 @@ test("PostgreSQL migration, concurrent saves and Adventure restart", {skip:!url,
       ws.onclose=()=>reject(Error("Disconnected"));
       ws.onmessage=e=>{
         const b=Buffer.from(e.data), id=b.readUInt16BE(4);
+        if(id===Logic.ERequestTypes.ESC_AchievementOpr){
+          resolve([Logic.SC_AchievementOpr.decode(b.subarray(6)).code,
+            replies.includes(Logic.ERequestTypes.ESC_GetItems)]);
+          return;
+        }
         if(id===Logic.ERequestTypes.ESC_ShopOpr){
           resolve(Logic.SC_ShopOpr.decode(b.subarray(6)).shopOprRet);
           return;
@@ -445,5 +450,17 @@ test("PostgreSQL migration, concurrent saves and Adventure restart", {skip:!url,
   assert.equal(await request("ShopOpr",{...gift,goodsID:4}),6);
   assert.equal((await store.load(10002)).state.diamond,drawn.state.diamond);
   await options(0);
+  const achieve = AchieveID=>request("AchievementOpr",{AchieveID});
+  const earnedGold = 1093677616;
+  const beforeClaim=await store.load(10002);
+  assert.deepEqual(await achieve(-1),[1,false]);
+  assert.deepEqual(await store.load(10002),beforeClaim);
+  assert.deepEqual(await achieve(earnedGold),[0,true]);
+  const paid=await store.load(10002);
+  assert.equal(paid.state.diamond,beforeClaim.state.diamond+5);
+  assert.equal(player.Achievement.TotalScore,5);
+  assert.equal(player.Achievement.Detail.find(d=>d.idx===earnedGold).val.Level,2);
+  assert.deepEqual(await achieve(earnedGold),[0,false]);
+  assert.deepEqual(await store.load(10002),paid);
   assert.deepEqual(await store.load(10001),owner);
 });
