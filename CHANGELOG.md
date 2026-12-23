@@ -2,6 +2,8 @@
 
 ## RC8 server work - 23 December 2026
 
+- Merchant stock now uses the player level and one eligible offer per slot. Refresh costs 200 gems when stock changes, or zero with unlimited currency. Fixed shelves keep purchase limits. Corrected the daily countdown and cleared old item names during refresh.
+
 - Restored achievement progress, score and reward claims for supported conditions on existing clients.
 - One claim pays all earned tiers of that achievement. Repeated requests refresh progress without paying the same tier again.
 
