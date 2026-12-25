@@ -1131,6 +1131,92 @@ function publicAccount(name, hash) {
   return !name || /^(player1|spiralplayer)$/i.test(name) ? "Player-" + hash.slice(0,12) : name;
 }
 
+function trusted(profile, hash) {
+  return !!hash && (profile?.deviceHash === hash || profile?.linkedDevices?.includes(hash));
+}
+
+const attempts = new Map();
+let hashing = false;
+function limited(key) {
+  const now = Date.now();
+  let entry = attempts.get(key);
+  if (!entry || now >= entry.end) {
+    if (attempts.size >= 5000) {
+      for (const [k,v] of attempts) if (now >= v.end) attempts.delete(k);
+      if (attempts.size >= 5000) return true;
+    }
+    attempts.set(key,entry={end:now+60000,count:0});
+  }
+  return ++entry.count > 10;
+}
+
+async function passwordLogin(req,res,setup) {
+  const hash = deviceHash(req);
+  if (!secureLogin || req.method !== "POST" || !hash || hash === ownerHash ||
+      req.headers["content-type"] !== "application/json" || limited(hash)) return deny(res);
+  try {
+    let raw = "";
+    req.setEncoding("utf8");
+    for await (const chunk of req) {
+      raw += chunk;
+      if (raw.length > 2048) return deny(res);
+    }
+    const {account,password} = JSON.parse(raw);
+    if (typeof account !== "string" || !account.trim() || account.length > 48 ||
+        typeof password !== "string" || password.length < 15 || password.length > 128) return deny(res);
+    const name = publicAccount(account.trim(),hash).toLowerCase();
+    if (limited("name:"+name)) return deny(res);
+    const row = await store.account(name);
+    if (!row || row.player_id === progression.OWNER_ID) return deny(res);
+    const id = row.player_id;
+    const initial = (await store.load(id)).state.profile;
+    const prior = initial.passwordRecord;
+    if (setup ? prior || !trusted(initial,hash) : !prior) return deny(res);
+    // Bound memory on small instances. Never block the game queue on scrypt.
+    if (hashing) {
+      res.writeHead(429,{"Cache-Control":"no-store","Retry-After":"2"});
+      return res.end();
+    }
+    hashing = true;
+    const salt = prior?.salt || crypto.randomBytes(16).toString("hex");
+    let key;
+    try {
+      key = await require("node:util").promisify(crypto.scrypt)(password,salt,32,
+        {N:131072,r:8,p:1,maxmem:192*1024*1024});
+    } finally { hashing = false; }
+    if (prior && !crypto.timingSafeEqual(key,Buffer.from(prior.digest,"hex"))) return deny(res);
+    const ok = await enqueue(async () => {
+      const {state,revision} = await store.load(id);
+      const profile = state.profile;
+      if (setup) {
+        if (profile.passwordRecord || !trusted(profile,hash)) return false;
+        profile.passwordRecord = {salt,digest:key.toString("hex")};
+      } else {
+        if (profile.passwordRecord?.digest !== prior.digest) return false;
+        if (trusted(profile,hash)) return true;
+        const devices = profile.linkedDevices ??= [];
+        if (devices.length >= 4) return false;
+        devices.push(hash);
+      }
+      await saveAccount(id,state,revision);
+      return true;
+    });
+    if (!ok) return deny(res);
+    res.writeHead(200,{"Content-Type":"application/json","Cache-Control":"no-store"});
+    res.end(JSON.stringify({code:"ok",account:row.account_name}));
+  } catch { deny(res); }
+}
+
+async function saveAccount(id,state,revision) {
+  const next = await store.checkpoint(state,revision);
+  // Keep active Survival timers attached to the live object.
+  const cached = playersById.get(id);
+  if (cached && revisions.get(id) === revision) {
+    cached.profile = state.profile;
+    revisions.set(id,next);
+  } else await loadCheckpoint(id);
+}
+
 async function recoverAccount(req, res, restore) {
   const hash = deviceHash(req);
   if (!secureLogin || req.method !== "POST" || !hash || hash === ownerHash) return deny(res);
@@ -1154,20 +1240,16 @@ async function recoverAccount(req, res, restore) {
         profile.deviceHash = hash;
         profile.loginVersion = (profile.loginVersion || 0) + 1;
         delete profile.recoveryHash;
+        delete profile.passwordRecord;
+        delete profile.linkedDevices;
         reply = {account:row.account_name};
       } else {
-        if (profile.deviceHash !== hash) return;
+        if (!trusted(profile,hash)) return;
         const recovery = id + "-" + crypto.randomBytes(16).toString("hex");
         profile.recoveryHash = digest(recovery);
         reply = {recovery};
       }
-      const next = await store.checkpoint(state,revision);
-      // Keep active Survival timers attached to the live object.
-      const cached = playersById.get(id);
-      if (cached && revisions.get(id) === revision) {
-        cached.profile = profile;
-        revisions.set(id,next);
-      } else await loadCheckpoint(id);
+      await saveAccount(id,state,revision);
       return reply;
     });
     if (!result) return deny(res);
@@ -1215,6 +1297,8 @@ const httpServer = http.createServer(async (req, res) => {
     return;
   }
 
+  if (url.pathname === "/account/password" || url.pathname === "/account/signin")
+    return passwordLogin(req,res,url.pathname === "/account/password");
   if (url.pathname === "/account/backup" || url.pathname === "/account/restore")
     return recoverAccount(req,res,url.pathname === "/account/restore");
 
@@ -1244,7 +1328,7 @@ const httpServer = http.createServer(async (req, res) => {
                 if (hash !== ownerHash) throw Error("Owner key required");
               } else {
                 st.profile ??= {};
-                if (st.profile.deviceHash && st.profile.deviceHash !== hash) throw Error("Account bound");
+                if (st.profile.deviceHash && !trusted(st.profile,hash)) throw Error("Account bound");
                 if (!st.profile.deviceHash) {
                   st.profile.deviceHash = hash;
                   savePlayerState(st);
@@ -1266,6 +1350,7 @@ const httpServer = http.createServer(async (req, res) => {
       res.end(JSON.stringify({ code: "save_unavailable" }));
       return;
     }
+    res.setHeader("Cache-Control","no-store");
     function setName(st) {
       if (st.nickName === "SpiralPlayer" && account !== "player1") {
         st.nickName = account;
@@ -1286,9 +1371,9 @@ const httpServer = http.createServer(async (req, res) => {
       if (!hash || !Number.isSafeInteger(pid)) return deny(res);
       try {
         const profile = pid === progression.OWNER_ID ? null : (await store.load(pid)).state.profile;
-        const expected = pid === progression.OWNER_ID ? ownerHash : profile?.deviceHash;
+        const allowed = pid === progression.OWNER_ID ? hash === ownerHash : trusted(profile,hash);
         loginVersion = profile?.loginVersion ?? 0;
-        if (hash !== expected) return deny(res);
+        if (!allowed) return deny(res);
       } catch { return deny(res); }
     }
     res.setHeader("Cache-Control","no-store");

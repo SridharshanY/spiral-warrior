@@ -477,5 +477,27 @@ test("PostgreSQL migration, concurrent saves and Adventure restart", {skip:!url,
   assert.equal(await refresh(999),0);
   assert.deepEqual(await store.load(10002),rerolled);
   await options(0);
+  const password = "temporary test phrase";
+  const accountRequest = async (action,key,pw=password,account="Newbie") =>
+    (await fetch("http://127.0.0.1:20019/account/"+action,{
+      method:"POST",headers:{"X-Spiral-Key":key.repeat(64),"Content-Type":"application/json"},
+      body:JSON.stringify({password:pw,account})})).json();
+  const denied = "account_unavailable";
+  assert.equal((await accountRequest("password","c")).code,denied);
+  assert.equal((await accountRequest("password","b",password,"Shogun")).code,denied);
+  assert.equal((await accountRequest("password","b")).code,"ok");
+  assert.equal(JSON.stringify(await store.load(10002)).includes(password),false);
+  assert.equal((await accountRequest("password","b")).code,denied);
+  assert.equal((await accountRequest("signin","c",password+"!")).code,denied);
+  assert.equal((await accountRequest("signin","c")).account,"newbie");
+  for (const key of ["b","c"]) {
+    assert.equal(JSON.parse(await api("login?account=newbie",key)).id,10002);
+    assert.ok((await auth(key)).length>50);
+  }
+  assert.equal((await transfer("d",(await backup("c")).recovery)).account,"newbie");
+  assert.equal((await accountRequest("signin","c")).code,denied);
+  assert.equal(JSON.parse(await auth("b")).code,denied);
+  assert.equal(JSON.parse(await auth("c")).code,denied);
+  assert.equal((await store.load(10002)).state.diamond,rerolled.state.diamond);
   assert.deepEqual(await store.load(10001),owner);
 });
