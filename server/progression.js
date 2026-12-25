@@ -69,6 +69,9 @@ function starter(s) {
   s.buildingLastCalcTime = s.pveLastCalcTime = s.mobilityLastTime;
   return s;
 }
+function partStart(id) {
+  return upgrades.get(byId.get(id)?.upgradekey)?.initLevel || 1;
+}
 function partCap(id) {
   return upgrades.get(byId.get(id)?.upgradekey)?.maxLevel;
 }
@@ -112,6 +115,11 @@ function refill(s) {
 
 function login(s, now = Math.floor(Date.now() / 1000)) {
   s.profile ??= {};
+  // RC7 displays at least initLevel. Repair older level-one grants before
+  // evaluating the price, without spending or awarding any resources.
+  for (const key of slots) {
+    for (const [id,part] of s[key]) part.Level = Math.max(part.Level || 1,partStart(id));
+  }
   s.profile.registered ??= now;
   const day = Math.floor(now / 86400);
   if (s.profile.loginDay == null || day > s.profile.loginDay) {
@@ -242,4 +250,4 @@ function taskLists(s) {
   }
   return [...groups].map(([idx, Tasks]) => ({ idx, val: { Tasks } }));
 }
-module.exports = { OWNER_ID, starter, login, inventory, refill, progress, updateLevel, taskLists, partCap, partCost, raceGold, raceRewards };
+module.exports = { OWNER_ID, starter, login, inventory, refill, progress, updateLevel, taskLists, partStart, partCap, partCost, raceGold, raceRewards };

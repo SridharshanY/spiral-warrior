@@ -613,7 +613,7 @@ function grantItem(id, num) {
     if (cur) {
       cur.Piece += num;
     } else {
-      partMap.set(id, { Level: 1, Piece: Math.max(0, num - 1) });
+      partMap.set(id, { Level: progression.partStart(id), Piece: Math.max(0, num - 1) });
     }
     return;
   }

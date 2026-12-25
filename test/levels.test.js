@@ -64,3 +64,28 @@ test("public starter keeps three complete level-one tops and an empty wallet aft
     }
   }
 });
+
+test("Thunderclap repair matches the displayed 74/2 pieces and 100 gold",()=>{
+  const s=createDefaultPlayerState(10002);
+  s.midParts.set(2035,{Level:1,Piece:74});
+  s.gold=20634;
+  progression.login(s);
+  const part=s.midParts.get(2035);
+  assert.deepEqual(part,{Level:3,Piece:74});
+  assert.equal(s.gold,20634);
+  const cost=progression.partCost(2035,part.Level);
+  assert.equal(cost.piece,2);
+  assert.equal(cost.item.find(r=>r.id===1227894833).num,100);
+  part.Level=4;
+  progression.login(s);
+  assert.equal(part.Level,4);
+});
+
+test("each upgradeable part begins on a priced level",()=>{
+  for(const r of require("../server/data/Item.json").Items){
+    if(r.Delete || ![0,1,2].includes(r.itemType) || !progression.partCap(r.ItemId)) continue;
+    const start=progression.partStart(r.ItemId);
+    if(start<progression.partCap(r.ItemId))
+      assert.ok(progression.partCost(r.ItemId,start).item.some(i=>i.id===1227894833),r.ItemId);
+  }
+});
