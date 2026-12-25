@@ -4,12 +4,13 @@ Follow the [running work log](WORKLOG.md) for session updates, version targets a
 
 Target the global Android client 1.1.0.96, version code 153. The release goal is a repeatable installation, a complete playable progression path, durable accounts and verified multiplayer for supported builds. This document tracks work through release. No release date or completion percentage has been established.
 
-## Current position - 23 December 2026
+## Current position - 25 December 2026
 
-Public RC7 (180) runs on SpiralQA371 user 10. Private RC5 (177) was installed over owner 2.2.0 on the phone and reached the login screen. Render runs 6e85bd4 with Neon. No migration is required.
+Public RC8 (182) runs on SpiralQA371 user 10. Private RC5 (177) was installed over owner 2.2.0 on the phone and reached the login screen. Render runs 6a2253b with Neon. No migration is required.
 
 | Check | Evidence |
 | --- | --- |
+| Public login and upgrades | Native name entry in RC8. Server repairs legacy parts on login. Verified Thunderclap level 3 to 4 through the item protocol. |
 | Starter and Chapter 1 | Training, first upgrade, Championship reward, Forestia elite and boss cleared across QA builds |
 | Chapter 2 | RC6 resumed Atlas after an RC5 emulator crash. Siderium Normal cleared with five wins. Cold restart retained the clear and rewards. |
 | Chapter 3 | Public RC7 at GP 25, all resource options off. Defeated two elites and Hanzo. Neon recorded Normal 3 and four keys remaining. |

@@ -1,5 +1,10 @@
 # Restoration change log
 
+## Public 2.3.0 RC8 and server fixes - 25 December 2026
+
+- Tap the username field to open the Android keyboard. Use name or Done applies the text. Cancel keeps the previous name. Numeric names use the normal account route and URL-sensitive characters are encoded.
+- Fixed incorrect insufficient-resource errors when upgrading parts with starting levels above one. Existing saves are corrected at login.
+
 ## RC8 server work - 23 December 2026
 
 - Merchant stock now uses the player level and one eligible offer per slot. Refresh costs 200 gems when stock changes, or zero with unlimited currency. Fixed shelves keep purchase limits. Corrected the daily countdown and cleared old item names during refresh.

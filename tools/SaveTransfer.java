@@ -14,6 +14,62 @@ import javax.net.ssl.HttpsURLConnection;
 import org.json.JSONObject;
 
 public final class SaveTransfer {
+    private static volatile String pendingName = "";
+
+    // Cocos reads the result on its own thread. No account change on cancel.
+    public static String takeName() {
+        String name = pendingName;
+        pendingName = "";
+        return name;
+    }
+
+    public static void editName(String current) throws Exception {
+        Activity a = ShortEffects.activity();
+        pendingName = "";
+        a.runOnUiThread(() -> {
+            if (a.isFinishing() || a.isDestroyed()) {
+                pendingName = "-";
+                return;
+            }
+            EditText input = new EditText(a);
+            input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+            input.setSingleLine(true);
+            input.setHint("Username");
+            input.setText(current);
+            input.selectAll();
+            AlertDialog dialog = new AlertDialog.Builder(a)
+                .setTitle("Enter username")
+                .setMessage("Use your existing name to continue. A new name starts a new save.")
+                .setView(input).setNegativeButton("Cancel", null)
+                .setPositiveButton("Use name", null).create();
+            dialog.setOnDismissListener(d -> {
+                if (pendingName.isEmpty()) pendingName = "-";
+            });
+            dialog.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE);
+            dialog.show();
+            android.widget.Button accept = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
+            accept.setOnClickListener(v -> {
+                String name = input.getText().toString().trim();
+                if (name.isEmpty() || name.length() > 48 || name.equalsIgnoreCase("Shogun")) {
+                    input.setError("Choose an available name, 1 to 48 characters long.");
+                    return;
+                }
+                pendingName = "+" + name;
+                dialog.dismiss();
+            });
+            input.setOnEditorActionListener((v, action, event) -> {
+                if (event != null && event.getAction() != android.view.KeyEvent.ACTION_DOWN) return true;
+                accept.performClick();
+                return true;
+            });
+            input.requestFocus();
+            input.postDelayed(() -> {
+                if (dialog.isShowing()) ((android.view.inputmethod.InputMethodManager)
+                    a.getSystemService(Activity.INPUT_METHOD_SERVICE)).showSoftInput(input,0);
+            }, 150);
+        });
+    }
+
     private static final String BASE = "https://spiral-warrior.onrender.com/account/";
 
     public static void show(String name) throws Exception {

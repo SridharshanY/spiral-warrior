@@ -2,11 +2,17 @@
 
 Use the [restoration workflow](RESTORATION.md) for current goals, verification steps and release criteria. The earlier roadmap below is historical.
 
-## Android builds - 22 December 2026
+## Android builds - 25 December 2026
 
-The stable public APK remains 2.2.0. [Public 2.3.0 RC7](releases/mobile-2.3.0-rc7.json) is the optional resource candidate (180) in the Public and QA folders. The private owner candidate RC5 (177) stays outside the project. Keep each edition on its own device.
+The stable public APK remains 2.2.0. [Public 2.3.0 RC8](releases/mobile-2.3.0-rc8.json) is the username hotfix (182) in the Public and QA folders. The private owner candidate RC5 (177) stays outside the project. Keep each edition on its own device.
 
-### Optional resources in public RC7
+### Username and upgrade fixes
+
+Install public RC8 over the existing public app. Keep the app data. Tap the username field, type or paste a name in the Android dialog, choose **Use name**, then **Enter**. Use the same account name to continue an existing save. For an account linked to another installation, use **Restore save** with its recovery code.
+
+Restart the game to correct older parts saved below their starting level. The server preserves fragments and higher upgrades. Thunderclap starts at level 3 and needs two fragments and 100 gold for level 4.
+
+### Optional resources in public RC8
 
 On Home, open the right-hand menu, then choose **Settings > Gameplay**. Each switch saves to the signed-in account. New and existing public accounts start with all three off.
 
@@ -18,7 +24,7 @@ The large displayed amounts are temporary. Turn the switches off to see your ear
 
 ### Adventure and reconnect walkthrough
 
-1. Finish First Class, then spend one key to enter Forestia. In public RC7, each equipped part temporarily uses at least the chapter boss level plus one. Stronger parts keep their level. By default, upgrades outside Adventure use pieces and gold.
+1. Finish First Class, then spend one key to enter Forestia. In public RC8, each equipped part temporarily uses at least the chapter boss level plus one. Stronger parts keep their level. By default, upgrades outside Adventure use pieces and gold.
 2. After a win, tap Back, collect the reward and make any required choice. Check that the enemy is cleared and the same route remains visible. Repair damaged tops before the boss.
 3. Defeat Venus and finish the story. Confirm Siderium unlocks. After reopening the game, enter Adventure to resume your active run.
 4. If the connection stalls, the reconnect panel should offer recovery after 18 seconds. Restore connectivity and tap OK to retry. Cancel returns to login. An interrupted battle may restart from team selection.
@@ -121,10 +127,10 @@ npm.cmd test
 python tools/check_adventure_layout.py
 python tools/check_reconnect.py
 python tools/mobile_v2.py
-Get-FileHash "$HOME/Spiral Warrior Builds/QA/spiral_warrior_public_2.3.0_rc7.apk" -Algorithm SHA256
+Get-FileHash "$HOME/Spiral Warrior Builds/QA/spiral_warrior_public_2.3.0_rc8.apk" -Algorithm SHA256
 ```
 
-The current builder produces 2.3.0 RC7 for QA. Keep 2.2.0 available during Chapter 2 and stability testing.
+The current builder produces 2.3.0 RC8 for QA. Keep 2.2.0 available during Chapter 2 and stability testing.
 
 Set TEST_POSTGRES_URL to a disposable local PostgreSQL instance for the integration test. Keep production credentials out of tests. Local JSON mode is for isolated development only.
 

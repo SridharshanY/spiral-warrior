@@ -14,11 +14,11 @@ from check_android_pages import check
 BUILDS = Path.home() / "Spiral Warrior Builds"
 SOURCE = BUILDS / "Bases/spiral_warrior_16k_mobile.apk"
 OWNER = os.environ.get("SW_OWNER") == "1"
-OUTPUT = (Path.home() / ".spiral-warrior/owner-2.3.0-rc7.apk" if OWNER else
-          BUILDS / "QA/spiral_warrior_public_2.3.0_rc7.apk")
+OUTPUT = (Path.home() / ".spiral-warrior/owner-2.3.0-rc8.apk" if OWNER else
+          BUILDS / "QA/spiral_warrior_public_2.3.0_rc8.apk")
 BASE_SHA256 = "35bce0d92fedfdb5d8806fd1a88790a4564fc91b555507aebb72ab110774aa8d"
-NAME = "2.3.0-owner-rc7" if OWNER else "2.3.0-rc7"
-CODE = 181 if OWNER else 180
+NAME = "2.3.0-owner-rc8" if OWNER else "2.3.0-rc8"
+CODE = 183 if OWNER else 182
 ENDPOINT = "https://spiral-warrior.onrender.com"
 if os.environ.get("SW_AUDIO_QA") == "1":
     if OWNER:
@@ -49,12 +49,46 @@ def patch_login(js):
         saved = "void 0 != e && (this.userName.string = e);"
         if js.count(saved) != 1:
             raise ValueError("Saved login field changed")
-        js = js.replace(saved, saved + """
+        js = js.replace(saved, "this.userName.maxLength = 48;\n" + saved + """
 if (/^shogun$/i.test(this.userName.string.trim())) this.userName.string = "";""")
         anchor = "this.showLoginID();\nthis.showLoginSign();"
         if js.count(anchor) != 1:
             raise ValueError("Login controls changed")
+        for old, new in [
+            ("var s = Number(this.account), u = !1;", "var s = NaN, u = !1;"),
+            ("r.default.GetLoginServerUrl() + this.account;", "r.default.GetLoginServerUrl() + encodeURIComponent(this.account);"),
+            ("t.prototype.onBtnInputLogin = function() {", """t.prototype.onBtnInputLogin = function() {
+if (!this.userName.string.trim()) return this.swEditName();"""),
+            ("p.ui.loginErrorTip(u.default.TXT_LOGIN_ERROR_ACCOUNT);", """if (n.code === "account_unavailable") {
+p.ui.createHintUI_Confirm("Name unavailable on this phone. Choose another username or use Restore save with your recovery code.");
+} else p.ui.loginErrorTip(u.default.TXT_LOGIN_ERROR_ACCOUNT);""")
+        ]:
+            if js.count(old) != 1:
+                raise ValueError("Login patch mismatch: " + old)
+            js = js.replace(old, new)
         js = js.replace(anchor, anchor + """
+var swLogin = this, swField = this.userName.node, swEditing = false;
+this.swEditName = function() {
+  if (swEditing) return;
+  swEditing = true;
+  var bridge = "com/oversea/spinarena/SaveTransfer";
+  jsb.reflection.callStaticMethod(bridge,"editName","(Ljava/lang/String;)V",swLogin.userName.string || "");
+  function readName() {
+    var result = jsb.reflection.callStaticMethod(bridge,"takeName","()Ljava/lang/String;");
+    if (!result) return;
+    swLogin.unschedule(readName);
+    swEditing = false;
+    if (result.charAt(0) === "+") swLogin.userName.string = result.slice(1);
+  }
+  swLogin.schedule(readName,0.15);
+};
+this.userName.placeholder = "Tap to enter username";
+var swTap = new cc.Node("EditUsername");
+swField.addChild(swTap,100);
+swTap.setContentSize(swField.width,Math.max(swField.height,76));
+swTap.setPosition((0.5-swField.anchorX)*swField.width,(0.5-swField.anchorY)*swField.height);
+swTap.on(cc.Node.EventType.TOUCH_START,function(event){ event.stopPropagation(); });
+swTap.on(cc.Node.EventType.TOUCH_END,function(event){ event.stopPropagation(); swLogin.swEditName(); });
 var swTransfer = new cc.Node("SaveTransfer");
 this.loginNode.addChild(swTransfer);
 var swLabel = swTransfer.addComponent(cc.Label);
