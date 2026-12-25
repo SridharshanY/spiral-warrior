@@ -15,10 +15,10 @@ BUILDS = Path.home() / "Spiral Warrior Builds"
 SOURCE = BUILDS / "Bases/spiral_warrior_16k_mobile.apk"
 OWNER = os.environ.get("SW_OWNER") == "1"
 OUTPUT = (Path.home() / ".spiral-warrior/owner-2.3.0-rc8.apk" if OWNER else
-          BUILDS / "QA/spiral_warrior_public_2.3.0_rc8.apk")
+          BUILDS / "QA/spiral_warrior_public_2.3.0_rc9.apk")
 BASE_SHA256 = "35bce0d92fedfdb5d8806fd1a88790a4564fc91b555507aebb72ab110774aa8d"
-NAME = "2.3.0-owner-rc8" if OWNER else "2.3.0-rc8"
-CODE = 183 if OWNER else 182
+NAME = "2.3.0-owner-rc8" if OWNER else "2.3.0-rc9"
+CODE = 183 if OWNER else 184
 ENDPOINT = "https://spiral-warrior.onrender.com"
 if os.environ.get("SW_AUDIO_QA") == "1":
     if OWNER:
@@ -60,7 +60,7 @@ if (/^shogun$/i.test(this.userName.string.trim())) this.userName.string = "";"""
             ("t.prototype.onBtnInputLogin = function() {", """t.prototype.onBtnInputLogin = function() {
 if (!this.userName.string.trim()) return this.swEditName();"""),
             ("p.ui.loginErrorTip(u.default.TXT_LOGIN_ERROR_ACCOUNT);", """if (n.code === "account_unavailable") {
-p.ui.createHintUI_Confirm("Name unavailable on this phone. Choose another username or use Restore save with your recovery code.");
+p.ui.createHintUI_Confirm("Name unavailable on this phone. Choose another username or open Accounts & recovery.");
 } else p.ui.loginErrorTip(u.default.TXT_LOGIN_ERROR_ACCOUNT);""")
         ]:
             if js.count(old) != 1:
@@ -68,17 +68,18 @@ p.ui.createHintUI_Confirm("Name unavailable on this phone. Choose another userna
             js = js.replace(old, new)
         js = js.replace(anchor, anchor + """
 var swLogin = this, swField = this.userName.node, swEditing = false;
-this.swEditName = function() {
+this.swEditName = function(menu) {
   if (swEditing) return;
   swEditing = true;
   var bridge = "com/oversea/spinarena/SaveTransfer";
-  jsb.reflection.callStaticMethod(bridge,"editName","(Ljava/lang/String;)V",swLogin.userName.string || "");
+  jsb.reflection.callStaticMethod(bridge,menu === true ? "show" : "editName","(Ljava/lang/String;)V",swLogin.userName.string || "");
+  var polls = 0;
   function readName() {
     var result = jsb.reflection.callStaticMethod(bridge,"takeName","()Ljava/lang/String;");
-    if (!result) return;
+    if (!result && ++polls < 2000) return;
     swLogin.unschedule(readName);
     swEditing = false;
-    if (result.charAt(0) === "+") swLogin.userName.string = result.slice(1);
+    if (result && result.charAt(0) === "+") swLogin.userName.string = result.slice(1);
   }
   swLogin.schedule(readName,0.15);
 };
@@ -92,7 +93,7 @@ swTap.on(cc.Node.EventType.TOUCH_END,function(event){ event.stopPropagation(); s
 var swTransfer = new cc.Node("SaveTransfer");
 this.loginNode.addChild(swTransfer);
 var swLabel = swTransfer.addComponent(cc.Label);
-swLabel.string = "Create code  /  Restore save";
+swLabel.string = "Accounts & recovery";
 swLabel.fontSize = 26;
 swLabel.lineHeight = 52;
 swTransfer.color = cc.color(255,230,160);
@@ -100,8 +101,7 @@ var swOutline = swTransfer.addComponent(cc.LabelOutline);
 swOutline.color = cc.color(27,16,55);
 swOutline.width = 3;
 swTransfer.on(cc.Node.EventType.TOUCH_END, function() {
-  jsb.reflection.callStaticMethod("com/oversea/spinarena/SaveTransfer","show",
-    "(Ljava/lang/String;)V",this.userName.string || "");
+  swLogin.swEditName(true);
 },this);
 this.scheduleOnce(function() {
   var size = cc.view.getVisibleSize(), origin = cc.view.getVisibleOrigin();

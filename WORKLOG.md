@@ -109,3 +109,10 @@ Add a dated entry for each work session and update it as changes are tested, dep
 - RC7 displays each part at its configured initial level, but the server stored new parts at one. Thunderclap 2035 starts at level three. Corrected new grants and existing inventories at login, retaining fragments, balances and higher upgrades. All 33 tests passed including 74 pieces, 20,634 gold and a cost of two pieces and 100 gold.
 - Verified Render 6a2253b and a disposable WebSocket upgrade from the reported values to level 4 with 72 fragments and 20,534 gold. No player edits or resets.
 - Built and signed RC8 (182), verified 16 KB alignment and installed over public RC7 on Android 17 emulator user 10. Native username dialog and on-screen keyboard appeared. Cancel retained the old name. Use name accepted numeric text and keyboard Done accepted the original QA name. Login reached GP 25 with 107,370 gold and 85 gems. Numeric entry was tested without registering a new account. Physical phones remain unverified. Restored screen timeout. Verified Public APK checksum against release manifest.
+
+## 25 December 2026 - Public 2.3.0 RC9 (184)
+
+- Shipped server e5dd443. Render health confirmed the revision with PostgreSQL. All 33 tests passed with disposable PostgreSQL, including password setup, denied overwrite, wrong password, linked login, owner isolation and transfer revocation.
+- Added Accounts & recovery, guest selection and optional password access to existing saves. Guest selection populated the login field during emulator testing. Signed and verified the public APK, checked 16 KB alignment and updated SpiralQA371 user 10 in place. No private phone changes.
+- Pending checks include password sign-in on another physical device. No transactional email configuration was available. One-time codes remain the recovery method.
+- Final RC9 sign-in reached the existing GP 25 lobby with unchanged gold and gems. SHA-256 matched in Public and QA.

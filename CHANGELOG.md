@@ -1,5 +1,10 @@
 # Restoration change log
 
+## Public 2.3.0 RC9 (184) - 25 December 2026
+
+- Accounts & recovery adds optional password linking and a guest shortcut. Existing installs keep device access. New players still create a save by choosing an unused name and pressing Enter.
+- A recovery transfer clears password access and previous device links. Shogun stays private.
+
 ## Public 2.3.0 RC8 and server fixes - 25 December 2026
 
 - Tap the username field to open the Android keyboard. Use name or Done applies the text. Cancel keeps the previous name. Numeric names use the normal account route and URL-sensitive characters are encoded.

@@ -4,15 +4,19 @@ Use the [restoration workflow](RESTORATION.md) for current goals, verification s
 
 ## Android builds - 25 December 2026
 
-The stable public APK remains 2.2.0. [Public 2.3.0 RC8](releases/mobile-2.3.0-rc8.json) is the username hotfix (182) in the Public and QA folders. The private owner candidate RC5 (177) stays outside the project. Keep each edition on its own device.
+The stable public APK remains 2.2.0. [Public 2.3.0 RC9](releases/mobile-2.3.0-rc9.json) is the account update (184) in the Public and QA folders. The private owner candidate RC5 (177) stays outside the project. Keep each edition on its own device.
 
 ### Username and upgrade fixes
 
-Install public RC8 over the existing public app. Keep the app data. Tap the username field, type or paste a name in the Android dialog, choose **Use name**, then **Enter**. Use the same account name to continue an existing save. For an account linked to another installation, use **Restore save** with its recovery code.
+Install public RC9 over the existing public app. Keep the app data. Tap the username field, type or paste a name in the Android dialog, choose **Use name**, then **Enter**. Use the same account name to continue an existing save. New players can choose an unused name and tap **Enter** or select **Accounts & recovery** and use the guest save.
+
+To play on another device, first return to the login screen on the original installation. Choose **Accounts & recovery** and **Add password to existing save**. Use 15 to 128 characters. Create a recovery code and store it privately. On another device choose **Sign in with password**, then **Enter**. Up to five installations can access the same save. Play on one device at a time.
+
+**Restore save** consumes a one-time code on a different installation, disconnects previous devices and clears the password. Set a new password and create another code afterward. A username alone cannot restore a save. There is no email reset.
 
 Restart the game to correct older parts saved below their starting level. The server preserves fragments and higher upgrades. Thunderclap starts at level 3 and needs two fragments and 100 gold for level 4.
 
-### Optional resources in public RC8
+### Optional resources in public RC9
 
 On Home, open the right-hand menu, then choose **Settings > Gameplay**. Each switch saves to the signed-in account. New and existing public accounts start with all three off.
 
@@ -24,7 +28,7 @@ The large displayed amounts are temporary. Turn the switches off to see your ear
 
 ### Adventure and reconnect walkthrough
 
-1. Finish First Class, then spend one key to enter Forestia. In public RC8, each equipped part temporarily uses at least the chapter boss level plus one. Stronger parts keep their level. By default, upgrades outside Adventure use pieces and gold.
+1. Finish First Class, then spend one key to enter Forestia. In public RC9, each equipped part temporarily uses at least the chapter boss level plus one. Stronger parts keep their level. By default, upgrades outside Adventure use pieces and gold.
 2. After a win, tap Back, collect the reward and make any required choice. Check that the enemy is cleared and the same route remains visible. Repair damaged tops before the boss.
 3. Defeat Venus and finish the story. Confirm Siderium unlocks. After reopening the game, enter Adventure to resume your active run.
 4. If the connection stalls, the reconnect panel should offer recovery after 18 seconds. Restore connectivity and tap OK to retry. Cancel returns to login. An interrupted battle may restart from team selection.
@@ -127,10 +131,10 @@ npm.cmd test
 python tools/check_adventure_layout.py
 python tools/check_reconnect.py
 python tools/mobile_v2.py
-Get-FileHash "$HOME/Spiral Warrior Builds/QA/spiral_warrior_public_2.3.0_rc8.apk" -Algorithm SHA256
+Get-FileHash "$HOME/Spiral Warrior Builds/QA/spiral_warrior_public_2.3.0_rc9.apk" -Algorithm SHA256
 ```
 
-The current builder produces 2.3.0 RC8 for QA. Keep 2.2.0 available during Chapter 2 and stability testing.
+The current builder produces 2.3.0 RC9 for QA. Keep 2.2.0 available during Chapter 2 and stability testing.
 
 Set TEST_POSTGRES_URL to a disposable local PostgreSQL instance for the integration test. Keep production credentials out of tests. Local JSON mode is for isolated development only.
 

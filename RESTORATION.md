@@ -6,10 +6,11 @@ Target the global Android client 1.1.0.96, version code 153. The release goal is
 
 ## Current position - 25 December 2026
 
-Public RC8 (182) runs on SpiralQA371 user 10. Private RC5 (177) was installed over owner 2.2.0 on the phone and reached the login screen. Render runs 6a2253b with Neon. No migration is required.
+Public RC9 (184) runs on SpiralQA371 user 10. Private RC5 (177) was installed over owner 2.2.0 on the phone and reached the login screen. Render runs e5dd443 with Neon. No migration is required.
 
 | Check | Evidence |
 | --- | --- |
+| Account access | RC9 supports optional password linking on five installations including the original. Recovery codes revoke links and clear passwords. Verify a second physical device before promotion. Email reset is unavailable. |
 | Public login and upgrades | Native name entry in RC8. Server repairs legacy parts on login. Verified Thunderclap level 3 to 4 through the item protocol. |
 | Starter and Chapter 1 | Training, first upgrade, Championship reward, Forestia elite and boss cleared across QA builds |
 | Chapter 2 | RC6 resumed Atlas after an RC5 emulator crash. Siderium Normal cleared with five wins. Cold restart retained the clear and rewards. |
