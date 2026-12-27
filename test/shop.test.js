@@ -125,7 +125,7 @@ test("refresh is atomic, charges 200 only for changed stock and preserves limits
 });
 
 test("discounted Store chests roll every part group at Bronze I",()=>{
-  const {rewardBoxDrops}=require("../server/server");
+  const {selectCompetitionItems}=require("../server/server");
   for(const [id,price,groups] of [
     [1,50,[[22],[22],[8],[8],[1]]],
     [2,150,[[69],[69],[26],[26],[6],[65,1]]],
@@ -134,8 +134,46 @@ test("discounted Store chests roll every part group at Bronze I",()=>{
     const player=state();
     player.diamond=price;
     assert.deepEqual(purchase(player,item(id),0,1,false),{cost:price});
-    const drops=rewardBoxDrops(item(id).ItemList[0].ID,1);
+    const drops=selectCompetitionItems(item(id).ItemList[0].ID,1);
     assert.equal(drops.length,groups.length);
     drops.forEach(({Num},i)=>assert.ok(groups[i].includes(Num)));
   }
+});
+
+test("nested packs repeat whole chests and fixed stacks retain their amounts",()=>{
+  const {selectCompetitionItems:roll}=require("../server/server");
+  const triple=roll(1228222516);
+  assert.equal(triple.length,18);
+  for(let i=0;i<18;i+=6)
+    assert.deepEqual(triple.slice(i,i+5).map(x=>x.Num),[69,69,26,26,6]);
+  assert.deepEqual(roll(1228222518).slice(12,14),[{ID:1227894833,Num:100000},{ID:1227894834,Num:500}]);
+  assert.equal(roll(1228222517)[0].Num,50000);
+  for(const [id,num] of [[5001,50],[5002,25],[5003,12],[5004,2],[5005,1],[5006,25],[5007,2]])
+    assert.deepEqual(roll(id).map(x=>x.Num),[num]);
+});
+
+test("reward tables resolve every group into usable stacks across league tiers",()=>{
+  const {selectCompetitionItems:roll}=require("../server/server");
+  const items=new Map(require("../server/data/Item.json").Items.map(i=>[i.ItemId,i]));
+  const groups=new Map();
+  for(const row of require("../server/data/Chance.json").Items){
+    if(!groups.has(row.BoxID)) groups.set(row.BoxID,new Set());
+    groups.get(row.BoxID).add(row.RandomIndex);
+  }
+  for(const [id,indices] of groups){
+    for(const level of [1,6,11,16,21,26,31]){
+      const drops=roll(id,level);
+      if(id===1179406916) assert.equal(drops.length,1);
+      else assert.ok(drops.length>=indices.size, "missing group in "+id+" at "+level);
+      for(const drop of drops){
+        assert.ok(Number.isSafeInteger(drop.Num) && drop.Num>0);
+        assert.ok(items.has(drop.ID));
+        assert.ok(![5,15].includes(items.get(drop.ID).itemType));
+      }
+    }
+  }
+  const wrappers=require("../server/data/Chance.json").Items.filter(r=>r.BoxID===1228288052);
+  const possible=wrappers.map(r=>items.get(r.reward.ID).WrapperItem);
+  const [part]=roll(1228288052);
+  assert.ok(possible.some(w=>w.ID===part.ID && w.Num===part.Num));
 });

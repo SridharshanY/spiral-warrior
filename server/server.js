@@ -569,28 +569,36 @@ function pickWeightedRow(rows) {
   return rows[rows.length - 1];
 }
 
-function competitionQuantity(row,level) {
+// A group is one weighted choice. Repeated nested boxes each roll independently.
+function selectCompetitionItems(boxId,level=1,depth=0) {
+  if (depth > 5) return [];
+  const groups = new Map();
+  for (const row of chanceByBox.get(boxId) || []) {
+    if (depth && row.Level > level) continue;
+    // Preserve legacy behavior for the unused 600-index accessory pool until verified.
+    const group = boxId === 1179406916 ? 1 : row.RandomIndex;
+    if (!groups.has(group)) groups.set(group,[]);
+    groups.get(group).push(row);
+  }
   const tier = Math.min(7,Math.max(1,Math.ceil(level/5)));
-  return row["NumRank"+tier] || row.reward.Num || 1;
+  const items = [];
+  for (const rows of groups.values()) {
+    const row = pickWeightedRow(rows);
+    const id = row.reward.ID;
+    // Fixed stacks (including lottery parts) can have placeholder ranks of 0 or 1.
+    const count = row.reward.Num > 1 ? row.reward.Num : row["NumRank"+tier] || 1;
+    const meta = itemById.get(id);
+    if (meta?.itemType === 15 && meta.WrapperItem) {
+      items.push({ID:meta.WrapperItem.ID,Num:count * meta.WrapperItem.Num});
+    } else if (meta?.itemType === 5 && chanceByBox.has(id)) {
+      for (let i=0;i<count;i++) items.push(...selectCompetitionItems(id,level,depth+1));
+    } else items.push({ID:id,Num:count});
+  }
+  return items;
 }
 
-function openBoxLeaves(boxId, depth = 0, leagueLevel) {
-  const source = chanceByBox.get(boxId);
-  const rows = leagueLevel == null ? source : source?.filter(row=>row.Level<=leagueLevel);
-  if (!rows || !rows.length || depth > 5) return [];
-  const chosen = pickWeightedRow(rows);
-  if (!chosen || !chosen.reward) return [];
-  const rw = chosen.reward;
-  const count = leagueLevel == null ? rw.Num || 1 : competitionQuantity(chosen,leagueLevel);
-  const meta = itemById.get(rw.ID);
-  if (meta && meta.itemType === 5 && chanceByBox.has(rw.ID)) {
-    const out = [];
-    for (let i = 0; i < count; i++) {
-      out.push(...openBoxLeaves(rw.ID, depth + 1, leagueLevel));
-    }
-    return out;
-  }
-  return [{ ID: rw.ID, Num: count }];
+function openBoxLeaves(boxId) {
+  return selectCompetitionItems(boxId,playerState.raceHistory.get(5)?.RaceScore ?? 1);
 }
 
 function recordGoldSpent(cost) {
@@ -673,14 +681,6 @@ function recoverEnergyAndKeys() {
   }
 }
 
-// The three Store chests contain independent groups, including repeated pools.
-// Keep single-draw lottery boxes on their original path.
-const storePartChests = new Set([1228026163,1228026164,1228026165]);
-
-function rewardBoxDrops(id,level) {
-  return storePartChests.has(id) ? selectCompetitionItems(id,level) : openBoxLeaves(id);
-}
-
 function grantRewardsList(rewards, multiplier = 1) {
   const directInfos = [];
   const boxList = [];
@@ -694,7 +694,7 @@ function grantRewardsList(rewards, multiplier = 1) {
     const meta = itemById.get(id);
     if (meta && meta.itemType === 5 && chanceByBox.has(id)) {
       for (let k = 0; k < num; k++) {
-        const leaves = rewardBoxDrops(id,playerState.raceHistory.get(5)?.RaceScore ?? 1);
+        const leaves = openBoxLeaves(id);
         for (const lf of leaves) grantItem(lf.ID, lf.Num);
         boxList.push({ BoxId: id, ItemInfos: leaves });
       }
@@ -1539,26 +1539,8 @@ function sendBout(socket, boutOpr, fields = {}) {
     Logic.SC_BoutOpr.encode({ boutOpr, ...fields }).finish());
 }
 
-function selectCompetitionItems(boxId,level) {
-  const groups = new Map();
-  for (const row of chanceByBox.get(boxId) || []) {
-    if (!groups.has(row.RandomIndex)) groups.set(row.RandomIndex,[]);
-    groups.get(row.RandomIndex).push(row);
-  }
-  const items = [];
-  for (const rows of groups.values()) {
-    const row = pickWeightedRow(rows);
-    const id = row.reward.ID;
-    const count = level == null ? row.NumRank1 || row.reward.Num || 1 : competitionQuantity(row,level);
-    if (chanceByBox.has(id)) {
-      for (let i=0;i<count;i++) items.push(...openBoxLeaves(id,0,level));
-    } else items.push({ID:id,Num:count});
-  }
-  return items;
-}
-
 function openCompetitionBox(boxId) {
-  const items = selectCompetitionItems(boxId);
+  const items = openBoxLeaves(boxId);
   for (const item of items) grantItem(item.ID,item.Num);
   return items;
 }
@@ -3139,7 +3121,7 @@ async function start() {
     });
   }
 }
-module.exports = {rewardBoxDrops,createDefaultPlayerState, serializePlayerState, deserializePlayerState};
+module.exports = {selectCompetitionItems,createDefaultPlayerState, serializePlayerState, deserializePlayerState};
 if (require.main === module) start().catch(err => {
   console.error("[SAVE] Startup failed",err.code || err.name);
   process.exit(1);
