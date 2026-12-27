@@ -624,12 +624,7 @@ function grantItem(id, num) {
   const partMap = getPartMapForId(id);
   if (partMap) {
     progression.progress(playerState,16,num);
-    const cur = partMap.get(id);
-    if (cur) {
-      cur.Piece += num;
-    } else {
-      partMap.set(id, { Level: progression.partStart(id), Piece: Math.max(0, num - 1) });
-    }
+    progression.grantPart(playerState,partMap,id,num);
     return;
   }
   if (id === 1227894837) {
@@ -745,6 +740,7 @@ function encodeCurrentPlayerData(removedBox) {
       NickName: playerState.nickName,
       Level: playerState.level,
       Diamond: view.diamond,
+      MythPartNum: view.amber,
       Gold: view.gold,
       Mobility: view.mobility,
       Exp: playerState.exp,
@@ -1859,7 +1855,7 @@ function handleGamePacket(socket, packet) {
       const cost = part && progression.partCost(req.itemKey,part.Level);
       const gold = cost?.item?.find(item=>item.id === 1227894833)?.num;
       if (!Number.isInteger(gold) || gold < 0 || !Number.isInteger(cost.piece) ||
-          cost.piece < 0 || (!freeParts && (part.Piece || 0) < cost.piece)) {
+          cost.piece < 0 || (!freeParts && progression.pieces(playerState,req.itemKey,part) < cost.piece)) {
         sendGameMsg(socket, Logic.ERequestTypes.ESC_ItemOpr, Logic.SC_ItemOpr.encode({
           itemOprRet: Logic.E_ItemOprRet.E_ITEMRET_COST_NOT_ENOUGH, itemKey: req.itemKey
         }).finish());
@@ -1872,7 +1868,7 @@ function handleGamePacket(socket, packet) {
         return;
       }
       part.Level += 1;
-      if (!freeParts) part.Piece = (part.Piece || 0) - cost.piece;
+      if (!freeParts) progression.changePieces(playerState,req.itemKey,part,-cost.piece);
       if (!freeMoney) {
         playerState.gold -= gold;
         recordGoldSpent(gold);

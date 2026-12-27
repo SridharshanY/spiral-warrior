@@ -1,6 +1,6 @@
 "use strict";
 
-const {OWNER_ID} = require("./progression");
+const {OWNER_ID,AMBER} = require("./progression");
 const CURRENCY = 1, ENERGY = 2, MATERIALS = 4, ALL = 7;
 
 function flags(s) {
@@ -25,6 +25,7 @@ function display(s) {
   }));
   return {
     gold, diamond, parts,
+    amber: Math.max(s.defaultItems?.get(AMBER) || 0, mask & MATERIALS ? 99999 : 0),
     currency: Array.from(s.currency, ([idx,val]) => ({
       idx, val: idx === 1227894833 ? gold : idx === 1227894834 ? diamond : val
     })),

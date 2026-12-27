@@ -1,0 +1,30 @@
+const {test}=require("node:test");
+const assert=require("node:assert/strict");
+const {createDefaultPlayerState,serializePlayerState,deserializePlayerState}=require("../server/server");
+const p=require("../server/progression");
+const resources=require("../server/resources");
+
+test("Ascended duplicates share Chaos Amber and legacy stacks migrate once",()=>{
+  let s=createDefaultPlayerState(10004);
+  s.defaultItems.set(p.AMBER,2);
+  p.grantPart(s,s.topParts,2058,1);
+  assert.equal(resources.display(s).amber,2);
+  p.grantPart(s,s.topParts,2058,2);
+  p.grantPart(s,s.midParts,2080,3);
+  p.grantPart(s,s.botParts,2081,1);
+  assert.equal(resources.display(s).amber,6);
+  s.botParts.get(2081).Piece=3;
+  p.login(s);
+  s=deserializePlayerState(serializePlayerState(s));
+  p.login(s);
+  assert.equal(s.botParts.get(2081).Piece,0);
+  assert.equal(resources.display(s).amber,9);
+  assert.equal(p.pieces(s,2058,s.topParts.get(2058)),9);
+  assert.ok(!p.inventory(s).DefaultItems.some(x=>x.idx===p.AMBER));
+  resources.setFlags(s,4);
+  assert.equal(resources.display(s).amber,99999);
+  resources.setFlags(s,0);
+  assert.equal(resources.display(s).amber,9);
+  p.changePieces(s,2080,s.midParts.get(2080),-1);
+  assert.equal(resources.display(s).amber,8);
+});

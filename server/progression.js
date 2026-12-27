@@ -69,6 +69,27 @@ function starter(s) {
   s.buildingLastCalcTime = s.pveLastCalcTime = s.mobilityLastTime;
   return s;
 }
+// Android reads BaseInfo.MythPartNum for every rarity-five part.
+const AMBER = 1297699912;
+function ascended(id) {
+  return byId.get(id)?.rarity === 5 && slots[byId.get(id).itemType] !== undefined;
+}
+function pieces(s,id,part) {
+  return ascended(id) ? (s.defaultItems.get(AMBER) || 0) : (part.Piece || 0);
+}
+function changePieces(s,id,part,delta) {
+  const next = pieces(s,id,part) + delta;
+  if (ascended(id)) s.defaultItems.set(AMBER,next);
+  else part.Piece = next;
+}
+function grantPart(s,map,id,count) {
+  if (!map.has(id)) {
+    map.set(id,{Level:partStart(id),Piece:0});
+    count--;
+  }
+  if (count > 0) changePieces(s,id,map.get(id),count);
+}
+
 function partStart(id) {
   return upgrades.get(byId.get(id)?.upgradekey)?.initLevel || 1;
 }
@@ -118,7 +139,14 @@ function login(s, now = Math.floor(Date.now() / 1000)) {
   // RC7 displays at least initLevel. Repair older level-one grants before
   // evaluating the price, without spending or awarding any resources.
   for (const key of slots) {
-    for (const [id,part] of s[key]) part.Level = Math.max(part.Level || 1,partStart(id));
+    for (const [id,part] of s[key]) {
+      part.Level = Math.max(part.Level || 1,partStart(id));
+      // Move old public duplicates once. Owner inventory includes synthetic stacks.
+      if (s.id !== OWNER_ID && ascended(id) && part.Piece > 0) {
+        changePieces(s,id,part,part.Piece);
+        part.Piece = 0;
+      }
+    }
   }
   s.profile.registered ??= now;
   const day = Math.floor(now / 86400);
@@ -156,6 +184,7 @@ function login(s, now = Math.floor(Date.now() / 1000)) {
 function inventory(s) {
   const data = { DefaultItems: [] };
   for (const [idx, count] of s.defaultItems) {
+    if (idx === AMBER) continue;
     const type = byId.get(idx)?.itemType;
     const field = cosmeticFields.get(type);
     if (field && count > 0) {
@@ -250,4 +279,4 @@ function taskLists(s) {
   }
   return [...groups].map(([idx, Tasks]) => ({ idx, val: { Tasks } }));
 }
-module.exports = { OWNER_ID, starter, login, inventory, refill, progress, updateLevel, taskLists, partStart, partCap, partCost, raceGold, raceRewards };
+module.exports = { AMBER, grantPart, pieces, changePieces, OWNER_ID, starter, login, inventory, refill, progress, updateLevel, taskLists, partStart, partCap, partCost, raceGold, raceRewards };
