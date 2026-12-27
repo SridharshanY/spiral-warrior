@@ -569,21 +569,28 @@ function pickWeightedRow(rows) {
   return rows[rows.length - 1];
 }
 
-function openBoxLeaves(boxId, depth = 0) {
-  const rows = chanceByBox.get(boxId);
+function competitionQuantity(row,level) {
+  const tier = Math.min(7,Math.max(1,Math.ceil(level/5)));
+  return row["NumRank"+tier] || row.reward.Num || 1;
+}
+
+function openBoxLeaves(boxId, depth = 0, leagueLevel) {
+  const source = chanceByBox.get(boxId);
+  const rows = leagueLevel == null ? source : source?.filter(row=>row.Level<=leagueLevel);
   if (!rows || !rows.length || depth > 5) return [];
   const chosen = pickWeightedRow(rows);
   if (!chosen || !chosen.reward) return [];
   const rw = chosen.reward;
+  const count = leagueLevel == null ? rw.Num || 1 : competitionQuantity(chosen,leagueLevel);
   const meta = itemById.get(rw.ID);
   if (meta && meta.itemType === 5 && chanceByBox.has(rw.ID)) {
     const out = [];
-    for (let i = 0; i < (rw.Num || 1); i++) {
-      out.push(...openBoxLeaves(rw.ID, depth + 1));
+    for (let i = 0; i < count; i++) {
+      out.push(...openBoxLeaves(rw.ID, depth + 1, leagueLevel));
     }
     return out;
   }
-  return [{ ID: rw.ID, Num: rw.Num || 1 }];
+  return [{ ID: rw.ID, Num: count }];
 }
 
 function recordGoldSpent(cost) {
@@ -666,6 +673,14 @@ function recoverEnergyAndKeys() {
   }
 }
 
+// The three Store chests contain independent groups, including repeated pools.
+// Keep single-draw lottery boxes on their original path.
+const storePartChests = new Set([1228026163,1228026164,1228026165]);
+
+function rewardBoxDrops(id,level) {
+  return storePartChests.has(id) ? selectCompetitionItems(id,level) : openBoxLeaves(id);
+}
+
 function grantRewardsList(rewards, multiplier = 1) {
   const directInfos = [];
   const boxList = [];
@@ -679,7 +694,7 @@ function grantRewardsList(rewards, multiplier = 1) {
     const meta = itemById.get(id);
     if (meta && meta.itemType === 5 && chanceByBox.has(id)) {
       for (let k = 0; k < num; k++) {
-        const leaves = openBoxLeaves(id);
+        const leaves = rewardBoxDrops(id,playerState.raceHistory.get(5)?.RaceScore ?? 1);
         for (const lf of leaves) grantItem(lf.ID, lf.Num);
         boxList.push({ BoxId: id, ItemInfos: leaves });
       }
@@ -1524,7 +1539,7 @@ function sendBout(socket, boutOpr, fields = {}) {
     Logic.SC_BoutOpr.encode({ boutOpr, ...fields }).finish());
 }
 
-function openCompetitionBox(boxId) {
+function selectCompetitionItems(boxId,level) {
   const groups = new Map();
   for (const row of chanceByBox.get(boxId) || []) {
     if (!groups.has(row.RandomIndex)) groups.set(row.RandomIndex,[]);
@@ -1534,11 +1549,16 @@ function openCompetitionBox(boxId) {
   for (const rows of groups.values()) {
     const row = pickWeightedRow(rows);
     const id = row.reward.ID;
-    const count = row.NumRank1 || row.reward.Num || 1;
+    const count = level == null ? row.NumRank1 || row.reward.Num || 1 : competitionQuantity(row,level);
     if (chanceByBox.has(id)) {
-      for (let i=0;i<count;i++) items.push(...openBoxLeaves(id));
+      for (let i=0;i<count;i++) items.push(...openBoxLeaves(id,0,level));
     } else items.push({ID:id,Num:count});
   }
+  return items;
+}
+
+function openCompetitionBox(boxId) {
+  const items = selectCompetitionItems(boxId);
   for (const item of items) grantItem(item.ID,item.Num);
   return items;
 }
@@ -3119,7 +3139,7 @@ async function start() {
     });
   }
 }
-module.exports = {createDefaultPlayerState, serializePlayerState, deserializePlayerState};
+module.exports = {rewardBoxDrops,createDefaultPlayerState, serializePlayerState, deserializePlayerState};
 if (require.main === module) start().catch(err => {
   console.error("[SAVE] Startup failed",err.code || err.name);
   process.exit(1);

@@ -123,3 +123,19 @@ test("refresh is atomic, charges 200 only for changed stock and preserves limits
   assert.equal(s.shopPageRefreshTimes.get(1),2);
   assert.ok(!s.dailyShop.items.some(i=>i.val.GoodsID===old.val.GoodsID));
 });
+
+test("discounted Store chests roll every part group at Bronze I",()=>{
+  const {rewardBoxDrops}=require("../server/server");
+  for(const [id,price,groups] of [
+    [1,50,[[22],[22],[8],[8],[1]]],
+    [2,150,[[69],[69],[26],[26],[6],[65,1]]],
+    [3,500,[[325,1],[62],[62],[10],[10],[1]]]
+  ]){
+    const player=state();
+    player.diamond=price;
+    assert.deepEqual(purchase(player,item(id),0,1,false),{cost:price});
+    const drops=rewardBoxDrops(item(id).ItemList[0].ID,1);
+    assert.equal(drops.length,groups.length);
+    drops.forEach(({Num},i)=>assert.ok(groups[i].includes(Num)));
+  }
+});
